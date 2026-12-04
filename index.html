@@ -61,14 +61,25 @@ function updateStats(){let done=Object.keys(answers).length,correct=Object.entri
 function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('practiceView').classList.toggle('hidden',tab!=='practice');$('wrongView').classList.toggle('hidden',tab!=='wrong');$('subjectiveView').classList.toggle('hidden',tab!=='subjective');if(tab==='wrong')renderWrong()}
 function renderWrong(){let root=$('wrongList');root.innerHTML='';if(!wrong.size){root.innerHTML='<div class="empty">还没有错题，继续加油！</div>';return}wrong.forEach(id=>{let q=QUESTIONS[id],d=document.createElement('div');d.className='wrongitem';let b=document.createElement('button');b.className='soft';b.textContent=`第${q.chapter}章 · 原题 ${q.num} · 我的答案 ${answers[id]} · 正确答案 ${q.answer}`;b.onclick=()=>{$('chapter').value=q.chapter;$('mode').value='all';start();index=pool.findIndex(x=>x.id===id);switchTab('practice');render()};let p=document.createElement('div');p.textContent=q.question;d.append(b,p);root.appendChild(d)})}
 function restartPractice(){
-  // 清除所有章节的作答记录和答案展示状态，保留错题本历史
+  // 强制重置全部题目的作答状态；错题本独立保留
   clearTimeout(advanceTimer);
-  answers={};
-  revealed=new Set();
+  advanceTimer=null;
+
+  // 原地清空对象/集合，避免其他引用仍指向旧的作答状态
+  Object.keys(answers).forEach(key=>delete answers[key]);
+  revealed.clear();
+
+  // 重新作答必须回到全部题目，不能被“只练未答题”筛选条件影响
+  $('mode').value='all';
   savedIndex=0;
   savedQuestionId=null;
   index=0;
-  start(false);
+
+  // 清除旧进度后，立即按全新状态重建题目列表和按钮
+  try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+  pool=filtered();
+  $('filterCount').textContent=`共 ${pool.length} 题`;
+  render();
   saveProgress();
 }
 $('chapter').onchange=start;$('mode').onchange=start;$('restart').onclick=()=>{if(confirm('重新开始全部题目？所有作答记录将清除，错题本记录会保留。'))restartPractice()};$('prev').onclick=()=>{index--;render()};$('next').onclick=()=>{clearTimeout(advanceTimer);index++;render()};$('showAnswer').onclick=reveal;$('clearWrong').onclick=()=>{wrong.clear();renderWrong();updateStats();saveProgress()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('subjectiveText').innerHTML=SUBJECTIVE.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^(\d{1,2}\.)(?= )/gm,'<strong>$1</strong>');loadProgress();start(true);
