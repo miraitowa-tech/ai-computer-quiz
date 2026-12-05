@@ -3,7 +3,7 @@
 <style>
 :root{--bg:#f8f6f1;--card:#fffdf9;--ink:#263448;--muted:#78818d;--line:#eee7dc;--blue:#6489b8;--blue2:#eef4fa;--green:#16865b;--red:#d64c55;--shadow:0 12px 36px rgba(26,42,75,.08)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}.wrap{max-width:980px;margin:auto;padding:24px 16px 60px}.hero{background:linear-gradient(135deg,#526b9e,#83a9c8);color:white;padding:28px;border-radius:22px;box-shadow:var(--shadow)}.hero h1{font-size:clamp(23px,4vw,34px);margin:0 0 8px}.hero p{margin:0;color:#e3eaff}.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.stat{background:#ffffff1c;border:1px solid #ffffff30;border-radius:12px;padding:10px 14px;min-width:100px}.stat b{display:block;font-size:21px}.stat span{font-size:12px;color:#e0e8ff}.toolbar,.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:var(--shadow)}.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.toolbar label{font-size:13px;color:var(--muted)}select,button{font:inherit;border-radius:10px;padding:10px 13px;border:1px solid var(--line);background:white;color:var(--ink)}select{min-width:150px}button{cursor:pointer;font-weight:600;transition:.15s}button:hover{transform:translateY(-1px)}button.primary{background:var(--blue);border-color:var(--blue);color:white}button.soft{background:var(--blue2);border-color:#dce5ff;color:#3156c7}button:disabled{opacity:.4;cursor:not-allowed;transform:none}.spacer{flex:1}.progressline{height:8px;background:#edf0f6;border-radius:20px;overflow:hidden;margin:12px 0 4px}.progressline>div{height:100%;background:linear-gradient(90deg,#4b78e8,#58b6dc);width:0%;transition:width .25s}.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;gap:10px;flex-wrap:wrap}.qtop{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:13px}.tag{background:#f0f3fa;padding:5px 9px;border-radius:8px}.question{font-size:20px;line-height:1.7;font-weight:700;margin:18px 0;animation:softIn .35s ease both}.option{transition:background .2s,border-color .2s,transform .2s}.option:hover{background:#f8fbff}@keyframes softIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.hero{animation:softIn .55s ease both}.feedback.show{animation:softIn .28s ease both}.options{display:grid;gap:10px}.option{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:14px;border:1px solid var(--line);border-radius:13px;background:#fff;font-weight:500;line-height:1.5}.option .letter{flex:0 0 27px;width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:#f0f3f9;color:#52617a;font-weight:700}.option.selected{border-color:var(--blue);background:#f5f7ff}.option.correct{border-color:#7bc7a6;background:#effaf5}.option.wrong{border-color:#e69aa0;background:#fff3f3}.option:disabled{cursor:default;transform:none}.feedback{margin-top:16px;padding:15px;border-radius:13px;line-height:1.65;display:none}.feedback.show{display:block}.feedback.good{background:#effaf5;border:1px solid #c8ead9}.feedback.bad{background:#fff3f3;border:1px solid #f0c9cc}.feedback b{display:block;margin-bottom:5px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}.small{font-size:13px;color:var(--muted)}.tabrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.tab{padding:9px 13px;border-radius:10px;background:#e9edf5;border:1px solid transparent}.tab.active{background:#eaf0ff;color:#3156c7;border-color:#cbd8ff}.hidden{display:none!important}.review-list{white-space:pre-wrap;line-height:1.75;font-size:14px;overflow-wrap:anywhere}.review-list h3{margin-top:22px}.wronglist{display:grid;gap:8px}.wrongitem{padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}.empty{text-align:center;color:var(--muted);padding:30px}.footer{text-align:center;color:#8b95a8;font-size:12px;margin-top:22px}@media(max-width:600px){.wrap{padding:12px 10px 40px}.hero{padding:22px 18px}.toolbar,.panel{padding:14px}.question{font-size:18px}.toolbar select{flex:1;min-width:130px}.spacer{display:none}.actions button{flex:1}}
 </style></head><body><div class="wrap">
-<header class="hero"><h1>人工智能与计算机基础</h1><p>互动题库 · 刷题练习 · 答案解析 · 错题回顾</p><div class="stats"><div class="stat"><b id="totalStat">210</b><span>客观题总数</span></div><div class="stat"><b id="doneStat">0</b><span>已作答</span></div><div class="stat"><b id="rateStat">—</b><span>正确率</span></div><div class="stat"><b id="wrongStat">0</b><span>错题数</span></div></div></header>
+<header class="hero"><h1>人工智能与计算机基础</h1><p>互动题库 · 刷题练习 · 答案解析 · 错题回顾</p><div class="stats"><div class="stat"><b id="totalStat">210</b><span>客观题总数</span></div><div class="stat"><b id="doneStat">0</b><span>已作答</span></div><div class="stat"><b id="rateStat">—</b><span>正确率</span></div><div class="stat"><b id="wrongStat">0</b><span>错题数</span></div><div class="stat"><b id="onlineStat">—</b><span>当前在线</span></div></div></header>
 <div class="tabrow"><button class="tab active" data-tab="practice">章节刷题</button><button class="tab" data-tab="wrong">错题本</button><button class="tab" data-tab="subjective">模拟卷主观题</button></div>
 <section id="practiceView">
 <div class="toolbar"><label>章节</label><select id="chapter"><option value="0">全部章节</option><option value="1">第1章 计算机基础与信息技术</option><option value="2">第2章 人工智能</option><option value="3">第4章 Python 程序设计</option><option value="4">第5章 大模型与多模态</option></select><label>练习</label><select id="mode"><option value="all">顺序练习</option><option value="unanswered">只练未答题</option><option value="random">随机练习</option></select><button class="soft" id="restart">重新开始</button><div class="spacer"></div><span class="small" id="filterCount">共 210 题</span></div>
@@ -86,6 +86,33 @@ $('chapter').onchange=start;$('mode').onchange=start;$('restart').onclick=()=>{i
 window.addEventListener('pagehide',saveProgress);
 window.addEventListener('beforeunload',saveProgress);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveProgress();});
+
+/* Cloudflare 实时在线人数 */
+(()=>{
+ const API='https://quiz-live-presence.miraitowa-tech-quiz.workers.dev';
+ const KEY='quizLivePresenceSessionV1';
+ let sid='';
+ try{
+  sid=localStorage.getItem(KEY)||'';
+  if(!/^[a-f0-9-]{20,64}$/i.test(sid)){
+   sid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+'-'+Math.random().toString(16).slice(2)+'-'+Math.random().toString(16).slice(2));
+   localStorage.setItem(KEY,sid);
+  }
+ }catch(e){sid=Date.now().toString(16)+'-'+Math.random().toString(16).slice(2)+'-'+Math.random().toString(16).slice(2);}
+ const el=document.getElementById('onlineStat');
+ async function beat(){
+  if(document.visibilityState!=='visible')return;
+  try{
+   const r=await fetch(API+'/heartbeat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sid}),cache:'no-store'});
+   if(!r.ok)throw new Error('heartbeat failed');
+   const d=await r.json();if(el)el.textContent=String(d.online??'—');
+  }catch(e){if(el&&el.textContent==='—')el.textContent='暂不可用';}
+ }
+ beat();
+ setInterval(beat,20000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')beat();});
+})();
+
 </script><!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"22b46072ba064f9da947f528f8a98e1b"}'></script>
 <!-- End Cloudflare Web Analytics -->
