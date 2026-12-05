@@ -109,7 +109,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   }catch(e){if(el&&el.textContent==='—')el.textContent='暂不可用';}
  }
  beat();
- setInterval(beat,20000);
+ setInterval(beat,5000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')beat();});
 })();
 
