@@ -115,7 +115,14 @@ let achState={unlocked:[],notified:[],studySeconds:0,seenQuestions:[],totalAttem
 let achQueue=[],achShowing=false,achSoundOn=true,achRaf=0,achParticles=[],achLastActivity=0;
 function completedChapterCount(a){const seen=new Set(a.seenQuestions);return [1,2,3,4].filter(ch=>QUESTIONS.map((q,i)=>({q,i})).filter(x=>x.q.chapter===ch).every(x=>seen.has(x.i))).length}
 function saveAchievements(){try{localStorage.setItem(ACHIEVEMENT_KEY,JSON.stringify(achState))}catch(e){}}
-function loadAchievements(){try{const v=JSON.parse(localStorage.getItem(ACHIEVEMENT_KEY)||'null');if(v&&typeof v==='object'){achState={...achState,...v};for(const k of ['unlocked','notified','seenQuestions','wrongEver','recoveredWrong'])if(!Array.isArray(achState[k]))achState[k]=[];}}catch(e){}}
+function loadAchievements(){
+  try{const v=JSON.parse(localStorage.getItem(ACHIEVEMENT_KEY)||'null');if(v&&typeof v==='object'&&!Array.isArray(v))achState={...achState,...v}}catch(e){}
+  for(const k of ['unlocked','notified','seenQuestions','wrongEver','recoveredWrong'])if(!Array.isArray(achState[k]))achState[k]=[];
+  for(const k of ['studySeconds','totalAttempts','totalCorrect','streak','bestStreak','perfectRuns']){const n=Number(achState[k]);achState[k]=Number.isFinite(n)&&n>=0?n:0}
+  achState.unlocked=[...new Set(achState.unlocked.filter(x=>typeof x==='string'))];
+  achState.notified=[...new Set(achState.notified.filter(x=>typeof x==='string'))];
+  achState.seenQuestions=[...new Set(achState.seenQuestions.filter(x=>Number.isInteger(x)&&x>=0&&x<QUESTIONS.length))];
+}
 function syncHistoricalRecords(){
   // 将旧版题库 localStorage 中的答题记录并入成就统计；按题目 ID 去重，重复进入页面不会重复累计
   const seen=new Set(achState.seenQuestions.filter(id=>Number.isInteger(id)&&id>=0&&id<QUESTIONS.length));
@@ -267,25 +274,36 @@ function updateStats(){let done=Object.keys(answers).length,correct=Object.entri
 function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['practice','wrong','favorites','achievements','subjective'].forEach(name=>{const el=$(name+'View');if(el)el.classList.toggle('hidden',tab!==name)});if(tab==='wrong')renderWrong();if(tab==='favorites')renderFavorites();if(tab==='achievements')renderAchievements()}
 
 function renderAchievements(){
- const root=$('achievementList');if(!root)return;root.innerHTML='';
- const unlocked=new Set(achState.unlocked),count=unlocked.size;
- $('achievementCount').textContent=count+' / '+ACHIEVEMENTS.length;
- $('achievementMeter').style.width=(count/ACHIEVEMENTS.length*100)+'%';
- const groups=[['学习时长',['study5','study15','study30','study60']],['答题挑战',['answer1','answer10','answer30','answer50','answer100','answer150','answer210']],['正确率与连胜',['streak3','streak5','streak10','streak15','streak20','perfect','accuracy95']],['错题突破',['wrong1','recover3','recover5','recover10','recover15','allWrong']],['收藏与章节探索',['favorite5','favorite15','chapter1','chapter2','allChapters','favorite30']]];
- const tiers={common:'普通',rare:'稀有',epic:'史诗',legendary:'传说'};
- groups.forEach(([title,ids])=>{
-  const h=document.createElement('h3');h.className='achievement-group-title';h.textContent=title;root.appendChild(h);
-  const grid=document.createElement('div');grid.className='achievement-grid';
-  ids.forEach(id=>{
-   const a=ACHIEVEMENTS.find(x=>x.id===id);if(!a)return;
-   const yes=unlocked.has(id),item=document.createElement('div');item.className='achievement-item '+(yes?'unlocked':'locked');
-   const icon=document.createElement('div');icon.className='medal';icon.textContent=yes?a.icon:'🔒';
-   const name=document.createElement('b');name.textContent=a.title;
-   const desc=document.createElement('small');desc.textContent=a.desc;
-   const tier=document.createElement('em');tier.textContent=tiers[a.tier]+'成就';
-   const status=document.createElement('span');status.className='achievement-status';status.textContent=yes?'✓ 已达成':'未达成';item.append(icon,name,desc,tier,status);if(yes){const tick=document.createElement('span');tick.className='ach-check';tick.textContent='✓';item.appendChild(tick)}grid.appendChild(item);
-  });root.appendChild(grid);
- });
+ const root=$('achievementList');if(!root)return;
+ try{
+  root.innerHTML='';
+  const unlocked=new Set(Array.isArray(achState.unlocked)?achState.unlocked:[]);
+  const groups=[['学习时长',['study5','study15','study30','study60']],['答题挑战',['answer1','answer10','answer30','answer50','answer100','answer150','answer210']],['正确率与连胜',['streak3','streak5','streak10','streak15','streak20','perfect','accuracy95']],['错题突破',['wrong1','recover3','recover5','recover10','recover15','allWrong']],['收藏与章节探索',['favorite5','favorite15','chapter1','chapter2','allChapters','favorite30']]];
+  const tiers={common:'普通',rare:'稀有',epic:'史诗',legendary:'传说'};
+  const validIds=new Set(ACHIEVEMENTS.map(a=>a.id)),safeUnlocked=new Set([...unlocked].filter(id=>validIds.has(id)));
+  $('achievementCount').textContent=safeUnlocked.size+' / '+ACHIEVEMENTS.length;
+  $('achievementMeter').style.width=(safeUnlocked.size/ACHIEVEMENTS.length*100)+'%';
+  groups.forEach(([title,ids])=>{
+   const h=document.createElement('h3');h.className='achievement-group-title';h.textContent=title;root.appendChild(h);
+   const grid=document.createElement('div');grid.className='achievement-grid';
+   ids.forEach(id=>{
+    const a=ACHIEVEMENTS.find(x=>x.id===id);if(!a)return;
+    const yes=safeUnlocked.has(id),item=document.createElement('div');item.className='achievement-item '+(yes?'unlocked':'locked');
+    const icon=document.createElement('div');icon.className='medal';icon.textContent=yes?a.icon:'🔒';
+    const name=document.createElement('b');name.textContent=a.title;
+    const desc=document.createElement('small');desc.textContent=a.desc;
+    const tier=document.createElement('em');tier.textContent=(tiers[a.tier]||'普通')+'成就';
+    const status=document.createElement('span');status.className='achievement-status';status.textContent=yes?'✓ 已达成':'未达成';
+    item.append(icon,name,desc,tier,status);
+    if(yes){const tick=document.createElement('span');tick.className='ach-check';tick.textContent='✓';item.appendChild(tick)}
+    grid.appendChild(item);
+   });
+   root.appendChild(grid);
+  });
+ }catch(err){
+  root.innerHTML='<div class="empty">成就列表加载遇到异常，请重新进入页面；答题记录不会被清除。</div>';
+  console.error('renderAchievements failed:',err);
+ }
 }
 function renderWrong(){let root=$('wrongList');root.innerHTML='';if(!wrong.size){root.innerHTML='<div class="empty">还没有错题，继续加油！</div>';return}wrong.forEach(id=>{let q=QUESTIONS[id],d=document.createElement('div');d.className='wrongitem';let b=document.createElement('button');b.className='soft';b.textContent=`第${q.chapter}章 · 原题 ${q.num} · 我的答案 ${wrongAnswers[id]??answers[id]??'未记录'} · 正确答案 ${q.answer}`;b.onclick=()=>{$('chapter').value=q.chapter;$('mode').value='all';start();index=pool.findIndex(x=>x.id===id);switchTab('practice');render()};let p=document.createElement('div');p.textContent=q.question;d.append(b,p);root.appendChild(d)})}
 function toggleFavorite(id){
