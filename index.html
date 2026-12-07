@@ -612,12 +612,15 @@ function renderFavorites(){
  [...favorites].sort((a,b)=>a-b).forEach(id=>{
   const q=QUESTIONS[id];if(!q)return;
   const item=document.createElement('div');item.className='favorite-item';
-  const open=document.createElement('button');open.className='favorite-open';
+  const content=document.createElement('div');content.className='favorite-open';
   const meta=document.createElement('strong');meta.textContent=names[q.chapter]+' · 第'+q.num+'题';
   const question=document.createElement('span');question.textContent=q.question;
-  open.append(meta,question);open.onclick=()=>openReviewQuestion('favorite',id);
-  const remove=document.createElement('button');remove.className='favorite-remove';remove.textContent='取消收藏';remove.onclick=()=>{favorites.delete(id);try{localStorage.setItem(FAVORITES_KEY,JSON.stringify([...favorites]))}catch(e){}reviewFavorite.ids=reviewFavorite.ids.filter(x=>x!==id);saveReviewState('favorite');renderFavorites();$('favoritePractice').classList.add('hidden')};
-  item.append(open,remove);root.appendChild(item);
+  content.append(meta,question);
+  const actions=document.createElement('div');actions.className='favorite-item-actions';
+  const redo=document.createElement('button');redo.type='button';redo.className='primary';redo.textContent='重做该题';redo.onclick=startFavoriteRedo;
+  const inspect=document.createElement('button');inspect.type='button';inspect.className='soft';inspect.textContent='查看该题';inspect.onclick=()=>openFavoriteInspect(id);
+  const remove=document.createElement('button');remove.type='button';remove.className='favorite-remove';remove.textContent='取消收藏';remove.onclick=()=>{favorites.delete(id);try{localStorage.setItem(FAVORITES_KEY,JSON.stringify([...favorites]))}catch(e){}reviewFavorite.ids=reviewFavorite.ids.filter(x=>x!==id);favoriteInspect.ids=favoriteInspect.ids.filter(x=>x!==id);saveReviewState('favorite');renderFavorites()};
+  actions.append(redo,inspect,remove);item.append(content,actions);root.appendChild(item);
  });
 }
 function restartPractice(){
