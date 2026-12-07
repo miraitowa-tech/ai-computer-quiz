@@ -80,6 +80,21 @@
 @media(prefers-reduced-motion:reduce){.streak-celebration.show,.streak-gesture,.streak-celebration:before,.streak-celebration:after{animation:none}}
 @media(max-width:480px){.streak-celebration{gap:9px}.streak-subtitle{font-size:10px}}
 .position-trigger{border:0;background:transparent;color:#526b9e;font-weight:800;padding:5px 8px;margin:-5px 0 -5px -8px;border-radius:9px}.position-trigger:hover{background:#edf3fb;transform:none}.question-nav-overlay{position:fixed;inset:0;z-index:5000;background:rgba(24,34,52,.48);display:flex;align-items:center;justify-content:center;padding:16px}.question-nav-overlay[hidden]{display:none}.question-nav-dialog{width:min(94vw,620px);max-height:min(82vh,720px);overflow:auto;background:#fffdf9;border:1px solid #e9e3d9;border-radius:20px;padding:18px;box-shadow:0 24px 80px #15223b45}.question-nav-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.question-nav-head strong{font-size:18px}.question-nav-head button{padding:7px 11px}.question-nav-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#78818d;margin:10px 0 16px}.question-nav-legend span{display:flex;align-items:center;gap:6px}.nav-dot{display:inline-block;width:10px;height:10px;border-radius:3px}.nav-dot.answered{background:#3b9a70}.nav-dot.current{background:#6489b8}.nav-dot.unanswered{background:#e8edf3}.question-nav-group{margin-top:14px}.question-nav-group h4{font-size:13px;color:#65738a;margin:0 0 9px}.question-nav-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.question-nav-item{padding:9px 3px;border:1px solid #e4e9ef;border-radius:9px;background:#edf1f6;color:#627086;font-size:13px;font-weight:750}.question-nav-item.answered{background:#d9f0e4;border-color:#b7e1ca;color:#24734c}.question-nav-item.current{background:#6489b8;border-color:#6489b8;color:white;box-shadow:0 0 0 3px #6489b833}.question-nav-item:active{transform:scale(.96)}@media(max-width:420px){.question-nav-dialog{padding:14px}.question-nav-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.question-nav-item{padding:9px 2px}} .answer-page{margin-top:16px;padding:22px;border:1px solid #dfe7f2;border-radius:16px;background:linear-gradient(145deg,#f8fbff,#fffdf8);transform-origin:left center;animation:answerPageIn .42s cubic-bezier(.2,.75,.25,1) both}.answer-page[hidden]{display:none}.answer-page h3{margin:0 0 14px;color:#526b9e}.answer-question{font-weight:750;line-height:1.7;margin-bottom:14px;white-space:pre-wrap}.answer-correct{padding:13px 15px;border-radius:12px;background:#eaf7ef;border:1px solid #cce9d7;color:#216b43;font-weight:800;margin-bottom:14px}.answer-explanation{line-height:1.8;white-space:pre-wrap;color:#465267}.answer-return{margin-top:20px;width:100%;background:#eaf0ff;color:#3156c7;border:1px solid #cbd8ff}.answer-page.returning{animation:answerPageOut .3s ease both}@keyframes answerPageIn{from{opacity:0;transform:perspective(900px) rotateY(-13deg) translateX(22px)}to{opacity:1;transform:perspective(900px) rotateY(0) translateX(0)}}@keyframes answerPageOut{from{opacity:1;transform:perspective(900px) rotateY(0)}to{opacity:0;transform:perspective(900px) rotateY(13deg) translateX(-20px)}}@media(prefers-reduced-motion:reduce){.answer-page,.answer-page.returning{animation:none}}
+/* 主观题型分支与题目阅读页 */
+.subjective-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:20px}
+.subjective-menu button{min-height:116px;padding:18px 16px;border:1px solid #e1e8f0;border-radius:16px;background:linear-gradient(145deg,#fff,#f5f8fc);color:#27364b;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:7px;box-shadow:0 5px 16px #23344a0a;transition:transform .2s,box-shadow .2s,border-color .2s}
+.subjective-menu button:active{transform:scale(.97)}
+.subjective-menu button:hover{border-color:#9bb5d8;box-shadow:0 10px 24px #23344a14;transform:translateY(-2px)}
+.subjective-menu-icon{font-size:23px;color:#5879aa;font-weight:800}
+.subjective-menu button strong{font-size:16px}
+.subjective-menu button small{font-size:12px;color:#8994a4}
+.subjective-detail{margin-top:18px}
+.subjective-back{border:1px solid #dce5f0;background:#f2f6fb;color:#42618d;border-radius:10px;padding:9px 14px;margin-bottom:15px}
+#subjectiveCategoryTitle{font-size:20px;margin:0 0 16px;color:#344b6a}
+.subjective-question{white-space:pre-wrap;line-height:1.85;padding:0 2px 18px;margin:0 0 18px;border-bottom:1px solid #e9edf2;color:#39475a}
+.subjective-question:last-child{border-bottom:0;margin-bottom:0}
+.subjective-question-title{font-weight:850;color:#1f2f45}
+@media(max-width:420px){.subjective-menu{gap:10px}.subjective-menu button{min-height:108px;padding:14px 12px}.subjective-menu button strong{font-size:15px}}
 </style></head><body><div class="wrap">
 <header class="hero"><h1>人工智能与计算机基础</h1><p>互动题库 · 刷题练习 · 答案解析 · 错题回顾</p><div class="stats"><div class="stat"><b id="totalStat">210</b><span>客观题总数</span></div><div class="stat"><b id="doneStat">0</b><span>已作答</span></div><div class="stat"><b id="rateStat">—</b><span>正确率</span></div><div class="stat"><b id="wrongStat">0</b><span>错题数</span></div><div class="stat"><b id="onlineStat">—</b><span>当前在线</span></div></div></header>
 <div class="tabrow"><button class="tab active" data-tab="practice">章节刷题</button><button class="tab" data-tab="wrong">错题本</button><button class="tab" data-tab="favorites">收藏题目</button><button class="tab" data-tab="achievements">成就殿堂</button><button class="tab" data-tab="subjective">模拟卷主观题</button></div>
@@ -90,7 +105,12 @@
 <section id="wrongView" class="hidden"><div class="panel"><h2>错题本</h2><p class="small">这里会自动收录答错的题目，可点击题目回到对应位置重新练习。</p><div id="wrongList" class="wronglist"></div><div class="actions"><button id="clearWrong">清空错题记录</button></div></div></section>
 <section id="favoritesView" class="hidden"><div class="panel"><h2>收藏题目</h2><p class="small">点击题目可回到对应位置继续练习；收藏记录会自动保存。</p><div id="favoritesList" class="favorite-list"></div></div></section>
 <section id="achievementView" class="hidden"><div class="panel"><h2>成就殿堂</h2><p class="small">每一枚徽章，都是认真学习留下的记录。</p><div class="achievement-summary"><div><strong id="achievementCount">0 / 30</strong><div class="small">已解锁成就</div></div><div class="achievement-meter"><span id="achievementMeter" style="width:0%"></span></div></div><div id="achievementList"></div></div></section>
-<section id="subjectiveView" class="hidden"><div class="panel"><h2>模拟卷主观题 · 参考答案</h2><p class="small">以下内容按原 PDF 提取保留，适合复习简答题、算法设计题、程序分析题和填空题。</p><div id="subjectiveText" class="review-list"></div></div></section>
+<section id="subjectiveView" class="hidden"><div class="panel"><h2>模拟卷主观题</h2><p class="small">选择题型进入对应题目页面，题目与参考答案按原内容保留。</p><div id="subjectiveMenu" class="subjective-menu">
+<button type="button" data-subjective="简答题"><span class="subjective-menu-icon">✎</span><strong>简答题</strong><small>概念理解与知识阐述</small></button>
+<button type="button" data-subjective="算法设计题"><span class="subjective-menu-icon">⌘</span><strong>算法设计题</strong><small>算法思路与步骤设计</small></button>
+<button type="button" data-subjective="程序分析题"><span class="subjective-menu-icon">{ }</span><strong>程序分析题</strong><small>代码阅读与功能分析</small></button>
+<button type="button" data-subjective="填空题"><span class="subjective-menu-icon">▤</span><strong>填空题</strong><small>程序结果与知识填空</small></button>
+</div><div id="subjectiveDetail" class="subjective-detail" hidden><button type="button" id="subjectiveBack" class="subjective-back">← 返回题型</button><h3 id="subjectiveCategoryTitle"></h3><div id="subjectiveText" class="review-list"></div></div></div></section>
 
 <div id="achievementOverlay" aria-live="polite" aria-modal="true" role="dialog">
   <canvas id="achievementCanvas"></canvas><div class="ach-aurora"></div>
@@ -401,6 +421,30 @@ function syncAnswerPage(q){
 function reveal(){if(!pool[index])return;answerPageOpen=true;render()}
 function returnToQuestion(){const page=$('answerPage');page.classList.remove('returning');void page.offsetWidth;page.classList.add('returning');setTimeout(()=>{answerPageOpen=false;page.classList.remove('returning');render()},300)}
 function updateStats(){let done=Object.keys(answers).length,correct=Object.entries(answers).filter(([id,a])=>QUESTIONS[+id].answer===a).length;$('doneStat').textContent=done;$('wrongStat').textContent=wrong.size;$('rateStat').textContent=done?Math.round(correct/done*100)+'%':'—'}
+const SUBJECTIVE_CATEGORIES=['简答题','算法设计题','程序分析题','填空题'];
+function escapeSubjective(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function subjectiveSection(name){
+ const marks=[...SUBJECTIVE.matchAll(/^◆\s*(简答题|算法设计题|程序分析题|填空题)\s*$/gm)];
+ const i=marks.findIndex(m=>m[1]===name);if(i<0)return '';
+ const start=marks[i].index+marks[i][0].length;
+ const end=i+1<marks.length?marks[i+1].index:SUBJECTIVE.length;
+ return SUBJECTIVE.slice(start,end).trim();
+}
+function renderSubjectiveCategory(name){
+ const raw=subjectiveSection(name),blocks=raw.split(/\n(?=\d+\.\s)/).filter(x=>/^\d+\.\s/.test(x.trim()));
+ $('subjectiveCategoryTitle').textContent=name+'（'+blocks.length+'题）';
+ $('subjectiveText').innerHTML=blocks.map(block=>{
+  const escaped=escapeSubjective(block.trim());
+  const formatted=escaped.replace(/^(\d+\.\s*[\s\S]*?)(?=\n【参考答案】)/, '<strong class="subjective-question-title">$1</strong>');
+  return '<article class="subjective-question">'+formatted+'</article>';
+ }).join('');
+ $('subjectiveMenu').hidden=true;$('subjectiveDetail').hidden=false;
+}
+function initSubjective(){
+ document.querySelectorAll('[data-subjective]').forEach(btn=>btn.addEventListener('click',()=>renderSubjectiveCategory(btn.dataset.subjective)));
+ $('subjectiveBack').onclick=()=>{$('subjectiveDetail').hidden=true;$('subjectiveMenu').hidden=false};
+}
+
 function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const views={practice:'practiceView',wrong:'wrongView',favorites:'favoritesView',achievements:'achievementView',subjective:'subjectiveView'};Object.entries(views).forEach(([name,id])=>{const el=$(id);if(el)el.classList.toggle('hidden',tab!==name)});if(tab==='wrong')renderWrong();if(tab==='favorites')renderFavorites();if(tab==='achievements')renderAchievements()}
 
 function renderAchievements(){
@@ -482,7 +526,7 @@ function restartPractice(){
   render();
   saveProgress();
 }
-$('chapter').onchange=()=>{answerPageOpen=false;start()};$('mode').onchange=()=>{answerPageOpen=false;start()};$('position').onclick=openQuestionNav;$('closeQuestionNav').onclick=closeQuestionNav;$('questionNavOverlay').onclick=e=>{if(e.target.id==='questionNavOverlay')closeQuestionNav()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('questionNavOverlay').hidden)closeQuestionNav()});$('restart').onclick=()=>{const ch=+$('chapter').value;const label=ch?names[ch]:'全部章节';if(confirm(`重新开始“${label}”？只清除该范围内的作答记录，其他章节进度、错题本和收藏题目均保留。`))restartPractice()};$('favoriteStar').onclick=()=>{if(pool[index])toggleFavorite(pool[index].id)};$('prev').onclick=()=>{answerPageOpen=false;index--;render()};$('next').onclick=()=>{answerPageOpen=false;clearTimeout(advanceTimer);index++;render()};$('showAnswer').onclick=reveal;$('returnToQuestion').onclick=returnToQuestion;$('clearWrong').onclick=()=>{wrong.clear();wrongAnswers={};renderWrong();updateStats();saveProgress()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('subjectiveText').innerHTML=SUBJECTIVE.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^(\d{1,2}\.)(?= )/gm,'<strong>$1</strong>');loadProgress();loadAchievements();syncHistoricalRecords();start(true);renderAchievements();checkAchievements();
+$('chapter').onchange=()=>{answerPageOpen=false;start()};$('mode').onchange=()=>{answerPageOpen=false;start()};$('position').onclick=openQuestionNav;$('closeQuestionNav').onclick=closeQuestionNav;$('questionNavOverlay').onclick=e=>{if(e.target.id==='questionNavOverlay')closeQuestionNav()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('questionNavOverlay').hidden)closeQuestionNav()});$('restart').onclick=()=>{const ch=+$('chapter').value;const label=ch?names[ch]:'全部章节';if(confirm(`重新开始“${label}”？只清除该范围内的作答记录，其他章节进度、错题本和收藏题目均保留。`))restartPractice()};$('favoriteStar').onclick=()=>{if(pool[index])toggleFavorite(pool[index].id)};$('prev').onclick=()=>{answerPageOpen=false;index--;render()};$('next').onclick=()=>{answerPageOpen=false;clearTimeout(advanceTimer);index++;render()};$('showAnswer').onclick=reveal;$('returnToQuestion').onclick=returnToQuestion;$('clearWrong').onclick=()=>{wrong.clear();wrongAnswers={};renderWrong();updateStats();saveProgress()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));initSubjective();loadProgress();loadAchievements();syncHistoricalRecords();start(true);renderAchievements();checkAchievements();
 achActivity();['pointerdown','touchstart','keydown','scroll','click'].forEach(evt=>document.addEventListener(evt,achActivity,{passive:true}));setInterval(achStudyTick,1000);
 $('achievementNext').onclick=closeAchievement;$('achievementSkip').onclick=closeAchievement;$('achievementSound').onclick=()=>{achSoundOn=!achSoundOn;$('achievementSound').textContent=achSoundOn?'♫':'♪';$('achievementSound').title=achSoundOn?'关闭音效':'开启音效'};$('achievementOverlay').addEventListener('click',e=>{if(e.target.id==='achievementOverlay')closeAchievement()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&achShowing)closeAchievement()});
 window.addEventListener('pagehide',saveProgress);
