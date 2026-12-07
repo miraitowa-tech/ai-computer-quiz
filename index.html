@@ -116,6 +116,32 @@ let achQueue=[],achShowing=false,achSoundOn=true,achRaf=0,achParticles=[],achLas
 function completedChapterCount(a){const seen=new Set(a.seenQuestions);return [1,2,3,4].filter(ch=>QUESTIONS.map((q,i)=>({q,i})).filter(x=>x.q.chapter===ch).every(x=>seen.has(x.i))).length}
 function saveAchievements(){try{localStorage.setItem(ACHIEVEMENT_KEY,JSON.stringify(achState))}catch(e){}}
 function loadAchievements(){try{const v=JSON.parse(localStorage.getItem(ACHIEVEMENT_KEY)||'null');if(v&&typeof v==='object'){achState={...achState,...v};for(const k of ['unlocked','seenQuestions','wrongEver','recoveredWrong'])if(!Array.isArray(achState[k]))achState[k]=[];}}catch(e){}}
+function syncHistoricalRecords(){
+  // 将旧版题库 localStorage 中的答题记录并入成就统计；按题目 ID 去重，重复进入页面不会重复累计
+  const seen=new Set(achState.seenQuestions.filter(id=>Number.isInteger(id)&&id>=0&&id<QUESTIONS.length));
+  achState.seenQuestions=[...seen];
+  let addedAttempts=0,addedCorrect=0;
+  Object.entries(answers||{}).forEach(([key,value])=>{
+    const id=Number(key);
+    if(!Number.isInteger(id)||id<0||id>=QUESTIONS.length||!['A','B','C','D'].includes(value))return;
+    if(!seen.has(id)){
+      seen.add(id);achState.seenQuestions.push(id);addedAttempts++;
+      if(value===QUESTIONS[id].answer)addedCorrect++;
+    }
+    if(value!==QUESTIONS[id].answer){
+      if(!achState.wrongEver.includes(id))achState.wrongEver.push(id);
+    }else if(achState.wrongEver.includes(id)&&!achState.recoveredWrong.includes(id)){
+      achState.recoveredWrong.push(id);
+    }
+  });
+  achState.totalAttempts=(Number(achState.totalAttempts)||0)+addedAttempts;
+  achState.totalCorrect=(Number(achState.totalCorrect)||0)+addedCorrect;
+  achState.wrongEver=[...new Set(achState.wrongEver.filter(id=>Number.isInteger(id)&&id>=0&&id<QUESTIONS.length))];
+  achState.recoveredWrong=[...new Set(achState.recoveredWrong.filter(id=>Number.isInteger(id)&&id>=0&&id<QUESTIONS.length))];
+  // 错题本中仍存在的历史错题也纳入统计；已清空的旧错题无法凭空还原
+  wrong.forEach(id=>{if(Number.isInteger(id)&&id>=0&&id<QUESTIONS.length&&!achState.wrongEver.includes(id))achState.wrongEver.push(id)});
+  saveAchievements();
+}
 function checkAchievements(){
   ACHIEVEMENTS.forEach(a=>{if(!achState.unlocked.includes(a.id)&&a.test(achState)){achState.unlocked.push(a.id);achQueue.push(a)}});
   saveAchievements();if(achQueue.length&&!achShowing)playNextAchievement();
@@ -267,7 +293,7 @@ function restartPractice(){
   render();
   saveProgress();
 }
-$('chapter').onchange=start;$('mode').onchange=start;$('restart').onclick=()=>{const ch=+$('chapter').value;const label=ch?names[ch]:'全部章节';if(confirm(`重新开始“${label}”？只清除该范围内的作答记录，其他章节进度、错题本和收藏题目均保留。`))restartPractice()};$('favoriteStar').onclick=()=>{if(pool[index])toggleFavorite(pool[index].id)};$('prev').onclick=()=>{index--;render()};$('next').onclick=()=>{clearTimeout(advanceTimer);index++;render()};$('showAnswer').onclick=reveal;$('clearWrong').onclick=()=>{wrong.clear();wrongAnswers={};renderWrong();updateStats();saveProgress()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('subjectiveText').innerHTML=SUBJECTIVE.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^(\d{1,2}\.)(?= )/gm,'<strong>$1</strong>');loadProgress();loadAchievements();start(true);checkAchievements();
+$('chapter').onchange=start;$('mode').onchange=start;$('restart').onclick=()=>{const ch=+$('chapter').value;const label=ch?names[ch]:'全部章节';if(confirm(`重新开始“${label}”？只清除该范围内的作答记录，其他章节进度、错题本和收藏题目均保留。`))restartPractice()};$('favoriteStar').onclick=()=>{if(pool[index])toggleFavorite(pool[index].id)};$('prev').onclick=()=>{index--;render()};$('next').onclick=()=>{clearTimeout(advanceTimer);index++;render()};$('showAnswer').onclick=reveal;$('clearWrong').onclick=()=>{wrong.clear();wrongAnswers={};renderWrong();updateStats();saveProgress()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('subjectiveText').innerHTML=SUBJECTIVE.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^(\d{1,2}\.)(?= )/gm,'<strong>$1</strong>');loadProgress();loadAchievements();syncHistoricalRecords();start(true);checkAchievements();
 achActivity();['pointerdown','touchstart','keydown','scroll','click'].forEach(evt=>document.addEventListener(evt,achActivity,{passive:true}));setInterval(achStudyTick,1000);
 $('achievementNext').onclick=closeAchievement;$('achievementSkip').onclick=closeAchievement;$('achievementSound').onclick=()=>{achSoundOn=!achSoundOn;$('achievementSound').textContent=achSoundOn?'♫':'♪';$('achievementSound').title=achSoundOn?'关闭音效':'开启音效'};$('achievementOverlay').addEventListener('click',e=>{if(e.target.id==='achievementOverlay')closeAchievement()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&achShowing)closeAchievement()});
 window.addEventListener('pagehide',saveProgress);
