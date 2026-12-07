@@ -41,6 +41,20 @@
 @media(max-width:480px){.ach-card{padding:24px 17px 18px;border-radius:25px}.ach-medal-wrap{height:168px}.ach-medal{width:126px;height:126px;font-size:66px}.ach-ring{width:155px;height:155px}.ach-ring.r2{width:185px;height:185px}}
 @media(prefers-reduced-motion:reduce){.ach-card,.ach-medal,.ach-ring,.ach-aurora{animation:none!important;transition:none!important}}
 
+/* 已获得成就：可交互卡片与独立 3D 展示过渡 */
+.achievement-item.unlocked{cursor:pointer;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease}
+.achievement-item.unlocked:hover,.achievement-item.unlocked:focus-visible{transform:translateY(-5px) scale(1.025);outline:2px solid #79c995;outline-offset:2px;box-shadow:0 12px 28px #16865b30}
+.achievement-item.unlocked:active{transform:scale(.96)}
+.achievement-item.detail-launch{animation:achTileLaunch .42s cubic-bezier(.16,1,.3,1) both;z-index:3}
+@keyframes achTileLaunch{0%{transform:scale(1);filter:brightness(1)}45%{transform:scale(1.12);filter:brightness(1.8);box-shadow:0 0 0 8px #8b5cf655,0 0 38px #8b5cf6aa}100%{transform:scale(.92);filter:brightness(1.25);opacity:.72}}
+#achievementOverlay.inspect-mode{background:radial-gradient(ellipse at 50% 45%,rgba(38,48,96,.82),rgba(4,7,20,.97) 74%)}
+#achievementOverlay.inspect-mode .ach-card{animation:achInspectEnter .82s cubic-bezier(.16,1,.3,1) both}
+#achievementOverlay.inspect-mode .ach-kicker{letter-spacing:.28em}
+#achievementOverlay.inspect-mode .ach-progress{color:#e4d8ff}
+#achievementOverlay.inspect-mode .ach-medal-wrap{animation:achStageReveal .9s .12s cubic-bezier(.16,1,.3,1) both}
+@keyframes achInspectEnter{0%{opacity:0;transform:perspective(1300px) rotateX(32deg) rotateY(-28deg) translateY(110px) scale(.42);filter:blur(12px)}58%{opacity:1;transform:perspective(1300px) rotateX(-5deg) rotateY(7deg) translateY(-8px) scale(1.045);filter:blur(0)}100%{opacity:1;transform:perspective(1300px) rotateX(0) rotateY(0) translateY(0) scale(1);filter:blur(0)}}
+@keyframes achStageReveal{0%{opacity:0;transform:translateY(32px) scale(.55) rotateX(35deg);filter:blur(8px)}70%{opacity:1;transform:translateY(-5px) scale(1.08) rotateX(-5deg);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1) rotateX(0);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.achievement-item.unlocked,.achievement-item.detail-launch{animation:none!important;transition:none!important}#achievementOverlay.inspect-mode .ach-card,#achievementOverlay.inspect-mode .ach-medal-wrap{animation:none!important}}
 .achievement-summary{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:10px 0 18px}.achievement-summary strong{font-size:30px;color:#526b9e}.achievement-meter{height:9px;flex:1;min-width:130px;background:#e9edf5;border-radius:99px;overflow:hidden}.achievement-meter span{display:block;height:100%;background:linear-gradient(90deg,#7c9ed0,#b68bea,#f1bd62);border-radius:99px;transition:width .7s ease}.achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.achievement-item{position:relative;min-width:0;padding:15px 9px 13px;text-align:center;border:1px solid var(--line);border-radius:15px;background:linear-gradient(155deg,#fff,#f7f6f2);overflow:hidden}.achievement-item.locked{filter:grayscale(1);opacity:1;background:#eeeeee;border-color:#d5d5d5;color:#777}.achievement-item.unlocked{background:#eaf8ef;border:1px solid #79c995;box-shadow:0 7px 20px #16865b18;color:#176b3e}.achievement-item.unlocked small{color:#397653}.achievement-item.unlocked em{color:#16865b}.achievement-item.locked em{color:#888}.achievement-status{display:inline-block;margin-top:7px;padding:4px 9px;border-radius:99px;font-size:10px;font-weight:800;background:#e1e1e1;color:#777}.achievement-item.unlocked .achievement-status{background:#c9efd5;color:#137a45}.achievement-item.unlocked:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#fff8 48%,transparent 68%);transform:translateX(-120%);animation:achShelfShine 5s ease-in-out infinite;pointer-events:none}.achievement-item .medal{font-size:34px;filter:drop-shadow(0 4px 3px #0002);margin-bottom:5px}.achievement-item b{display:block;font-size:13px;line-height:1.4}.achievement-item small{display:block;margin-top:5px;font-size:11px;color:var(--muted);line-height:1.45}.achievement-item em{display:inline-block;margin-top:7px;font-style:normal;font-size:9px;letter-spacing:.08em;font-weight:800;color:#9a7634}.achievement-group-title{font-size:15px;margin:22px 0 10px}.achievement-item .ach-check{position:absolute;right:7px;top:6px;color:#b8872e;font-size:13px;font-weight:900}@keyframes achShelfShine{0%,65%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}
 @media(max-width:480px){.achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -248,8 +262,32 @@ function playNextAchievement(){
   overlay.classList.add('visible');document.body.style.overflow='hidden';
   startAchievementParticles(a.tier);if(achSoundOn)playAchievementSound(a.tier);if(!$('achievementView').classList.contains('hidden'))renderAchievements();
 }
+function openAchievementDetail(id,source){
+  if(achShowing)return;
+  const a=ACHIEVEMENTS.find(x=>x.id===id);
+  if(!a||!achState.unlocked.includes(id))return;
+  achShowing=true;
+  if(source){source.classList.remove('detail-launch');void source.offsetWidth;source.classList.add('detail-launch')}
+  setTimeout(()=>{
+    const overlay=$('achievementOverlay'),card=$('achievementCard');
+    const names={common:'COMMON · 普通',rare:'RARE · 稀有',epic:'EPIC · 史诗',legendary:'LEGENDARY · 传说'};
+    card.className='ach-card ach-'+a.tier+' inspect-card';
+    $('achievementIcon').textContent=a.icon;
+    $('achievementTitle').textContent=a.title;
+    $('achievementDesc').textContent=a.desc;
+    $('achievementRarity').textContent='✦ '+names[a.tier]+' · 已解锁 ✦';
+    $('achievementProgress').textContent='ACHIEVEMENT ARCHIVE · 已永久收藏';
+    $('achievementNext').textContent='返回成就殿堂';
+    $('achievementSkip').hidden=true;
+    overlay.classList.add('inspect-mode','visible');
+    document.body.style.overflow='hidden';
+    startAchievementParticles(a.tier);
+    if(achSoundOn)playAchievementSound(a.tier);
+  },180);
+}
 function closeAchievement(){
-  const overlay=$('achievementOverlay');overlay.classList.remove('visible');document.body.style.overflow='';
+  const overlay=$('achievementOverlay');overlay.classList.remove('visible','inspect-mode');document.body.style.overflow='';
+  $('achievementNext').textContent='继续挑战';$('achievementSkip').hidden=false;
   if(achRaf)cancelAnimationFrame(achRaf);achRaf=0;achParticles=[];
   achShowing=false;if(achQueue.length)setTimeout(playNextAchievement,380);
 }
@@ -387,7 +425,13 @@ function renderAchievements(){
     const tier=document.createElement('em');tier.textContent=(tiers[a.tier]||'普通')+'成就';
     const status=document.createElement('span');status.className='achievement-status';status.textContent=yes?'✓ 已达成':'未达成';
     item.append(icon,name,desc,tier,status);
-    if(yes){const tick=document.createElement('span');tick.className='ach-check';tick.textContent='✓';item.appendChild(tick)}
+    if(yes){
+     const tick=document.createElement('span');tick.className='ach-check';tick.textContent='✓';item.appendChild(tick);
+     item.setAttribute('role','button');item.setAttribute('tabindex','0');item.setAttribute('aria-label','查看已获得成就：'+a.title);
+     item.title='点击查看 3D 成就展示';
+     item.onclick=()=>openAchievementDetail(a.id,item);
+     item.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openAchievementDetail(a.id,item)}};
+    }
     grid.appendChild(item);
    });
    root.appendChild(grid);
