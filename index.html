@@ -40,15 +40,19 @@
 @keyframes achBackdrop{from{opacity:0}to{opacity:1}}@keyframes achAurora{to{transform:rotate(360deg) scale(1.15)}}@keyframes achSheen{0%,20%{transform:translateX(-75%) rotate(15deg)}70%,100%{transform:translateX(75%) rotate(15deg)}}@keyframes achMedalFloat{0%,100%{translate:0 0}50%{translate:0 -10px}}@keyframes achRing{to{rotate:360deg}}@keyframes achPop{0%{transform:scale(.1) rotateY(140deg)}75%{transform:scale(1.12) rotateY(-12deg)}100%{transform:scale(1) rotateY(0)}}@keyframes achSpinIn{0%{transform:scale(.15) rotateY(720deg) rotateX(70deg)}70%{transform:scale(1.14) rotateY(-20deg)}100%{transform:scale(1) rotateY(0)}}@keyframes achGoldenDrop{0%{transform:translateY(-240px) scale(.3) rotateX(100deg)}65%{transform:translateY(12px) scale(1.13) rotateX(-12deg)}100%{transform:translateY(0) scale(1)}}@keyframes achLegend{0%{transform:scale(.05) rotateY(1080deg) rotateX(180deg);filter:brightness(5)}65%{transform:scale(1.18) rotateY(-20deg);filter:brightness(1.8)}100%{transform:scale(1) rotateY(0);filter:brightness(1)}}
 @media(max-width:480px){.ach-card{padding:24px 17px 18px;border-radius:25px}.ach-medal-wrap{height:168px}.ach-medal{width:126px;height:126px;font-size:66px}.ach-ring{width:155px;height:155px}.ach-ring.r2{width:185px;height:185px}}
 @media(prefers-reduced-motion:reduce){.ach-card,.ach-medal,.ach-ring,.ach-aurora{animation:none!important;transition:none!important}}
+
+.achievement-summary{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:10px 0 18px}.achievement-summary strong{font-size:30px;color:#526b9e}.achievement-meter{height:9px;flex:1;min-width:130px;background:#e9edf5;border-radius:99px;overflow:hidden}.achievement-meter span{display:block;height:100%;background:linear-gradient(90deg,#7c9ed0,#b68bea,#f1bd62);border-radius:99px;transition:width .7s ease}.achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.achievement-item{position:relative;min-width:0;padding:15px 9px 13px;text-align:center;border:1px solid var(--line);border-radius:15px;background:linear-gradient(155deg,#fff,#f7f6f2);overflow:hidden}.achievement-item.locked{filter:grayscale(1);opacity:.58;background:#f1f1f1}.achievement-item.unlocked{border-color:#e8d29c;box-shadow:0 7px 20px #a77b2718}.achievement-item.unlocked:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#fff8 48%,transparent 68%);transform:translateX(-120%);animation:achShelfShine 5s ease-in-out infinite;pointer-events:none}.achievement-item .medal{font-size:34px;filter:drop-shadow(0 4px 3px #0002);margin-bottom:5px}.achievement-item b{display:block;font-size:13px;line-height:1.4}.achievement-item small{display:block;margin-top:5px;font-size:11px;color:var(--muted);line-height:1.45}.achievement-item em{display:inline-block;margin-top:7px;font-style:normal;font-size:9px;letter-spacing:.08em;font-weight:800;color:#9a7634}.achievement-group-title{font-size:15px;margin:22px 0 10px}.achievement-item .ach-check{position:absolute;right:7px;top:6px;color:#b8872e;font-size:13px;font-weight:900}@keyframes achShelfShine{0%,65%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}
+@media(max-width:480px){.achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body><div class="wrap">
 <header class="hero"><h1>人工智能与计算机基础</h1><p>互动题库 · 刷题练习 · 答案解析 · 错题回顾</p><div class="stats"><div class="stat"><b id="totalStat">210</b><span>客观题总数</span></div><div class="stat"><b id="doneStat">0</b><span>已作答</span></div><div class="stat"><b id="rateStat">—</b><span>正确率</span></div><div class="stat"><b id="wrongStat">0</b><span>错题数</span></div><div class="stat"><b id="onlineStat">—</b><span>当前在线</span></div></div></header>
-<div class="tabrow"><button class="tab active" data-tab="practice">章节刷题</button><button class="tab" data-tab="wrong">错题本</button><button class="tab" data-tab="favorites">收藏题目</button><button class="tab" data-tab="subjective">模拟卷主观题</button></div>
+<div class="tabrow"><button class="tab active" data-tab="practice">章节刷题</button><button class="tab" data-tab="wrong">错题本</button><button class="tab" data-tab="favorites">收藏题目</button><button class="tab" data-tab="achievements">成就殿堂</button><button class="tab" data-tab="subjective">模拟卷主观题</button></div>
 <section id="practiceView">
 <div class="toolbar"><label>章节</label><select id="chapter"><option value="0">全部章节</option><option value="1">第1章 计算机基础与信息技术</option><option value="2">第2章 人工智能</option><option value="3">第4章 Python 程序设计</option><option value="4">第5章 大模型与多模态</option></select><label>练习</label><select id="mode"><option value="all">顺序练习</option><option value="unanswered">只练未答题</option><option value="random">随机练习</option></select><button class="soft" id="restart">重新开始</button><div class="spacer"></div><span class="small" id="filterCount">共 210 题</span></div>
 <div class="panel"><div class="meta"><span id="position">第 1 / 210 题</span><span id="chapterName">第1章</span></div><div class="progressline"><div id="progress"></div></div><div class="qtop"><span class="tag" id="questionType">单项选择题</span><div class="qtop-right"><span id="answeredLabel">尚未作答</span><button id="favoriteStar" class="favorite-star" type="button" aria-label="收藏题目" title="收藏题目">☆</button></div></div><div class="question" id="questionText">正在加载题目…</div><div class="options" id="options"></div><div class="feedback" id="feedback"></div><div class="actions"><button id="prev">上一题</button><button class="soft" id="showAnswer">查看答案</button><button class="primary" id="next">下一题 →</button></div></div>
 </section>
 <section id="wrongView" class="hidden"><div class="panel"><h2>错题本</h2><p class="small">这里会自动收录答错的题目，可点击题目回到对应位置重新练习。</p><div id="wrongList" class="wronglist"></div><div class="actions"><button id="clearWrong">清空错题记录</button></div></div></section>
 <section id="favoritesView" class="hidden"><div class="panel"><h2>收藏题目</h2><p class="small">点击题目可回到对应位置继续练习；收藏记录会自动保存。</p><div id="favoritesList" class="favorite-list"></div></div></section>
+<section id="achievementView" class="hidden"><div class="panel"><h2>成就殿堂</h2><p class="small">每一枚徽章，都是认真学习留下的记录。</p><div class="achievement-summary"><div><strong id="achievementCount">0 / 30</strong><div class="small">已解锁成就</div></div><div class="achievement-meter"><span id="achievementMeter" style="width:0%"></span></div></div><div id="achievementList"></div></div></section>
 <section id="subjectiveView" class="hidden"><div class="panel"><h2>模拟卷主观题 · 参考答案</h2><p class="small">以下内容按原 PDF 提取保留，适合复习简答题、算法设计题、程序分析题和填空题。</p><div id="subjectiveText" class="review-list"></div></div></section>
 
 <div id="achievementOverlay" aria-live="polite" aria-modal="true" role="dialog">
@@ -133,7 +137,7 @@ function playNextAchievement(){
   $('achievementRarity').textContent='✦ '+names[a.tier]+' ✦';
   $('achievementProgress').textContent='NEW REWARD · 已永久收藏';
   overlay.classList.add('visible');document.body.style.overflow='hidden';
-  startAchievementParticles(a.tier);if(achSoundOn)playAchievementSound(a.tier);
+  startAchievementParticles(a.tier);if(achSoundOn)playAchievementSound(a.tier);if(!$('achievementView').classList.contains('hidden'))renderAchievements();
 }
 function closeAchievement(){
   const overlay=$('achievementOverlay');overlay.classList.remove('visible');document.body.style.overflow='';
@@ -190,7 +194,7 @@ const $=id=>document.getElementById(id);
 function filtered(){let ch=+$('chapter').value;let arr=QUESTIONS.map((q,i)=>({...q,id:i})).filter(q=>!ch||q.chapter===ch);if($('mode').value==='unanswered')arr=arr.filter(q=>answers[q.id]===undefined);if($('mode').value==='random')arr.sort(()=>Math.random()-.5);return arr}
 function start(restore=false){
   pool=filtered();
-  if(!restore)sessionRun={ids:pool.map(q=>q.id),results:{}};
+  if(restore){sessionRun={ids:pool.map(q=>q.id),results:{}};pool.forEach(q=>{if(answers[q.id]!==undefined)sessionRun.results[q.id]=answers[q.id]===q.answer})}else sessionRun={ids:pool.map(q=>q.id),results:{}};
   if(restore){
     const restoredPosition=savedQuestionId===null?-1:pool.findIndex(q=>q.id===savedQuestionId);
     index=restoredPosition>=0?restoredPosition:Math.min(savedIndex,Math.max(0,pool.length-1));
@@ -202,7 +206,29 @@ function render(){clearTimeout(advanceTimer);if(!pool.length){$('questionText').
 function choose(letter){let q=pool[index];if(answers[q.id]!==undefined)return;const correct=letter===q.answer;answers[q.id]=letter;achState.totalAttempts++;if(!achState.seenQuestions.includes(q.id))achState.seenQuestions.push(q.id);if(correct){achState.totalCorrect++;achState.streak++;achState.bestStreak=Math.max(achState.bestStreak,achState.streak);if(achState.wrongEver.includes(q.id)&&!achState.recoveredWrong.includes(q.id))achState.recoveredWrong.push(q.id)}else{achState.streak=0;if(!wrong.has(q.id))wrongAnswers[q.id]=letter;wrong.add(q.id);if(!achState.wrongEver.includes(q.id))achState.wrongEver.push(q.id)}if(sessionRun&&sessionRun.ids.includes(q.id)){sessionRun.results[q.id]=correct;if(sessionRun.ids.length&&sessionRun.ids.every(id=>sessionRun.results[id]===true)){achState.perfectRuns++;sessionRun=null}}saveAchievements();checkAchievements();revealed.add(q.id);render();if(correct&&index<pool.length-1){advanceTimer=setTimeout(()=>{if(pool[index]&&pool[index].id===q.id){index++;render()}},200)}}
 function reveal(){let q=pool[index];revealed.add(q.id);render()}
 function updateStats(){let done=Object.keys(answers).length,correct=Object.entries(answers).filter(([id,a])=>QUESTIONS[+id].answer===a).length;$('doneStat').textContent=done;$('wrongStat').textContent=wrong.size;$('rateStat').textContent=done?Math.round(correct/done*100)+'%':'—'}
-function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('practiceView').classList.toggle('hidden',tab!=='practice');$('wrongView').classList.toggle('hidden',tab!=='wrong');$('favoritesView').classList.toggle('hidden',tab!=='favorites');$('subjectiveView').classList.toggle('hidden',tab!=='subjective');if(tab==='wrong')renderWrong();if(tab==='favorites')renderFavorites()}
+function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['practice','wrong','favorites','achievements','subjective'].forEach(name=>{const el=$(name+'View');if(el)el.classList.toggle('hidden',tab!==name)});if(tab==='wrong')renderWrong();if(tab==='favorites')renderFavorites();if(tab==='achievements')renderAchievements()}
+
+function renderAchievements(){
+ const root=$('achievementList');if(!root)return;root.innerHTML='';
+ const unlocked=new Set(achState.unlocked),count=unlocked.size;
+ $('achievementCount').textContent=count+' / '+ACHIEVEMENTS.length;
+ $('achievementMeter').style.width=(count/ACHIEVEMENTS.length*100)+'%';
+ const groups=[['学习时长',['study5','study15','study30','study60']],['答题挑战',['answer1','answer10','answer30','answer50','answer100','answer150','answer210']],['正确率与连胜',['streak3','streak5','streak10','streak15','streak20','perfect','accuracy95']],['错题突破',['wrong1','recover3','recover5','recover10','recover15','allWrong']],['收藏与章节探索',['favorite5','favorite15','chapter1','chapter2','allChapters','favorite30','allMaster']]];
+ const tiers={common:'普通',rare:'稀有',epic:'史诗',legendary:'传说'};
+ groups.forEach(([title,ids])=>{
+  const h=document.createElement('h3');h.className='achievement-group-title';h.textContent=title;root.appendChild(h);
+  const grid=document.createElement('div');grid.className='achievement-grid';
+  ids.forEach(id=>{
+   const a=ACHIEVEMENTS.find(x=>x.id===id);if(!a)return;
+   const yes=unlocked.has(id),item=document.createElement('div');item.className='achievement-item '+(yes?'unlocked':'locked');
+   const icon=document.createElement('div');icon.className='medal';icon.textContent=yes?a.icon:'🔒';
+   const name=document.createElement('b');name.textContent=a.title;
+   const desc=document.createElement('small');desc.textContent=a.desc;
+   const tier=document.createElement('em');tier.textContent=tiers[a.tier]+'成就';
+   item.append(icon,name,desc,tier);if(yes){const tick=document.createElement('span');tick.className='ach-check';tick.textContent='✓';item.appendChild(tick)}grid.appendChild(item);
+  });root.appendChild(grid);
+ });
+}
 function renderWrong(){let root=$('wrongList');root.innerHTML='';if(!wrong.size){root.innerHTML='<div class="empty">还没有错题，继续加油！</div>';return}wrong.forEach(id=>{let q=QUESTIONS[id],d=document.createElement('div');d.className='wrongitem';let b=document.createElement('button');b.className='soft';b.textContent=`第${q.chapter}章 · 原题 ${q.num} · 我的答案 ${wrongAnswers[id]??answers[id]??'未记录'} · 正确答案 ${q.answer}`;b.onclick=()=>{$('chapter').value=q.chapter;$('mode').value='all';start();index=pool.findIndex(x=>x.id===id);switchTab('practice');render()};let p=document.createElement('div');p.textContent=q.question;d.append(b,p);root.appendChild(d)})}
 function toggleFavorite(id){
   if(favorites.has(id))favorites.delete(id);else favorites.add(id);
