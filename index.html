@@ -95,6 +95,25 @@
 .subjective-question:last-child{border-bottom:0;margin-bottom:0}
 .subjective-question-title{font-weight:850;color:#1f2f45}
 @media(max-width:420px){.subjective-menu{gap:10px}.subjective-menu button{min-height:108px;padding:14px 12px}.subjective-menu button strong{font-size:15px}}
+
+/* 移动端点击反馈修正：避免 WebView 默认蓝色点击高亮与粘滞 hover */
+button,
+[role="button"]{
+  -webkit-tap-highlight-color: transparent;
+  tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible){
+  outline: none;
+}
+@media (hover: none), (pointer: coarse){
+  .position-trigger:hover,
+  .favorite-star:hover{
+    background: transparent;
+    transform: none;
+  }
+}
 </style></head><body><div class="wrap">
 <header class="hero"><h1>人工智能与计算机基础</h1><p>互动题库 · 刷题练习 · 答案解析 · 错题回顾</p><div class="stats"><div class="stat"><b id="totalStat">210</b><span>客观题总数</span></div><div class="stat"><b id="doneStat">0</b><span>已作答</span></div><div class="stat"><b id="rateStat">—</b><span>正确率</span></div><div class="stat"><b id="wrongStat">0</b><span>错题数</span></div><div class="stat"><b id="onlineStat">—</b><span>当前在线</span></div></div></header>
 <div class="tabrow"><button class="tab active" data-tab="practice">章节刷题</button><button class="tab" data-tab="wrong">错题本</button><button class="tab" data-tab="favorites">收藏题目</button><button class="tab" data-tab="achievements">成就殿堂</button><button class="tab" data-tab="subjective">模拟卷主观题</button></div>
