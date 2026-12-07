@@ -555,7 +555,7 @@ function openReviewQuestion(which,id){
 }
 function startWrongRedo(){
  if(!reviewWrong.active||!reviewWrong.ids.some(id=>wrong.has(id))){reviewWrong.ids=shuffledIds([...wrong]);reviewWrong.answers={};reviewWrong.index=0;reviewWrong.active=true;}
- else{const queued=new Set(reviewWrong.ids);reviewWrong.ids.push(...shuffledIds([...wrong].filter(id=>!queued.has(id)));}
+ else{const queued=new Set(reviewWrong.ids);reviewWrong.ids.push(...shuffledIds([...wrong].filter(id=>!queued.has(id))));}
  saveReviewState('wrong');$('wrongPractice').classList.remove('hidden');switchTab('wrongRedo');renderReviewQuestion('wrong');
 }
 function renderReviewQuestion(which){
