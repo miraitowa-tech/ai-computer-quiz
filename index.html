@@ -134,6 +134,13 @@ function syncHistoricalRecords(){
       achState.recoveredWrong.push(id);
     }
   });
+  // 兼容旧版本中仅保留在 wrongAnswers 的作答记录
+  Object.entries(wrongAnswers||{}).forEach(([key,value])=>{
+    const id=Number(key);
+    if(!Number.isInteger(id)||id<0||id>=QUESTIONS.length)return;
+    if(!seen.has(id)){seen.add(id);achState.seenQuestions.push(id);addedAttempts++;}
+    if(['A','B','C','D'].includes(value)&&value!==QUESTIONS[id].answer&&!achState.wrongEver.includes(id))achState.wrongEver.push(id);
+  });
   achState.totalAttempts=(Number(achState.totalAttempts)||0)+addedAttempts;
   achState.totalCorrect=(Number(achState.totalCorrect)||0)+addedCorrect;
   achState.wrongEver=[...new Set(achState.wrongEver.filter(id=>Number.isInteger(id)&&id>=0&&id<QUESTIONS.length))];
@@ -144,7 +151,10 @@ function syncHistoricalRecords(){
 }
 function checkAchievements(){
   ACHIEVEMENTS.forEach(a=>{if(!achState.unlocked.includes(a.id)&&a.test(achState)){achState.unlocked.push(a.id);achQueue.push(a)}});
-  saveAchievements();if(achQueue.length&&!achShowing)playNextAchievement();
+  saveAchievements();
+  // 无论成就页是否当前打开，都同步刷新殿堂内容，避免初次进入时出现空白
+  renderAchievements();
+  if(achQueue.length&&!achShowing)playNextAchievement();
 }
 function achActivity(){achLastActivity=Date.now()}
 function achStudyTick(){
@@ -293,7 +303,7 @@ function restartPractice(){
   render();
   saveProgress();
 }
-$('chapter').onchange=start;$('mode').onchange=start;$('restart').onclick=()=>{const ch=+$('chapter').value;const label=ch?names[ch]:'全部章节';if(confirm(`重新开始“${label}”？只清除该范围内的作答记录，其他章节进度、错题本和收藏题目均保留。`))restartPractice()};$('favoriteStar').onclick=()=>{if(pool[index])toggleFavorite(pool[index].id)};$('prev').onclick=()=>{index--;render()};$('next').onclick=()=>{clearTimeout(advanceTimer);index++;render()};$('showAnswer').onclick=reveal;$('clearWrong').onclick=()=>{wrong.clear();wrongAnswers={};renderWrong();updateStats();saveProgress()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('subjectiveText').innerHTML=SUBJECTIVE.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^(\d{1,2}\.)(?= )/gm,'<strong>$1</strong>');loadProgress();loadAchievements();syncHistoricalRecords();start(true);checkAchievements();
+$('chapter').onchange=start;$('mode').onchange=start;$('restart').onclick=()=>{const ch=+$('chapter').value;const label=ch?names[ch]:'全部章节';if(confirm(`重新开始“${label}”？只清除该范围内的作答记录，其他章节进度、错题本和收藏题目均保留。`))restartPractice()};$('favoriteStar').onclick=()=>{if(pool[index])toggleFavorite(pool[index].id)};$('prev').onclick=()=>{index--;render()};$('next').onclick=()=>{clearTimeout(advanceTimer);index++;render()};$('showAnswer').onclick=reveal;$('clearWrong').onclick=()=>{wrong.clear();wrongAnswers={};renderWrong();updateStats();saveProgress()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('subjectiveText').innerHTML=SUBJECTIVE.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^(\d{1,2}\.)(?= )/gm,'<strong>$1</strong>');loadProgress();loadAchievements();syncHistoricalRecords();start(true);checkAchievements();renderAchievements();
 achActivity();['pointerdown','touchstart','keydown','scroll','click'].forEach(evt=>document.addEventListener(evt,achActivity,{passive:true}));setInterval(achStudyTick,1000);
 $('achievementNext').onclick=closeAchievement;$('achievementSkip').onclick=closeAchievement;$('achievementSound').onclick=()=>{achSoundOn=!achSoundOn;$('achievementSound').textContent=achSoundOn?'♫':'♪';$('achievementSound').title=achSoundOn?'关闭音效':'开启音效'};$('achievementOverlay').addEventListener('click',e=>{if(e.target.id==='achievementOverlay')closeAchievement()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&achShowing)closeAchievement()});
 window.addEventListener('pagehide',saveProgress);
