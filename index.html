@@ -511,7 +511,7 @@ function renderAchievements(){
 const REVIEW_WRONG_KEY='aiComputerQuizWrongReviewV2';
 const REVIEW_FAVORITE_KEY='aiComputerQuizFavoriteReviewV2';
 let reviewWrong={ids:[],answers:{},correctCounts:{},index:0,active:false};
-let reviewFavorite={ids:[],answers:{},correctCounts:{},index:0,active:false};
+let reviewFavorite={ids:[],answers:{},correctCounts:{},index:0,active:false,finished:false};
 let favoriteInspect={ids:[],index:0};
 function loadReviewState(key,fallback){
  try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v&&typeof v==='object')return {...fallback,...v,ids:Array.isArray(v.ids)?v.ids:[],answers:v.answers&&typeof v.answers==='object'?v.answers:{},correctCounts:v.correctCounts&&typeof v.correctCounts==='object'?v.correctCounts:{}}}catch(e){}
@@ -541,10 +541,10 @@ function startWrongRedo(){
  else{const queued=new Set(reviewWrong.ids);reviewWrong.ids.push(...shuffledIds([...wrong].filter(id=>!queued.has(id))))}
  saveReviewState('wrong');$('wrongPractice').classList.remove('hidden');switchTab('wrongRedo');renderReviewQuestion('wrong');
 }
-function startFavoriteRedo(){reviewFavorite.ids=shuffledIds([...favorites]);reviewFavorite.answers={};reviewFavorite.correctCounts={};reviewFavorite.index=0;reviewFavorite.active=true;saveReviewState('favorite');$('favoritePractice').classList.remove('hidden');switchTab('favoritePractice');renderReviewQuestion('favorite')}
+function startFavoriteRedo(){reviewFavorite.ids=shuffledIds([...favorites]);reviewFavorite.answers={};reviewFavorite.correctCounts={};reviewFavorite.index=0;reviewFavorite.active=true;reviewFavorite.finished=false;saveReviewState('favorite');$('favoritePractice').classList.remove('hidden');switchTab('favoritePractice');renderReviewQuestion('favorite')}
 function renderReviewQuestion(which){
  const state=which==='wrong'?reviewWrong:reviewFavorite,root=$(which==='wrong'?'wrongPractice':'favoritePractice');state.ids=state.ids.filter(id=>which==='wrong'?wrong.has(id):favorites.has(id));
- if(!state.ids.length){root.innerHTML='<div class="review-done">🎉 '+(which==='wrong'?'错题已连续答对两遍，全部攻克！':'收藏题目已全部练习完成！')+'</div>';saveReviewState(which);return}
+ if(state.finished||!state.ids.length){root.innerHTML='<div class="review-done">🎉 '+(which==='wrong'?'错题已连续答对两遍，全部攻克！':'收藏题目已全部练习完成！')+'</div>';saveReviewState(which);return}
  state.index=Math.max(0,Math.min(state.index,state.ids.length-1));const id=state.ids[state.index],q=QUESTIONS[id],chosen=state.answers[id],isCorrect=chosen===q.answer,correctCount=state.correctCounts[id]||0;root.innerHTML='';
  const head=document.createElement('div');head.className='review-head';const count=document.createElement('span');count.textContent=(which==='wrong'?'错题重做':'收藏题目重做')+' · '+(state.index+1)+' / '+state.ids.length;const chapter=document.createElement('span');chapter.textContent=names[q.chapter]+' · 原题第'+q.num+'题'+(which==='wrong'?' · 已答对 '+correctCount+' / 2 遍':'');head.append(count,chapter);
  const progress=document.createElement('div');progress.className='progressline';const fill=document.createElement('div');fill.style.width=((state.index+1)/state.ids.length*100)+'%';progress.appendChild(fill);const title=document.createElement('div');title.className='review-question';title.textContent=(state.index+1)+'. '+q.question;const opts=document.createElement('div');opts.className='review-options';
@@ -561,7 +561,7 @@ function answerReview(which,id,letter){
   state.ids.splice(state.index,1);if(count===1)state.ids.push(id);state.index=Math.min(state.index,state.ids.length);delete state.answers[id];saveReviewState(which);renderWrong();renderReviewQuestion(which);
  }else{
   saveReviewState(which);renderReviewQuestion(which);
-  const answeredId=id;setTimeout(()=>{if(state.ids[state.index]===answeredId&&state.answers[answeredId]===q.answer){state.index=Math.min(state.index+1,state.ids.length-1);saveReviewState(which);renderReviewQuestion(which)}},320);
+  const answeredId=id;setTimeout(()=>{if(state.ids[state.index]===answeredId&&state.answers[answeredId]===q.answer){if(state.index>=state.ids.length-1)state.finished=true;else state.index++;saveReviewState(which);renderReviewQuestion(which)}},320);
  }
  updateStats();
 }
