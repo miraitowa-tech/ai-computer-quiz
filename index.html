@@ -111,11 +111,11 @@ const ACHIEVEMENTS=[
 {id:'allChapters',title:'全章节通关',desc:'完成全部章节的题目',tier:'legendary',icon:'🏰',test:a=>completedChapterCount(a)>=4},
 {id:'favorite30',title:'珍藏殿堂',desc:'累计收藏 30 道题目',tier:'epic',icon:'💫',test:()=>favorites.size>=30},
 ];
-let achState={unlocked:[],studySeconds:0,seenQuestions:[],totalAttempts:0,totalCorrect:0,streak:0,bestStreak:0,wrongEver:[],recoveredWrong:[],perfectRuns:0};
+let achState={unlocked:[],notified:[],studySeconds:0,seenQuestions:[],totalAttempts:0,totalCorrect:0,streak:0,bestStreak:0,wrongEver:[],recoveredWrong:[],perfectRuns:0};
 let achQueue=[],achShowing=false,achSoundOn=true,achRaf=0,achParticles=[],achLastActivity=0;
 function completedChapterCount(a){const seen=new Set(a.seenQuestions);return [1,2,3,4].filter(ch=>QUESTIONS.map((q,i)=>({q,i})).filter(x=>x.q.chapter===ch).every(x=>seen.has(x.i))).length}
 function saveAchievements(){try{localStorage.setItem(ACHIEVEMENT_KEY,JSON.stringify(achState))}catch(e){}}
-function loadAchievements(){try{const v=JSON.parse(localStorage.getItem(ACHIEVEMENT_KEY)||'null');if(v&&typeof v==='object'){achState={...achState,...v};for(const k of ['unlocked','seenQuestions','wrongEver','recoveredWrong'])if(!Array.isArray(achState[k]))achState[k]=[];}}catch(e){}}
+function loadAchievements(){try{const v=JSON.parse(localStorage.getItem(ACHIEVEMENT_KEY)||'null');if(v&&typeof v==='object'){achState={...achState,...v};for(const k of ['unlocked','notified','seenQuestions','wrongEver','recoveredWrong'])if(!Array.isArray(achState[k]))achState[k]=[];}}catch(e){}}
 function syncHistoricalRecords(){
   // 将旧版题库 localStorage 中的答题记录并入成就统计；按题目 ID 去重，重复进入页面不会重复累计
   const seen=new Set(achState.seenQuestions.filter(id=>Number.isInteger(id)&&id>=0&&id<QUESTIONS.length));
@@ -167,9 +167,10 @@ function checkAchievements(){
   ACHIEVEMENTS.forEach(a=>{
     let earned=false;
     try{earned=!!a.test(achState)}catch(e){earned=false}
-    if(earned&&!achState.unlocked.includes(a.id)){
-      achState.unlocked.push(a.id);
-      if(!achQueue.some(x=>x.id===a.id))achQueue.push(a);
+    if(earned){
+      if(!achState.unlocked.includes(a.id))achState.unlocked.push(a.id);
+      // 解锁记录与弹窗记录分开保存：旧版本已解锁但漏弹出的成就，也会补弹一次
+      if(!achState.notified.includes(a.id)&&!achQueue.some(x=>x.id===a.id))achQueue.push(a);
     }
   });
   saveAchievements();
@@ -186,6 +187,8 @@ function achStudyTick(){
 function playNextAchievement(){
   if(achShowing||!achQueue.length)return;
   achShowing=true;const a=achQueue.shift(),overlay=$('achievementOverlay'),card=$('achievementCard');
+  if(!achState.notified.includes(a.id))achState.notified.push(a.id);
+  saveAchievements();
   card.className='ach-card ach-'+a.tier;
   $('achievementIcon').textContent=a.icon;$('achievementTitle').textContent=a.title;$('achievementDesc').textContent=a.desc;
   const names={common:'COMMON · 普通',rare:'RARE · 稀有',epic:'EPIC · 史诗',legendary:'LEGENDARY · 传说'};
