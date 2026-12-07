@@ -555,6 +555,7 @@ function openReviewQuestion(which,id){
 }
 function startWrongRedo(){
  if(!reviewWrong.active||!reviewWrong.ids.some(id=>wrong.has(id))){reviewWrong.ids=shuffledIds([...wrong]);reviewWrong.answers={};reviewWrong.index=0;reviewWrong.active=true;}
+ else{const queued=new Set(reviewWrong.ids);reviewWrong.ids.push(...shuffledIds([...wrong].filter(id=>!queued.has(id)));}
  saveReviewState('wrong');$('wrongPractice').classList.remove('hidden');switchTab('wrongRedo');renderReviewQuestion('wrong');
 }
 function renderReviewQuestion(which){
@@ -567,7 +568,7 @@ function renderReviewQuestion(which){
  root.innerHTML='';
  const head=document.createElement('div');head.className='review-head';
  const count=document.createElement('span');count.textContent=(which==='wrong'?'全部错题重做':'收藏题目练习')+' · '+(state.index+1)+' / '+state.ids.length;
- const chapter=document.createElement('span');chapter.textContent=names[q.chapter]+' · 原题第'+q.num+'题';head.append(count,chapter);
+ const chapter=document.createElement('span');chapter.textContent=names[q.chapter]+' · 原题第'+q.num+'题';head.append(count,chapter);if(which==='favorite'){const close=document.createElement('button');close.textContent='收起题目';close.onclick=()=>root.classList.add('hidden');head.appendChild(close)}
  const progress=document.createElement('div');progress.className='progressline';const fill=document.createElement('div');fill.style.width=((state.index+1)/state.ids.length*100)+'%';progress.appendChild(fill);
  const title=document.createElement('div');title.className='review-question';title.textContent=(state.index+1)+'. '+q.question;
  const opts=document.createElement('div');opts.className='review-options';
