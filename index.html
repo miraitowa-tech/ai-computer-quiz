@@ -514,7 +514,7 @@ const REVIEW_FAVORITE_KEY='aiComputerQuizFavoriteReviewV2';
 /* Cloudflare 云端备份：用于恢复 iOS 微信内置浏览器可能丢失的本地记录 */
 const CLOUD_BACKUP_API='https://quiz-live-presence.miraitowa-tech-quiz.workers.dev/backup';
 const CLOUD_SYNC_KEYS=[SAVE_KEY,FAVORITES_KEY,ACHIEVEMENT_KEY,REVIEW_WRONG_KEY,REVIEW_FAVORITE_KEY];
-let cloudBackupId='',cloudSyncReady=false,cloudSyncTimer=null;
+let cloudBackupId='',cloudSyncReady=false,cloudReadReady=false,cloudSyncTimer=null;
 function getCloudBackupId(){
   let id='';
   try{const m=document.cookie.match(/(?:^|;\s*)__Host-quizBackupId=([a-f0-9-]{20,64})/i);if(m)id=m[1]}catch(e){}
@@ -546,7 +546,7 @@ async function uploadCloudBackup(updatedAt,keepalive=false){
   try{await requestCloudBackup('POST',{id:cloudBackupId,updatedAt:updatedAt||Date.now(),data},undefined,keepalive)}catch(e){}
 }
 function queueCloudBackup(){
-  if(!cloudSyncReady||!cloudBackupId)return;
+  if(!cloudSyncReady||!cloudReadReady||!cloudBackupId)return;
   if(cloudSyncTimer)clearTimeout(cloudSyncTimer);
   cloudSyncTimer=setTimeout(()=>{cloudSyncTimer=null;uploadCloudBackup(Date.now())},1200);
 }
@@ -558,11 +558,13 @@ function flushCloudBackup(){
 async function prepareCloudBackup(){
   cloudBackupId=getCloudBackupId();
   const localData=readLocalCloudData(),hasLocal=Object.keys(localData).length>0,localTime=localCloudTimestamp(localData);
-  let remote=null;
+  let remote=null,readSucceeded=false;
   try{
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
-    try{const result=await requestCloudBackup('GET',null,controller.signal);remote=result&&result.backup||null}finally{clearTimeout(timeout)}
+    try{const result=await requestCloudBackup('GET',null,controller.signal);remote=result&&result.backup||null;readSucceeded=true}finally{clearTimeout(timeout)}
   }catch(e){}
+  // 未能读取云端时禁止上传空白/旧数据，避免覆盖服务器上的有效备份
+  if(!readSucceeded){cloudSyncReady=false;cloudReadReady=false;return}
   if(remote&&remote.data&&typeof remote.data==='object'){
     if(!hasLocal||Number(remote.updatedAt||0)>localTime){
       try{
@@ -575,6 +577,7 @@ async function prepareCloudBackup(){
   }else if(hasLocal){
     await uploadCloudBackup(localTime||Date.now());
   }
+  cloudReadReady=true;
   cloudSyncReady=true;
 }
 try{
