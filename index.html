@@ -517,7 +517,7 @@ const CLOUD_SYNC_KEYS=[SAVE_KEY,FAVORITES_KEY,ACHIEVEMENT_KEY,REVIEW_WRONG_KEY,R
 let cloudBackupId='',cloudSyncReady=false,cloudSyncTimer=null;
 function getCloudBackupId(){
   let id='';
-  try{const m=document.cookie.match(/(?:^|;\\s*)__Host-quizBackupId=([a-f0-9-]{20,64})/i);if(m)id=m[1]}catch(e){}
+  try{const m=document.cookie.match(/(?:^|;\s*)__Host-quizBackupId=([a-f0-9-]{20,64})/i);if(m)id=m[1]}catch(e){}
   if(!id){try{id=localStorage.getItem('quizBackupIdentityV1')||''}catch(e){}}
   if(!/^[a-f0-9-]{20,64}$/i.test(id)){
     try{if(crypto.randomUUID)id=crypto.randomUUID();else{const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);id=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}}catch(e){id=Date.now().toString(16)+'-'+Math.random().toString(16).slice(2)+'-'+Math.random().toString(16).slice(2)}
