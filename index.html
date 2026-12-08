@@ -268,11 +268,43 @@ async function accountConnect(token,username,isNew){
 }
 
 function accountChangePasswordForm(username){const root=accountOverlay(),body=root.querySelector('#agBody'),intro=root.querySelector('#agIntro'),err=root.querySelector('#agError');intro.textContent='输入当前密码并设置新密码。修改成功后会保留当前设备登录，并让其他设备上的登录状态失效。';err.textContent='';body.innerHTML='<input id="agCurrentPass" type="password" autocomplete="current-password" placeholder="原密码"><input id="agNewPass" type="password" autocomplete="new-password" placeholder="新密码（至少10位）"><input id="agConfirmPass" type="password" autocomplete="new-password" placeholder="再次输入新密码"><button id="agChangeGo">确认修改密码</button><button class="ag-alt" id="agChangeCancel">取消</button>';accountAddPasswordToggles(body);body.querySelector('#agChangeCancel').onclick=()=>root.remove();body.querySelector('#agChangeGo').onclick=async()=>{const currentPassword=body.querySelector('#agCurrentPass').value,newPassword=body.querySelector('#agNewPass').value,confirmPassword=body.querySelector('#agConfirmPass').value;if(newPassword.length<10||newPassword.length>128){err.textContent='新密码长度需为10至128位。';return}if(newPassword!==confirmPassword){err.textContent='两次输入的新密码不一致。';return}if(currentPassword===newPassword){err.textContent='新密码不能与原密码相同。';return}const btn=body.querySelector('#agChangeGo');btn.disabled=true;try{err.textContent='正在验证原密码并修改…';await accountSaveNow();const d=await accountRequest('/auth/change-password','POST',{currentPassword,newPassword});accountToken=d.token;localStorage.setItem(ACCOUNT_TOKEN_KEY,d.token);root.remove();alert('密码修改成功。当前设备保持登录，其他设备需要重新登录。')}catch(e){err.textContent=e.message==='invalid_credentials'?'原密码不正确。':e.message==='same_password'?'新密码不能与原密码相同。':e.message;btn.disabled=false}};}
+// 若旧设备本地存储和账号快照都缺失，尝试从账号独立答题事件中恢复已作答题目。
+async function recoverAccountProgressFromEvents(data){
+ if(data[SAVE_KEY])return false;
+ try{
+  const events=[];let before=0;
+  for(let page=0;page<20;page++){
+   const path='/events?limit=200'+(before?'&before='+before:'');
+   const result=await accountRequest(path);
+   const batch=Array.isArray(result.events)?result.events:[];
+   if(!batch.length)break;
+   events.push(...batch);
+   if(batch.length<200)break;
+   const oldest=Math.min(...batch.map(e=>Number(e.answeredAt)||Date.now()));
+   if(!Number.isFinite(oldest)||oldest<=0||oldest<=before)break;
+   before=oldest-1;
+  }
+  if(!events.length)return false;
+  events.sort((a,b)=>(Number(a.answeredAt)||0)-(Number(b.answeredAt)||0));
+  const answers={},revealed=[];
+  for(const event of events){
+   const id=Number(event.questionId),answer=String(event.selectedAnswer||'');
+   if(!Number.isInteger(id)||id<0||id>=QUESTIONS.length||!['A','B','C','D'].includes(answer))continue;
+   answers[id]=answer;
+  }
+  const ids=Object.keys(answers).map(Number);
+  if(!ids.length)return false;
+  data[SAVE_KEY]=JSON.stringify({answers,wrong:[],wrongAnswers:{},revealed:ids,index:0,activeQuestionId:null,chapter:'0',chapterProgress:{},mode:'all',updatedAt:Date.now()});
+  console.warn('已从账号答题事件恢复 '+ids.length+' 道题的作答记录；其他记录以云端现存数据为准。');
+  return true;
+ }catch(e){console.warn('账号答题事件恢复失败：',e.message);return false;}
+}
 async function accountFinishConnect(username,isNew){
  const root=accountOverlay(),err=root.querySelector('#agError');err.textContent='正在从云端读取账号数据…';
  try{
   let remote=await accountRequest('/data'),data=remote.data||{};
   try{const savedProgress=JSON.parse(data[SAVE_KEY]||'{}');if(savedProgress&&savedProgress.__accountAvatar)localStorage.setItem(ACCOUNT_AVATAR_KEY,savedProgress.__accountAvatar);}catch(e){}
+  await recoverAccountProgressFromEvents(data);
   if(!Object.keys(data).length){
    // 仅首次绑定空账号时提供旧数据迁移；完成后正式数据只写入账号云端
    await prepareCloudBackup();const local=accountSnapshot();
