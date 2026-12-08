@@ -176,7 +176,7 @@ button:focus:not(:focus-visible),
 /* 账号云端系统：账号数据库是正式数据源，本地仅作为页面运行缓存 */
 const ACCOUNT_API='https://quiz-live-presence.miraitowa-tech-quiz.workers.dev';
 const ACCOUNT_TOKEN_KEY='quizAccountSessionV1';
-const ACCOUNT_KEYS=[SAVE_KEY,FAVORITES_KEY,ACHIEVEMENT_KEY,REVIEW_WRONG_KEY,REVIEW_FAVORITE_KEY];
+function accountKeys(){return [SAVE_KEY,FAVORITES_KEY,ACHIEVEMENT_KEY,REVIEW_WRONG_KEY,REVIEW_FAVORITE_KEY];}
 window.__accountMode=true;
 let accountToken='',accountSaveTimer=null,accountEventQueue=[];
 function accountHeaders(){return {'Content-Type':'application/json','Authorization':'Bearer '+accountToken};}
@@ -185,7 +185,7 @@ async function accountRequest(path,method='GET',body=null){
  let d={};try{d=await r.json()}catch(e){}
  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;
 }
-function accountSnapshot(){const data={};for(const k of ACCOUNT_KEYS){try{const v=localStorage.getItem(k);if(v!==null)data[k]=v}catch(e){}}return data;}
+function accountSnapshot(){const data={};for(const k of accountKeys()){try{const v=localStorage.getItem(k);if(v!==null)data[k]=v}catch(e){}}return data;}
 async function accountSaveNow(){
  if(!accountToken)return;
  const data=accountSnapshot();if(!Object.keys(data).length)return;
@@ -245,7 +245,7 @@ async function accountFinishConnect(username,isNew){
    }
   }
   for(const k of ACCOUNT_KEYS){try{localStorage.removeItem(k)}catch(e){}}
-  for(const [k,v] of Object.entries(data)){if(ACCOUNT_KEYS.includes(k)&&typeof v==='string')localStorage.setItem(k,v)}
+  for(const [k,v] of Object.entries(data)){if(accountKeys().includes(k)&&typeof v==='string')localStorage.setItem(k,v)}
   try{accountEventQueue=JSON.parse(localStorage.getItem('quizPendingAnswerEventsV1')||'[]');if(!Array.isArray(accountEventQueue))accountEventQueue=[]}catch(e){accountEventQueue=[]}
   root.remove();if(!window.__quizInitialized){window.__quizInitialized=true;initializeQuiz();}
   const pill=document.createElement('div');pill.id='accountPill';pill.textContent='账号：'+username+' · 退出';pill.title='点击退出当前账号';pill.onclick=async()=>{if(!confirm('退出当前账号？云端记录会保留。'))return;try{await accountSaveNow();await accountRequest('/auth/logout','POST',{});}catch(e){}localStorage.removeItem(ACCOUNT_TOKEN_KEY);location.reload()};document.body.appendChild(pill);
@@ -629,7 +629,7 @@ async function requestCloudBackup(method,body,signal,keepalive=false){
   return response.json();
 }
 async function uploadCloudBackup(updatedAt,keepalive=false){
-  if(!cloudBackupId)return;
+  if(window.__accountMode||!cloudBackupId)return;
   const data=readLocalCloudData();if(!Object.keys(data).length)return;
   try{await requestCloudBackup('POST',{id:cloudBackupId,updatedAt:updatedAt||Date.now(),data},undefined,keepalive)}catch(e){}
 }
