@@ -197,9 +197,9 @@ function queueAccountSave(){
  accountSaveTimer=setTimeout(()=>{accountSaveTimer=null;accountSaveNow()},450);
 }
 window.__accountQueueSave=queueAccountSave;
-function queueAnswerEvent(q,letter,correct){
+function queueAnswerEvent(q,letter,correct,source='quiz'){
  if(!accountToken||!q)return;
- const ev={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random(),questionId:String(q.id),chapter:String(q.chapter),questionNo:Number(q.num)||null,selectedAnswer:String(letter),correctAnswer:String(q.answer),isCorrect:!!correct,answeredAt:Date.now(),source:'quiz'};
+ const ev={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random(),questionId:String(q.id),chapter:String(q.chapter),questionNo:Number(q.num)||null,selectedAnswer:String(letter),correctAnswer:String(q.answer),isCorrect:!!correct,answeredAt:Date.now(),source};
  accountEventQueue.push(ev);try{localStorage.setItem('quizPendingAnswerEventsV1',JSON.stringify(accountEventQueue))}catch(e){}
  flushAccountEvents();
 }
@@ -731,7 +731,7 @@ function renderReviewQuestion(which){
  const actions=document.createElement('div');actions.className='actions';const prev=document.createElement('button');prev.textContent='上一题';prev.disabled=state.index===0;prev.onclick=()=>{state.index--;saveReviewState(which);renderReviewQuestion(which)};const next=document.createElement('button');next.className='primary';next.textContent=state.index===state.ids.length-1?'完成':'下一题';next.disabled=chosen===q.answer;next.onclick=()=>{state.index++;saveReviewState(which);renderReviewQuestion(which)};actions.append(prev,next);root.append(head,progress,title,opts,feedback,actions);saveReviewState(which);
 }
 function answerReview(which,id,letter){
- const state=which==='wrong'?reviewWrong:reviewFavorite,q=QUESTIONS[id];if(state.answers[id]!==undefined)return;state.answers[id]=letter;saveReviewState(which);
+ const state=which==='wrong'?reviewWrong:reviewFavorite,q=QUESTIONS[id];if(state.answers[id]!==undefined)return;state.answers[id]=letter;queueAnswerEvent(q,letter,letter===q.answer,which==='wrong'?'wrong_review':'favorite_review');saveReviewState(which);
  if(letter!==q.answer){renderReviewQuestion(which);return}
  if(which==='wrong'){
   const count=(state.correctCounts[id]||0)+1;state.correctCounts[id]=count;
