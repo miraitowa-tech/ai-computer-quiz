@@ -245,7 +245,7 @@ async function accountFinishConnect(username,isNew){
     await accountRequest('/data','PUT',{data:local});data=local;
    }
   }
-  for(const k of ACCOUNT_KEYS){try{localStorage.removeItem(k)}catch(e){}}
+  for(const k of accountKeys()){try{localStorage.removeItem(k)}catch(e){}}
   for(const [k,v] of Object.entries(data)){if(accountKeys().includes(k)&&typeof v==='string')localStorage.setItem(k,v)}
   try{accountEventQueue=JSON.parse(localStorage.getItem('quizPendingAnswerEventsV1')||'[]');if(!Array.isArray(accountEventQueue))accountEventQueue=[]}catch(e){accountEventQueue=[]}
   root.remove();if(!window.__quizInitialized){window.__quizInitialized=true;initializeQuiz();}
