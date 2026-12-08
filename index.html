@@ -510,6 +510,82 @@ function renderAchievements(){
 }
 const REVIEW_WRONG_KEY='aiComputerQuizWrongReviewV2';
 const REVIEW_FAVORITE_KEY='aiComputerQuizFavoriteReviewV2';
+
+/* Cloudflare 云端备份：用于恢复 iOS 微信内置浏览器可能丢失的本地记录 */
+const CLOUD_BACKUP_API='https://quiz-live-presence.miraitowa-tech-quiz.workers.dev/backup';
+const CLOUD_SYNC_KEYS=[SAVE_KEY,FAVORITES_KEY,ACHIEVEMENT_KEY,REVIEW_WRONG_KEY,REVIEW_FAVORITE_KEY];
+let cloudBackupId='',cloudSyncReady=false,cloudSyncTimer=null;
+function getCloudBackupId(){
+  let id='';
+  try{const m=document.cookie.match(/(?:^|;\\s*)__Host-quizBackupId=([a-f0-9-]{20,64})/i);if(m)id=m[1]}catch(e){}
+  if(!id){try{id=localStorage.getItem('quizBackupIdentityV1')||''}catch(e){}}
+  if(!/^[a-f0-9-]{20,64}$/i.test(id)){
+    try{if(crypto.randomUUID)id=crypto.randomUUID();else{const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);id=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}}catch(e){id=Date.now().toString(16)+'-'+Math.random().toString(16).slice(2)+'-'+Math.random().toString(16).slice(2)}
+  }
+  try{document.cookie='__Host-quizBackupId='+id+'; Max-Age=31536000; Path=/; Secure; SameSite=Lax'}catch(e){}
+  try{localStorage.setItem('quizBackupIdentityV1',id)}catch(e){}
+  return id;
+}
+function readLocalCloudData(){
+  const data={};try{CLOUD_SYNC_KEYS.forEach(key=>{const value=localStorage.getItem(key);if(value!==null)data[key]=value})}catch(e){}
+  return data;
+}
+function localCloudTimestamp(data){
+  try{const saved=JSON.parse(data[SAVE_KEY]||'null');return Number(saved&&saved.updatedAt)||0}catch(e){return 0}
+}
+async function requestCloudBackup(method,body,signal,keepalive=false){
+  const options={method,cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json'},signal,keepalive};
+  if(body)options.body=JSON.stringify(body);
+  const response=await fetch(method==='GET'?CLOUD_BACKUP_API+'?id='+encodeURIComponent(cloudBackupId):CLOUD_BACKUP_API,options);
+  if(!response.ok)throw new Error('cloud backup HTTP '+response.status);
+  return response.json();
+}
+async function uploadCloudBackup(updatedAt,keepalive=false){
+  if(!cloudBackupId)return;
+  const data=readLocalCloudData();if(!Object.keys(data).length)return;
+  try{await requestCloudBackup('POST',{id:cloudBackupId,updatedAt:updatedAt||Date.now(),data},undefined,keepalive)}catch(e){}
+}
+function queueCloudBackup(){
+  if(!cloudSyncReady||!cloudBackupId)return;
+  if(cloudSyncTimer)clearTimeout(cloudSyncTimer);
+  cloudSyncTimer=setTimeout(()=>{cloudSyncTimer=null;uploadCloudBackup(Date.now())},1200);
+}
+function flushCloudBackup(){
+  if(!cloudSyncReady||!cloudBackupId)return;
+  if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null}
+  uploadCloudBackup(Date.now(),true);
+}
+async function prepareCloudBackup(){
+  cloudBackupId=getCloudBackupId();
+  const localData=readLocalCloudData(),hasLocal=Object.keys(localData).length>0,localTime=localCloudTimestamp(localData);
+  let remote=null;
+  try{
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
+    try{const result=await requestCloudBackup('GET',null,controller.signal);remote=result&&result.backup||null}finally{clearTimeout(timeout)}
+  }catch(e){}
+  if(remote&&remote.data&&typeof remote.data==='object'){
+    if(!hasLocal||Number(remote.updatedAt||0)>localTime){
+      try{
+        CLOUD_SYNC_KEYS.forEach(key=>localStorage.removeItem(key));
+        Object.entries(remote.data).forEach(([key,value])=>{if(CLOUD_SYNC_KEYS.includes(key)&&typeof value==='string')localStorage.setItem(key,value)});
+      }catch(e){}
+    }else if(hasLocal){
+      await uploadCloudBackup(localTime||Date.now());
+    }
+  }else if(hasLocal){
+    await uploadCloudBackup(localTime||Date.now());
+  }
+  cloudSyncReady=true;
+}
+try{
+  const originalStorageSetItem=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(key,value){
+    originalStorageSetItem.call(this,key,value);
+    let isLocal=false;try{isLocal=this===window.localStorage}catch(e){}
+    if(isLocal&&CLOUD_SYNC_KEYS.includes(String(key)))queueCloudBackup();
+  };
+}
+catch(e){}
 let reviewWrong={ids:[],answers:{},correctCounts:{},index:0,active:false};
 let reviewFavorite={ids:[],answers:{},correctCounts:{},index:0,active:false,finished:false};
 let favoriteInspect={ids:[],index:0};
@@ -653,12 +729,18 @@ function restartPractice(){
   render();
   saveProgress();
 }
+async function initializeQuiz(){
 $('chapter').onchange=()=>{answerPageOpen=false;start()};$('mode').onchange=()=>{answerPageOpen=false;start()};$('position').onclick=openQuestionNav;$('closeQuestionNav').onclick=closeQuestionNav;$('questionNavOverlay').onclick=e=>{if(e.target.id==='questionNavOverlay')closeQuestionNav()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('questionNavOverlay').hidden)closeQuestionNav()});$('restart').onclick=()=>{const ch=+$('chapter').value;const label=ch?names[ch]:'全部章节';if(confirm(`重新开始“${label}”？只清除该范围内的作答记录，其他章节进度、错题本和收藏题目均保留。`))restartPractice()};$('favoriteStar').onclick=()=>{if(pool[index])toggleFavorite(pool[index].id)};$('prev').onclick=()=>{answerPageOpen=false;index--;render()};$('next').onclick=()=>{answerPageOpen=false;clearTimeout(advanceTimer);index++;render()};$('showAnswer').onclick=reveal;$('returnToQuestion').onclick=returnToQuestion;$('clearWrong').onclick=()=>{wrong.clear();wrongAnswers={};reviewWrong={ids:[],answers:{},index:0,active:false};saveReviewState('wrong');renderWrong();$('wrongPractice').classList.add('hidden');switchTab('wrong');updateStats();saveProgress()};$('redoWrong').onclick=startWrongRedo;$('redoFavoriteAll').onclick=startFavoriteRedo;$('inspectFavoriteAll').onclick=openFavoriteInspect;$('backWrongList').onclick=()=>switchTab('wrong');$('backFavoriteList').onclick=()=>switchTab('favorites');$('backFavoriteInspect').onclick=()=>switchTab('favorites');document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));initSubjective();reviewWrong=loadReviewState(REVIEW_WRONG_KEY,{ids:[],answers:{},correctCounts:{},index:0,active:false});reviewFavorite=loadReviewState(REVIEW_FAVORITE_KEY,{ids:[],answers:{},correctCounts:{},index:0,active:false});loadProgress();loadAchievements();syncHistoricalRecords();start(true);renderAchievements();checkAchievements();
 achActivity();['pointerdown','touchstart','keydown','scroll','click'].forEach(evt=>document.addEventListener(evt,achActivity,{passive:true}));setInterval(achStudyTick,1000);
 $('achievementNext').onclick=closeAchievement;$('achievementSkip').onclick=closeAchievement;$('achievementSound').onclick=()=>{achSoundOn=!achSoundOn;$('achievementSound').textContent=achSoundOn?'♫':'♪';$('achievementSound').title=achSoundOn?'关闭音效':'开启音效'};$('achievementOverlay').addEventListener('click',e=>{if(e.target.id==='achievementOverlay')closeAchievement()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&achShowing)closeAchievement()});
 window.addEventListener('pagehide',saveProgress);
 window.addEventListener('beforeunload',saveProgress);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveProgress();});
+window.addEventListener('pagehide',flushCloudBackup);
+window.addEventListener('beforeunload',flushCloudBackup);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushCloudBackup()});
+}
+prepareCloudBackup().then(initializeQuiz).catch(initializeQuiz);
 
 /* Cloudflare 实时在线人数 */
 (()=>{
