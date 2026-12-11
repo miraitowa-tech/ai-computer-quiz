@@ -1,5 +1,5 @@
 /* Shared enhancements for ai-computer-quiz.
-   Unified nav, dark mode, PWA, spaced repetition (SRS), mastery panel,
+   Dark-mode toggle, PWA, spaced repetition (SRS), mastery panel,
    shuffle, listening wrong-question sync, lazy self-hosted buddy model.
    Loaded after each page's own script; page globals are read defensively. */
 (function () {
@@ -20,24 +20,15 @@
   var page = (location.pathname.split('/').pop() || 'index.html');
   var isAdminPage = page === 'admin.html' || location.pathname.indexOf('/admin/') >= 0;
 
-  /* ---------- unified nav + dark mode ---------- */
-  function initNav() {
-    if (document.querySelector('.quiz-nav')) return;
-    var nav = document.createElement('nav');
-    nav.className = 'quiz-nav';
-    nav.setAttribute('aria-label', '主导航');
-    var links = [
-      ['index.html', '🏠 计算机题库'],
-      ['english.html', '🇬🇧 英语题库'],
-      ['listening.html', '🎧 英语听力']
-    ];
-    nav.innerHTML = links.map(function (l) {
-      var cur = page === l[0] ? ' aria-current="page"' : '';
-      return '<a href="' + prefix + l[0] + '"' + cur + '>' + l[1] + '</a>';
-    }).join('') + '<span class="spacer"></span>' +
-      '<button type="button" id="darkToggle" aria-label="切换深色模式">🌙 深色</button>';
-    document.body.insertBefore(nav, document.body.firstChild);
-    var btn = nav.querySelector('#darkToggle');
+  /* ---------- dark mode toggle (top nav removed: Lingo-style layout) ---------- */
+  function initDarkToggle() {
+    if (document.getElementById('darkToggle')) return;
+    var slot = document.querySelector('.topbar-actions');
+    if (!slot) return; /* pages without a top bar simply skip the toggle */
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'darkToggle';
+    btn.setAttribute('aria-label', '切换深色模式');
+    slot.appendChild(btn);
     function apply(dark) {
       document.documentElement.classList.toggle('dark', dark);
       btn.textContent = dark ? '☀️ 浅色' : '🌙 深色';
@@ -208,7 +199,8 @@
     panel = document.createElement('section');
     panel.className = 'enhance-panel';
     panel.setAttribute('aria-label', '掌握度与间隔复习');
-    document.body.appendChild(panel);
+    var slot = document.getElementById('homePanelSlot');
+    if (slot) slot.appendChild(panel); else document.body.appendChild(panel);
     renderPanel();
     /* refresh after grading/submission, but only if data changed:
        rebuilding the panel on every click caused visible jank */
@@ -230,21 +222,46 @@
   function initListening() {
     var audio = document.getElementById('audio');
     if (!audio) return;
-    var player = audio.closest('.player') || audio.parentElement;
-    if (player && !player.querySelector('.loop-btn')) {
-      var mk = function (label, fn, cls) {
-        var b = document.createElement('button');
-        b.type = 'button'; b.className = 'enhance-btn ' + (cls || '');
-        b.textContent = label; b.addEventListener('click', fn);
-        player.appendChild(b); return b;
-      };
-      mk('⏪ 5秒', function () { audio.currentTime = Math.max(0, audio.currentTime - 5); });
-      mk('5秒 ⏩', function () { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5); });
-      var loop = mk('🔁 循环精听', function () {
+    function skip(delta) {
+      var dur = audio.duration || 0;
+      audio.currentTime = Math.max(0, Math.min(dur || audio.currentTime + delta,
+        audio.currentTime + delta));
+    }
+    var back = document.getElementById('skipBack');
+    var fwd = document.getElementById('skipFwd');
+    var loop = document.getElementById('loopBtn');
+    if (back) back.addEventListener('click', function () { skip(-5); });
+    if (fwd) fwd.addEventListener('click', function () { skip(5); });
+    if (loop) {
+      loop.setAttribute('aria-pressed', String(!!audio.loop));
+      loop.addEventListener('click', function () {
         audio.loop = !audio.loop;
         loop.setAttribute('aria-pressed', String(audio.loop));
-      }, 'loop-btn');
-      loop.setAttribute('aria-pressed', 'false');
+        loop.classList.toggle('primary', audio.loop);
+      });
+    }
+    if (!back && !fwd && !loop) {
+      /* fallback for pages without in-markup controls: inject into the
+         player itself (audio lives inside .player now) */
+      var player = audio.closest('.player') || document.querySelector('.player');
+      if (player && !player.querySelector('.loop-btn')) {
+        var row = document.createElement('div');
+        row.className = 'player-row';
+        var mk = function (label, fn, cls) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'enhance-btn ' + (cls || '');
+          b.textContent = label; b.addEventListener('click', fn);
+          row.appendChild(b); return b;
+        };
+        mk('⏪ 5秒', function () { skip(-5); });
+        mk('5秒 ⏩', function () { skip(5); });
+        var lp = mk('🔁 循环精听', function () {
+          audio.loop = !audio.loop;
+          lp.setAttribute('aria-pressed', String(audio.loop));
+        }, 'loop-btn');
+        lp.setAttribute('aria-pressed', 'false');
+        player.appendChild(row);
+      }
     }
     if (typeof window.finish === 'function' && !window.finish.__srsWrapped) {
       var orig = window.finish;
@@ -393,8 +410,8 @@
     if (page === 'admin.html') return;
     syncBar = document.createElement('div');
     syncBar.setAttribute('role', 'status');
-    var nav = document.querySelector('.quiz-nav');
-    if (nav && nav.parentNode) nav.parentNode.insertBefore(syncBar, nav.nextSibling);
+    var topbar = document.querySelector('.topbar');
+    if (topbar && topbar.parentNode) topbar.parentNode.insertBefore(syncBar, topbar.nextSibling);
     else document.body.insertBefore(syncBar, document.body.firstChild);
     renderSyncBar();
     window.addEventListener('online', function () { renderSyncBar(); cloudSyncExtra(); });
@@ -658,7 +675,7 @@
     }
   }
 
-  function init() { if (isAdminPage) return; initNav(); initPWA(); initPanel(); initListening(); initBuddy(); initA11y(); initCloudSync(); }
+  function init() { if (isAdminPage) return; initDarkToggle(); initPWA(); initPanel(); initListening(); initBuddy(); initA11y(); initCloudSync(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
