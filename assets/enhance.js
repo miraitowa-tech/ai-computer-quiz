@@ -420,7 +420,7 @@
         if (panel) {
           var r = panel.getBoundingClientRect();
           dock.style.left = Math.round(Math.max(-w * 0.2, Math.min(vw - w * 0.8, r.right - w / 2 - 54))) + 'px';
-          dock.style.top = Math.round(Math.max(-h * 0.2, r.top - h * 0.79 + 8)) + 'px';
+          dock.style.top = Math.round(r.top - h / 2 - 34) + 'px';
         }
       } else {
         dock.style.left = Math.round(vw - w / 2 - 48) + 'px';
