@@ -140,7 +140,7 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
 @media(min-width:760px){#petDock{width:168px;height:208px}}
 @media(prefers-reduced-motion:reduce){#petDock{transition:none}}
 
-#petDock.peek-left model-viewer{transform:scale(-.58,.58)}
+#petDock.peek-left model-viewer{transform:scale(-.5,.5)}
 #petDock.stage.peek-left model-viewer{transform:scale(-.92,.92)}
 #petDock.peek-left #petBubble{right:auto;left:82%}
 
@@ -148,7 +148,7 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
   transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;touch-action:none}
 #petDock.dragging #petHit{cursor:grabbing}
 #petDock.stage{width:264px;height:328px}
-#petDock model-viewer{transform:scale(.58)}
+#petDock model-viewer{transform:scale(.5)}
 #petDock.stage model-viewer{transform:scale(.92)}
 #petDock.stage #petHit{width:176px;height:232px}
 #petBubble{right:64%}
