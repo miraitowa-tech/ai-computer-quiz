@@ -274,11 +274,229 @@
     }
   }
 
-  /* ---------- buddy model: lazy, self-hosted first, hotlink fallback ---------- */
+  /* ---------- desktop pet: rigged Rilakkuma, draggable, animated ----------
+     Home: peeks from the right screen edge (half hidden).
+     Translation: stands on top of the question panel.
+     Cloze / listening / others: stands at the right screen edge.
+     Drag anywhere; click = random idle action; long-press = shy/tilt.
+     Idle actions randomize with per-action cooldowns; long inactivity
+     triggers yawn/stretch/sleep. Answer results react via __petReact. */
   function initBuddy() {
-    var mv = document.getElementById('buddyModel');
-    if (!mv) return;
-    var fallback = mv.getAttribute('data-fallback-src');
+    if (page !== 'english.html' && page !== 'listening.html') return;
+    if (document.getElementById('petDock')) return;
+    var dock = document.createElement('div');
+    dock.id = 'petDock';
+    dock.setAttribute('role', 'button');
+    dock.setAttribute('aria-label', '学习伙伴小熊，可拖动，点击互动');
+    dock.innerHTML = '<div id="petBubble" aria-live="polite"></div>' +
+      '<div id="petFallback">🐻</div>';
+    var mv = document.createElement('model-viewer');
+    mv.id = 'petModel';
+    mv.setAttribute('alt', 'Rilakkuma 学习伙伴');
+    mv.setAttribute('camera-orbit', '0deg 84deg 108%');
+    mv.setAttribute('field-of-view', '28deg');
+    mv.setAttribute('interaction-prompt', 'none');
+    mv.setAttribute('shadow-intensity', '0');
+    mv.setAttribute('exposure', '1.15');
+    mv.setAttribute('loading', 'lazy');
+    dock.appendChild(mv);
+    document.body.appendChild(dock);
+    var bubble = dock.querySelector('#petBubble');
+    var fallbackSrc = 'https://raw.githubusercontent.com/RepubIique/repubiique.github.io/8f39530ba0022afff99a6cf5f97e6cd88a6d5ea5/public/rilakkuma/scene.gltf';
+
+    var view = page === 'listening.html' ? 'listening'
+      : ((location.hash || '').replace('#', '') || 'home');
+    var manual = false;           /* user dragged the pet in this view */
+    var ready = false, busy = false, currentAnim = '';
+    var lastActionAt = {}, lastInteract = Date.now(), idleTimer = null, bubbleTimer = null;
+
+    var IDLE_ACTIONS = ['Blink', 'LookAround', 'HeadTilt', 'EarWiggle', 'HugBelly',
+      'Offer', 'Stretch', 'Yawn', 'SitSwing', 'ReadBook', 'PlaySelf', 'Wave'];
+    var CLICK_ACTIONS = ['Wave', 'Offer', 'HeadTilt', 'EarWiggle', 'HugBelly',
+      'Heart', 'PlaySelf', 'Blink', 'LookAround', 'CheerUp'];
+    var PHRASES = {
+      Offer: '给你一串糖葫芦 🍡', Wave: '嗨，我在这儿陪你！', Heart: '喜欢你认真刷题的样子',
+      Yawn: '有点困了……你也休息一下眼睛吧', Stretch: '伸个懒腰，继续加油！',
+      ReadBook: '我也陪你看一会儿书', HugBelly: '抱抱肚子，慢慢来',
+      LookAround: '你在找哪道题呀？', PlaySelf: '嘿嘿，自己玩一会儿',
+      HeadTilt: '嗯？这道题在想什么呢', EarWiggle: '耳朵痒痒的',
+      Blink: '', SitSwing: '晃晃腿，陪你刷题', CheerUp: '加油加油！',
+      Happy: '答对啦，太棒了！', Clap: '啪啪啪，好厉害！', Cheer: '欢呼！',
+      Spin: '转圈庆祝！', Trophy: '奖杯是你的！', Comfort: '没关系，错题也是进步',
+      Think: '我们一起再想想', Nod: '嗯嗯，就是这样', Sad: '别难过，我陪着你',
+      Jump: '蹦蹦跳跳！', Shy: '被你发现啦……', Peek: '偷瞄一下你在学什么'
+    };
+
+    function say(text, ms) {
+      if (!text) return;
+      bubble.textContent = text;
+      bubble.classList.add('show');
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(function () { bubble.classList.remove('show'); }, ms || 2600);
+    }
+    function hasAnim(name) {
+      return ready && mv.availableAnimations && mv.availableAnimations.indexOf(name) >= 0;
+    }
+    function play(name, loop) {
+      if (!hasAnim(name)) return false;
+      currentAnim = name;
+      try {
+        mv.animationName = name;
+        mv.currentTime = 0;
+        mv.play({ repetitions: loop ? Infinity : 1 });
+      } catch (e) { return false; }
+      return true;
+    }
+    function toIdle() {
+      busy = false;
+      if (!document.hidden) play('Idle', true);
+      scheduleIdle();
+    }
+    function act(name, phrase) {
+      if (!hasAnim(name)) return false;
+      busy = true;
+      lastActionAt[name] = Date.now();
+      if (play(name, false)) {
+        say(phrase != null ? phrase : PHRASES[name]);
+        return true;
+      }
+      busy = false;
+      return false;
+    }
+    function pick(list, cooldownMs) {
+      var now = Date.now();
+      var pool = list.filter(function (n) {
+        return hasAnim(n) && now - (lastActionAt[n] || 0) > cooldownMs;
+      });
+      if (!pool.length) pool = list.filter(hasAnim);
+      return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    }
+    function scheduleIdle() {
+      clearTimeout(idleTimer);
+      if (!ready) return;
+      var wait = 9000 + Math.random() * 9000;
+      idleTimer = setTimeout(function () {
+        if (document.hidden || busy) { scheduleIdle(); return; }
+        var idleFor = Date.now() - lastInteract;
+        if (idleFor > 180000) { act(pick(['Sleep', 'Yawn', 'LieRest'], 60000)); return; }
+        if (idleFor > 75000) { act(pick(['Yawn', 'Stretch', 'SitSwing'], 45000)); return; }
+        var next = pick(IDLE_ACTIONS, 40000);
+        if (next) act(next); else scheduleIdle();
+      }, wait);
+    }
+    mv.addEventListener('finished', function () { if (busy) toIdle(); });
+    document.addEventListener('visibilitychange', function () {
+      if (!ready) return;
+      if (document.hidden) { try { mv.pause(); } catch (e) {} }
+      else if (!busy) play('Idle', true);
+    });
+    ['pointerdown', 'keydown'].forEach(function (ev) {
+      document.addEventListener(ev, function () { lastInteract = Date.now(); }, true);
+    });
+
+    /* answer reactions, called from english.html / listening.html */
+    window.__petReact = function (ratio, streak) {
+      lastInteract = Date.now();
+      if (!ready) return;
+      if (ratio >= 0.999 && streak >= 10) act('Cheer');
+      else if (ratio >= 0.999 && streak >= 5) act('Trophy');
+      else if (ratio >= 0.999 && streak >= 3) act('Spin');
+      else if (ratio >= 0.7) act(pick(['Happy', 'Clap', 'Jump', 'CheerUp'], 15000));
+      else if (ratio > 0) act(pick(['Comfort', 'Nod', 'CheerUp'], 15000));
+      else act(pick(['Comfort', 'Think', 'Sad'], 15000));
+    };
+    window.__petAct = function (name) { act(name); };
+
+    /* ---------- positioning ---------- */
+    function place() {
+      if (manual) return;
+      var w = dock.offsetWidth || 108, h = dock.offsetHeight || 140;
+      var vw = window.innerWidth, vh = window.innerHeight;
+      dock.classList.toggle('peek', view === 'home');
+      if (view === 'home') {
+        /* half hidden behind the right edge, peeking in */
+        dock.style.left = (vw - Math.round(w * 0.48)) + 'px';
+        dock.style.top = Math.round(vh * 0.34) + 'px';
+      } else if (view === 'translation') {
+        var panel = document.getElementById('translationView');
+        if (panel) {
+          var r = panel.getBoundingClientRect();
+          dock.style.left = Math.max(2, Math.min(vw - w - 2, r.right - w - 6)) + 'px';
+          dock.style.top = Math.max(2, r.top - h + 16) + 'px';
+        }
+      } else {
+        /* cloze / listening / others: fully visible at the right edge */
+        dock.style.left = (vw - w - 4) + 'px';
+        dock.style.top = Math.round(vh * 0.42) + 'px';
+      }
+    }
+    var placeQueued = false;
+    function queuePlace() {
+      if (placeQueued) return;
+      placeQueued = true;
+      requestAnimationFrame(function () { placeQueued = false; place(); });
+    }
+    window.addEventListener('resize', queuePlace);
+    window.addEventListener('scroll', queuePlace, { passive: true });
+    document.addEventListener('quiz-view', function (e) {
+      view = e.detail || 'home';
+      manual = false;
+      queuePlace();
+      if (view === 'home' && ready && !busy) act('Peek');
+    });
+    window.addEventListener('hashchange', function () {
+      if (page === 'english.html') {
+        view = (location.hash || '').replace('#', '') || 'home';
+        manual = false;
+        queuePlace();
+      }
+    });
+
+    /* ---------- drag + click + long-press ---------- */
+    var drag = null, longTimer = null, longFired = false;
+    dock.addEventListener('pointerdown', function (e) {
+      lastInteract = Date.now();
+      drag = { x: e.clientX, y: e.clientY, left: dock.offsetLeft, top: dock.offsetTop, moved: false };
+      longFired = false;
+      dock.setPointerCapture(e.pointerId);
+      longTimer = setTimeout(function () {
+        if (drag && !drag.moved) { longFired = true; act(pick(['Shy', 'HeadTilt', 'FaceRub'], 20000)); }
+      }, 550);
+      e.preventDefault();
+    });
+    dock.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) > 7) {
+        drag.moved = true;
+        clearTimeout(longTimer);
+        dock.classList.add('dragging');
+        dock.classList.remove('peek');
+      }
+      if (drag.moved) {
+        manual = true;
+        var w = dock.offsetWidth, h = dock.offsetHeight;
+        dock.style.left = Math.max(-w * 0.6, Math.min(window.innerWidth - w * 0.4, drag.left + dx)) + 'px';
+        dock.style.top = Math.max(0, Math.min(window.innerHeight - h * 0.5, drag.top + dy)) + 'px';
+      }
+    });
+    function endDrag() {
+      clearTimeout(longTimer);
+      if (!drag) return;
+      var wasDrag = drag.moved;
+      drag = null;
+      dock.classList.remove('dragging');
+      if (wasDrag) act('Jump', '这里也不错，我就待这儿啦');
+      else if (!longFired) {
+        var next = pick(CLICK_ACTIONS, 25000);
+        if (next) act(next);
+      }
+    }
+    dock.addEventListener('pointerup', endDrag);
+    dock.addEventListener('pointercancel', endDrag);
+    dock.addEventListener('dblclick', function () { manual = false; place(); act('Peek'); });
+
+    /* ---------- model loading (lazy, self-hosted first) ---------- */
     function setSrc(src) { if (src && mv.getAttribute('src') !== src) mv.setAttribute('src', src); }
     function loadLibrary() {
       if (window.customElements && customElements.get('model-viewer')) return Promise.resolve();
@@ -292,8 +510,14 @@
         document.head.appendChild(sc);
       });
     }
+    mv.addEventListener('load', function () {
+      ready = true;
+      dock.classList.add('loaded');
+      place();
+      if (view === 'home') act('Peek');
+      else toIdle();
+    });
     function load() {
-      /* respect data saver / very slow networks: keep the emoji buddy */
       var conn = navigator.connection;
       if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
       loadLibrary().then(function () {
@@ -303,28 +527,16 @@
         return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64');
       }).then(function (r) { return r && r.ok ? r.text() : null; })
       .then(function (b64) {
-        if (!b64) { if (!mv.getAttribute('src')) setSrc(fallback); return null; }
-        /* native async base64 decode instead of a 1.5M-iteration JS loop
-           that blocked the main thread */
+        if (!b64) { if (!mv.getAttribute('src')) setSrc(fallbackSrc); return null; }
         return fetch('data:model/gltf-binary;base64,' + b64.replace(/\s+/g, ''))
           .then(function (r) { return r.blob(); });
       }).then(function (blob) {
         if (blob) setSrc(URL.createObjectURL(blob));
-      }).catch(function () { if (!mv.getAttribute('src')) setSrc(fallback); });
+      }).catch(function () { if (!mv.getAttribute('src')) setSrc(fallbackSrc); });
     }
-    /* only after the page is idle and the buddy is actually on screen */
-    function whenIdle() {
-      if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 3000 });
-      else setTimeout(load, 1200);
-    }
-    if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (entries) {
-        if (entries.some(function (e) { return e.isIntersecting; })) {
-          io.disconnect(); whenIdle();
-        }
-      });
-      io.observe(mv);
-    } else whenIdle();
+    place();
+    if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 3000 });
+    else setTimeout(load, 1200);
   }
 
   /* ---------- accessibility touch-ups ---------- */

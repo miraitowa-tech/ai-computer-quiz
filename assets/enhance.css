@@ -120,3 +120,22 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
 .profile-actions button{flex:1;padding:13px;border-radius:14px;font-size:15px}
 .profile-actions .hidden{display:none}
 .profile-note{margin:12px 2px 0;line-height:1.7}
+
+/* ---- desktop pet ---- */
+#petDock{position:fixed;z-index:58;width:108px;height:140px;left:auto;top:34%;
+  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;transition:left .45s ease,top .45s ease}
+#petDock.dragging{cursor:grabbing;transition:none}
+#petDock model-viewer{display:block;width:100%;height:100%;background:transparent;
+  --poster-color:transparent;pointer-events:none}
+#petFallback{position:absolute;inset:0;display:grid;place-items:center;font-size:52px;
+  pointer-events:none;transition:opacity .35s}
+#petDock.loaded #petFallback{opacity:0}
+#petBubble{position:absolute;right:78%;top:-6px;width:max-content;max-width:170px;
+  background:#fffdf7;color:#6b4f2a;border:1px solid #ecdcc0;border-radius:14px;
+  padding:7px 11px;font-size:12.5px;font-weight:650;line-height:1.45;
+  box-shadow:0 8px 22px rgba(120,90,40,.18);opacity:0;transform:translateY(4px);
+  transition:opacity .25s,transform .25s;pointer-events:none;z-index:2}
+#petBubble.show{opacity:1;transform:none}
+@media(min-width:760px){#petDock{width:128px;height:166px}}
+@media(prefers-reduced-motion:reduce){#petDock{transition:none}}
