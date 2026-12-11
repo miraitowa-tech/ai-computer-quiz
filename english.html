@@ -60,7 +60,7 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 <meta name="description" content="英语互动题库：句子翻译、选词填空与听力训练，含间隔复习。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=14">
+<link rel="stylesheet" href="assets/enhance.css?v=15">
 </head>
 <body><main class="wrap">
 <header class="topbar"><div class="topbar-title">🐻 英语题库</div><div class="topbar-actions"></div></header>
@@ -76,7 +76,7 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
  <div id="buddyCopy"><div id="buddyTitle">棉花糖学习伙伴 · 陪你慢慢变厉害</div><div id="buddyMessage">今天也来一点点进步吧！每完成一道题，都离目标更近一步。</div></div>
  <div id="buddyRewards"><span class="buddy-chip">Lv.<strong id="buddyLevel">1</strong></span><span class="buddy-chip">✨ <strong id="buddyXP">0</strong> XP</span><span class="buddy-chip">🔥 <strong id="buddyStreak">0</strong></span></div>
 </div>
-<div id="petStage"><div class="pet-stage-hint">点点他，或者把他拖来拖去 🐾</div></div>
+<div id="petStage"></div>
 </section>
 <section id="translationView" class="panel hidden">
  <div class="toolbar"><label>内容</label><select id="translationGroup"></select><span class="pill">汉译英</span><span class="grow"></span><button id="translationShuffle" class="soft">🔀 打乱顺序</button><button id="translationRestart" class="soft">重新开始</button></div>
@@ -172,5 +172,5 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/enhance.js?v=14"></script>
+</script><script src="assets/enhance.js?v=15"></script>
 </body></html>

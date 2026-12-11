@@ -285,6 +285,7 @@
     mv.setAttribute('shadow-intensity', '0');
     mv.setAttribute('exposure', '1.15');
     mv.setAttribute('loading', 'lazy');
+    mv.setAttribute('animation-crossfade-duration', '0.28');
     dock.appendChild(mv);
     document.body.appendChild(dock);
     var bubble = dock.querySelector('#petBubble');
@@ -310,7 +311,7 @@
       Happy: '答对啦，太棒了！', Clap: '啪啪啪，好厉害！', Cheer: '欢呼！',
       Spin: '转圈庆祝！', Trophy: '奖杯是你的！', Comfort: '没关系，错题也是进步',
       Think: '我们一起再想想', Nod: '嗯嗯，就是这样', Sad: '别难过，我陪着你',
-      Jump: '蹦蹦跳跳！', Shy: '被你发现啦……', Peek: '偷瞄一下你在学什么'
+      Shy: '被你发现啦……', Peek: '偷瞄一下你在学什么'
     };
 
     function say(text, ms) {
@@ -360,13 +361,13 @@
     function scheduleIdle() {
       clearTimeout(idleTimer);
       if (!ready) return;
-      var wait = 9000 + Math.random() * 9000;
+      var wait = 6500 + Math.random() * 7500;
       idleTimer = setTimeout(function () {
         if (document.hidden || busy) { scheduleIdle(); return; }
         var idleFor = Date.now() - lastInteract;
         if (idleFor > 180000) { act(pick(['Sleep', 'Yawn', 'LieRest'], 60000)); return; }
         if (idleFor > 75000) { act(pick(['Yawn', 'Stretch', 'SitSwing'], 45000)); return; }
-        var next = pick(IDLE_ACTIONS, 40000);
+        var next = pick(IDLE_ACTIONS, 30000);
         if (next) act(next); else scheduleIdle();
       }, wait);
     }
@@ -387,7 +388,7 @@
       if (ratio >= 0.999 && streak >= 10) act('Cheer');
       else if (ratio >= 0.999 && streak >= 5) act('Trophy');
       else if (ratio >= 0.999 && streak >= 3) act('Spin');
-      else if (ratio >= 0.7) act(pick(['Happy', 'Clap', 'Jump', 'CheerUp'], 15000));
+      else if (ratio >= 0.7) act(pick(['Happy', 'Clap', 'CheerUp', 'EarWiggle'], 15000));
       else if (ratio > 0) act(pick(['Comfort', 'Nod', 'CheerUp'], 15000));
       else act(pick(['Comfort', 'Think', 'Sad'], 15000));
     };
@@ -405,7 +406,7 @@
         if (stage) {
           var sr = stage.getBoundingClientRect();
           dock.style.left = Math.round(sr.left + sr.width / 2 - w / 2) + 'px';
-          dock.style.top = Math.round(sr.top + sr.height - h * 0.96) + 'px';
+          dock.style.top = Math.round(sr.top + sr.height / 2 - h / 2) + 'px';
         }
         return;
       }
@@ -453,6 +454,13 @@
     var hit = dock.querySelector('#petHit');
     hit.addEventListener('pointerdown', function (e) {
       lastInteract = Date.now();
+      if (view === 'pet') { /* display page: centered, no dragging */
+        drag = { x: e.clientX, y: e.clientY, left: dock.offsetLeft, top: dock.offsetTop, moved: false, locked: true };
+        longFired = false;
+        hit.setPointerCapture(e.pointerId);
+        e.preventDefault();
+        return;
+      }
       drag = { x: e.clientX, y: e.clientY, left: dock.offsetLeft, top: dock.offsetTop, moved: false };
       longFired = false;
       hit.setPointerCapture(e.pointerId);
@@ -464,6 +472,7 @@
     hit.addEventListener('pointermove', function (e) {
       if (!drag) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (drag.locked) return;
       if (!drag.moved && Math.hypot(dx, dy) > 7) {
         drag.moved = true;
         clearTimeout(longTimer);
@@ -495,7 +504,7 @@
           act('Peek', '我趴在这边偷瞄你 👀');
         } else {
           dock.classList.remove('peek-left'); dock.classList.remove('peek-right');
-          act('Jump', '这里也不错，我就待这儿啦');
+          act(pick(['EarWiggle', 'HeadTilt', 'HugBelly'], 10000), '这里也不错，我就待这儿啦');
         }
       }
       else if (!longFired) {
@@ -535,7 +544,7 @@
         return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb', { method: 'HEAD' });
       }).then(function (r) {
         if (r.ok) { setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb'); return null; }
-        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=12');
+        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=15');
       }).then(function (r) { return r && r.ok ? r.text() : null; })
       .then(function (b64) {
         if (!b64) { if (!mv.getAttribute('src')) setSrc(fallbackSrc); return null; }
