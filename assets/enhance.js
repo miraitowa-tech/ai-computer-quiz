@@ -18,6 +18,7 @@
   var esc = window.escapeHtml;
   var prefix = location.pathname.indexOf('/admin/') >= 0 ? '../' : '';
   var page = (location.pathname.split('/').pop() || 'index.html');
+  var isAdminPage = page === 'admin.html' || location.pathname.indexOf('/admin/') >= 0;
 
   /* ---------- unified nav + dark mode ---------- */
   function initNav() {
@@ -657,7 +658,7 @@
     }
   }
 
-  function init() { initNav(); initPWA(); initPanel(); initListening(); initBuddy(); initA11y(); initCloudSync(); }
+  function init() { if (isAdminPage) return; initNav(); initPWA(); initPanel(); initListening(); initBuddy(); initA11y(); initCloudSync(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
