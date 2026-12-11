@@ -153,9 +153,6 @@
     var upcoming = Object.keys(srs).length - due.length;
     var rows = masteryRows();
     var html = '<h2>📈 掌握度与间隔复习</h2>';
-    if (page === 'english.html') {
-      html += '<button type="button" class="enhance-btn" id="shuffleBtn">🔀 随机打乱翻译顺序</button> ';
-    }
     html += '<h3>今日待复习（' + due.length + '）' +
       (upcoming ? ' · 已排期 ' + upcoming + ' 题' : '') + '</h3>';
     if (!due.length) {
@@ -182,51 +179,6 @@
     panel.querySelectorAll('[data-srs-no]').forEach(function (b) {
       b.addEventListener('click', function () { review(b.getAttribute('data-srs-no'), false); });
     });
-    var sh = panel.querySelector('#shuffleBtn');
-    if (sh) sh.addEventListener('click', function () {
-      try {
-        for (var i = tPool.length - 1; i > 0; i--) {
-          var j = Math.floor(Math.random() * (i + 1));
-          var t = tPool[i]; tPool[i] = tPool[j]; tPool[j] = t;
-        }
-        tIndex = 0; renderTranslation();
-        sh.textContent = '🔀 已打乱，再点一次重新打乱';
-      } catch (e) {}
-    });
-  }
-  function initPanel() {
-    if (page !== 'english.html' && page !== 'listening.html') return;
-    panel = document.createElement('section');
-    panel.className = 'enhance-panel';
-    panel.setAttribute('aria-label', '掌握度与间隔复习');
-    var slot = document.getElementById('homePanelSlot');
-    if (slot) slot.appendChild(panel); else document.body.appendChild(panel);
-    renderPanel();
-    /* refresh after grading/submission, but only if data changed:
-       rebuilding the panel on every click caused visible jank */
-    var panelSig = '';
-    document.addEventListener('click', function () {
-      setTimeout(function () {
-        var sig = '';
-        try {
-          sig = (localStorage.getItem('englishQuizStateV1') || '') +
-                (localStorage.getItem('englishListeningStateV1') || '') +
-                (localStorage.getItem(SRS_KEY) || '');
-        } catch (e) {}
-        if (sig !== panelSig) { panelSig = sig; renderPanel(); }
-      }, 350);
-    });
-  }
-
-  /* ---------- listening: loop + skip, wrong sync on finish ---------- */
-  function initListening() {
-    var audio = document.getElementById('audio');
-    if (!audio) return;
-    function skip(delta) {
-      var dur = audio.duration || 0;
-      audio.currentTime = Math.max(0, Math.min(dur || audio.currentTime + delta,
-        audio.currentTime + delta));
-    }
     var back = document.getElementById('skipBack');
     var fwd = document.getElementById('skipFwd');
     var loop = document.getElementById('loopBtn');
@@ -289,11 +241,11 @@
     dock.setAttribute('role', 'button');
     dock.setAttribute('aria-label', '学习伙伴小熊，可拖动，点击互动');
     dock.innerHTML = '<div id="petBubble" aria-live="polite"></div>' +
-      '<div id="petFallback">🐻</div>';
+      '<div id="petFallback">🐻</div><div id="petHit"></div>';
     var mv = document.createElement('model-viewer');
     mv.id = 'petModel';
     mv.setAttribute('alt', 'Rilakkuma 学习伙伴');
-    mv.setAttribute('camera-orbit', '0deg 84deg 108%');
+    mv.setAttribute('camera-orbit', '0deg 84deg 152%');
     mv.setAttribute('field-of-view', '28deg');
     mv.setAttribute('interaction-prompt', 'none');
     mv.setAttribute('shadow-intensity', '0');
@@ -410,25 +362,36 @@
     /* ---------- positioning ---------- */
     function place() {
       if (manual) return;
-      var w = dock.offsetWidth || 108, h = dock.offsetHeight || 140;
+      var w = dock.offsetWidth || 172, h = dock.offsetHeight || 214;
       var vw = window.innerWidth, vh = window.innerHeight;
+      dock.classList.toggle('stage', view === 'pet');
+      if (view === 'pet') {
+        var stage = document.getElementById('petStage');
+        dock.classList.remove('peek-right'); dock.classList.remove('peek-left');
+        if (stage) {
+          var sr = stage.getBoundingClientRect();
+          dock.style.left = Math.round(sr.left + sr.width / 2 - w / 2) + 'px';
+          dock.style.top = Math.round(sr.top + sr.height - h * 0.86) + 'px';
+        }
+        return;
+      }
       dock.classList.toggle('peek-right', view === 'home');
       if (view === 'home') dock.classList.remove('peek-left');
       if (view === 'home') {
-        /* half hidden behind the right edge, peeking in */
-        dock.style.left = (vw - Math.round(w * 0.48)) + 'px';
-        dock.style.top = Math.round(vh * 0.34) + 'px';
+        /* bear center on the right edge: half of him peeks in */
+        dock.style.left = Math.round(vw - w / 2) + 'px';
+        dock.style.top = Math.round(vh * 0.30) + 'px';
       } else if (view === 'translation') {
         var panel = document.getElementById('translationView');
         if (panel) {
           var r = panel.getBoundingClientRect();
-          dock.style.left = Math.max(2, Math.min(vw - w - 2, r.right - w - 6)) + 'px';
-          dock.style.top = Math.max(2, r.top - h + 16) + 'px';
+          dock.style.left = Math.round(Math.max(-w * 0.2, Math.min(vw - w * 0.8, r.right - w / 2 - 54))) + 'px';
+          dock.style.top = Math.round(Math.max(-h * 0.2, r.top - h * 0.80 + 12)) + 'px';
         }
       } else {
-        /* cloze / listening / others: fully visible at the right edge */
-        dock.style.left = (vw - w - 4) + 'px';
-        dock.style.top = Math.round(vh * 0.42) + 'px';
+        /* cloze / listening / others: fully visible, standing at the right edge */
+        dock.style.left = Math.round(vw - w / 2 - 56) + 'px';
+        dock.style.top = Math.round(vh * 0.38) + 'px';
       }
     }
     var placeQueued = false;
@@ -455,17 +418,18 @@
 
     /* ---------- drag + click + long-press ---------- */
     var drag = null, longTimer = null, longFired = false;
-    dock.addEventListener('pointerdown', function (e) {
+    var hit = dock.querySelector('#petHit');
+    hit.addEventListener('pointerdown', function (e) {
       lastInteract = Date.now();
       drag = { x: e.clientX, y: e.clientY, left: dock.offsetLeft, top: dock.offsetTop, moved: false };
       longFired = false;
-      dock.setPointerCapture(e.pointerId);
+      hit.setPointerCapture(e.pointerId);
       longTimer = setTimeout(function () {
         if (drag && !drag.moved) { longFired = true; act(pick(['Shy', 'HeadTilt', 'FaceRub'], 20000)); }
       }, 550);
       e.preventDefault();
     });
-    dock.addEventListener('pointermove', function (e) {
+    hit.addEventListener('pointermove', function (e) {
       if (!drag) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) > 7) {
@@ -488,14 +452,13 @@
       drag = null;
       dock.classList.remove('dragging');
       if (wasDrag) {
-        var w2 = dock.offsetWidth, left2 = dock.offsetLeft, vw2 = window.innerWidth;
-        var outLeft = -left2 / w2, outRight = (left2 + w2 - vw2) / w2;
-        if (outLeft >= 0.24) {
-          dock.style.left = Math.round(-w2 * 0.52) + 'px';
+        var w2 = dock.offsetWidth, center = dock.offsetLeft + w2 / 2, vw2 = window.innerWidth;
+        if (center < 26) {
+          dock.style.left = Math.round(-w2 / 2) + 'px';
           dock.classList.add('peek-left'); dock.classList.remove('peek-right');
           act('Peek', '我趴在这边偷瞄你 👀');
-        } else if (outRight >= 0.24) {
-          dock.style.left = Math.round(vw2 - w2 * 0.48) + 'px';
+        } else if (center > vw2 - 26) {
+          dock.style.left = Math.round(vw2 - w2 / 2) + 'px';
           dock.classList.add('peek-right'); dock.classList.remove('peek-left');
           act('Peek', '我趴在这边偷瞄你 👀');
         } else {
@@ -508,9 +471,9 @@
         if (next) act(next);
       }
     }
-    dock.addEventListener('pointerup', endDrag);
-    dock.addEventListener('pointercancel', endDrag);
-    dock.addEventListener('dblclick', function () { manual = false; place(); act('Peek'); });
+    hit.addEventListener('pointerup', endDrag);
+    hit.addEventListener('pointercancel', endDrag);
+    hit.addEventListener('dblclick', function () { manual = false; place(); act('Peek'); });
 
     /* ---------- model loading (lazy, self-hosted first) ---------- */
     function setSrc(src) { if (src && mv.getAttribute('src') !== src) mv.setAttribute('src', src); }

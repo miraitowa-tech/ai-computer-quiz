@@ -122,7 +122,7 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
 .profile-note{margin:12px 2px 0;line-height:1.7}
 
 /* ---- desktop pet ---- */
-#petDock{position:fixed;z-index:58;width:108px;height:140px;left:auto;top:34%;
+#petDock{position:fixed;z-index:58;width:172px;height:214px;pointer-events:none;left:auto;top:34%;
   cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-tap-highlight-color:transparent;transition:left .45s ease,top .45s ease}
 #petDock.dragging{cursor:grabbing;transition:none}
@@ -137,8 +137,28 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
   box-shadow:0 8px 22px rgba(120,90,40,.18);opacity:0;transform:translateY(4px);
   transition:opacity .25s,transform .25s;pointer-events:none;z-index:2}
 #petBubble.show{opacity:1;transform:none}
-@media(min-width:760px){#petDock{width:128px;height:166px}}
+@media(min-width:760px){#petDock{width:196px;height:244px}}
 @media(prefers-reduced-motion:reduce){#petDock{transition:none}}
 
 #petDock.peek-left model-viewer{transform:scaleX(-1)}
 #petDock.peek-left #petBubble{right:auto;left:82%}
+
+#petHit{position:absolute;left:50%;top:50%;width:112px;height:150px;
+  transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;touch-action:none}
+#petDock.dragging #petHit{cursor:grabbing}
+#petDock.stage{width:264px;height:328px}
+#petDock.stage #petHit{width:176px;height:232px}
+#petBubble{right:64%}
+#petDock.peek-left #petBubble{right:auto;left:64%}
+/* ---- review book tabs + pet stage ---- */
+.review-tabs{display:flex;gap:8px;margin:12px 0}
+.review-tabs button{flex:1;border:1px solid #ecdcc0;background:#fffdf7;color:#6b4f2a;
+  border-radius:14px;padding:11px 6px;font-weight:750;font-size:14px;cursor:pointer}
+.review-tabs button.active{background:#f3e3c8;border-color:#dfc294}
+html.dark .review-tabs button{background:#2a2118;color:#e8d5b5;border-color:#4a3a26}
+html.dark .review-tabs button.active{background:#453520}
+#petStage{position:relative;height:46vh;min-height:300px;margin-top:14px;border-radius:22px;
+  border:1.5px dashed #e3cfa8;background:linear-gradient(180deg,#fffaf0,#fdf3e0)}
+html.dark #petStage{background:linear-gradient(180deg,#241b12,#1d150d);border-color:#4a3a26}
+.pet-stage-hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;
+  color:#a98a5f;font-size:13px;font-weight:650}
