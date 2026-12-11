@@ -412,7 +412,8 @@
       if (manual) return;
       var w = dock.offsetWidth || 108, h = dock.offsetHeight || 140;
       var vw = window.innerWidth, vh = window.innerHeight;
-      dock.classList.toggle('peek', view === 'home');
+      dock.classList.toggle('peek-right', view === 'home');
+      if (view === 'home') dock.classList.remove('peek-left');
       if (view === 'home') {
         /* half hidden behind the right edge, peeking in */
         dock.style.left = (vw - Math.round(w * 0.48)) + 'px';
@@ -471,12 +472,12 @@
         drag.moved = true;
         clearTimeout(longTimer);
         dock.classList.add('dragging');
-        dock.classList.remove('peek');
+        dock.classList.remove('peek-right'); dock.classList.remove('peek-left');
       }
       if (drag.moved) {
         manual = true;
         var w = dock.offsetWidth, h = dock.offsetHeight;
-        dock.style.left = Math.max(-w * 0.6, Math.min(window.innerWidth - w * 0.4, drag.left + dx)) + 'px';
+        dock.style.left = Math.max(-w * 0.72, Math.min(window.innerWidth - w * 0.28, drag.left + dx)) + 'px';
         dock.style.top = Math.max(0, Math.min(window.innerHeight - h * 0.5, drag.top + dy)) + 'px';
       }
     });
@@ -486,7 +487,22 @@
       var wasDrag = drag.moved;
       drag = null;
       dock.classList.remove('dragging');
-      if (wasDrag) act('Jump', '这里也不错，我就待这儿啦');
+      if (wasDrag) {
+        var w2 = dock.offsetWidth, left2 = dock.offsetLeft, vw2 = window.innerWidth;
+        var outLeft = -left2 / w2, outRight = (left2 + w2 - vw2) / w2;
+        if (outLeft >= 0.24) {
+          dock.style.left = Math.round(-w2 * 0.52) + 'px';
+          dock.classList.add('peek-left'); dock.classList.remove('peek-right');
+          act('Peek', '我趴在这边偷瞄你 👀');
+        } else if (outRight >= 0.24) {
+          dock.style.left = Math.round(vw2 - w2 * 0.48) + 'px';
+          dock.classList.add('peek-right'); dock.classList.remove('peek-left');
+          act('Peek', '我趴在这边偷瞄你 👀');
+        } else {
+          dock.classList.remove('peek-left'); dock.classList.remove('peek-right');
+          act('Jump', '这里也不错，我就待这儿啦');
+        }
+      }
       else if (!longFired) {
         var next = pick(CLICK_ACTIONS, 25000);
         if (next) act(next);
