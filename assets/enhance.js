@@ -419,10 +419,10 @@
         if (panel) {
           var r = panel.getBoundingClientRect();
           dock.style.left = Math.round(Math.max(-w * 0.2, Math.min(vw - w * 0.8, r.right - w / 2 - 54))) + 'px';
-          dock.style.top = Math.round(Math.max(-h * 0.2, r.top - h * 0.80 + 12)) + 'px';
+          dock.style.top = Math.round(Math.max(-h * 0.2, r.top - h * 0.79 + 8)) + 'px';
         }
       } else {
-        dock.style.left = Math.round(vw - w / 2 - 56) + 'px';
+        dock.style.left = Math.round(vw - w / 2 - 48) + 'px';
         dock.style.top = Math.round(vh * 0.38) + 'px';
       }
     }
