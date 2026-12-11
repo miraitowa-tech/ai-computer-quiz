@@ -1,0 +1,6 @@
+3D MODEL ATTRIBUTION
+
+This work is based on "Rilakkuma" (https://sketchfab.com/3d-models/rilakkuma-8b73649972f446e1a59041861ffa2b0a) by Ruowen (https://sketchfab.com/cfxrw) licensed under CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+Original model export: Sketchfab-12.67.0.
+The model is loaded from the public GitHub mirror at https://github.com/RepubIique/repubiique.github.io/tree/main/public/rilakkuma.
