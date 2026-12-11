@@ -397,10 +397,10 @@
     /* ---------- positioning ---------- */
     function place() {
       if (manual) return;
-      var w = dock.offsetWidth || 172, h = dock.offsetHeight || 214;
-      var vw = window.innerWidth, vh = window.innerHeight;
       dock.classList.toggle('stage', view === 'pet');
       mv.setAttribute('camera-orbit', view === 'pet' ? '0deg 84deg 6.2m' : '0deg 84deg 11m');
+      var w = dock.offsetWidth || 220, h = dock.offsetHeight || 272;
+      var vw = window.innerWidth, vh = window.innerHeight;
       if (view === 'pet') {
         var stage = document.getElementById('petStage');
         dock.classList.remove('peek-right'); dock.classList.remove('peek-left');
