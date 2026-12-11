@@ -26,3 +26,25 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
 .loop-btn[aria-pressed="true"]{background:#7a9e5f;color:#fff;border-color:#7a9e5f}
 @media(max-width:640px){.mastery-row .name{min-width:110px}.enhance-panel{margin:14px 10px}}
 @media(prefers-reduced-motion:reduce){.quiz-nav{backdrop-filter:none}}
+.sync-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 16px;font-size:13px;
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#eef6e9;color:#46603a;border-bottom:1px solid #d8e6c8}
+.sync-bar.warn{background:#fff4e0;color:#7a5a1e;border-bottom-color:#f0dcb2}
+.sync-bar .grow{flex:1;min-width:200px}
+.account-gate{position:fixed;inset:0;z-index:99998;background:rgba(40,32,18,.55);display:flex;
+  align-items:center;justify-content:center;padding:18px;
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.account-card{width:min(430px,100%);background:#fffdf7;color:#4a3a22;border-radius:22px;
+  padding:24px;box-shadow:0 22px 70px rgba(40,32,18,.35)}
+.account-card h2{margin:0 0 8px;font-size:22px}
+.account-card p{color:#8a7a5c;font-size:13px;line-height:1.7;margin:0 0 14px}
+.account-modes{display:flex;gap:8px;margin-bottom:6px}
+.account-card input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:13px;
+  border:1px solid #e3d0aa;border-radius:11px;font:inherit;background:#fff}
+.account-card .hidden{display:none!important}
+.account-error{color:#c0394b;min-height:20px;font-size:13px;margin:4px 0}
+.account-recovery{padding:12px;background:#f3e3c2;border-radius:12px;font:700 14px ui-monospace,monospace;
+  word-break:break-all;margin:8px 0}
+.account-submit{width:100%;padding:13px;margin-top:8px;font-size:15px}
+.account-guest{display:block;width:100%;margin-top:12px;background:none;border:0;color:#8a7a5c;
+  font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}

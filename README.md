@@ -24,6 +24,10 @@
 - 间隔复习：错题（含听力错题）按 1 / 3 / 7 / 14 / 30 天排期，`localStorage: quizSRSV1`
 - 掌握度面板、翻译题随机打乱
 - 听力精听：±5 秒、循环播放
+- 统一账号与同步状态：三页共用同一登录 token（PC / iOS / 安卓同一账号），
+  english / listening 未登录时弹登录门（可游客进入），顶部常驻同步状态条；
+  听力成绩与间隔复习数据按条目合并同步到 Cloudflare，本机存储被清
+  （如 iOS Safari）后重新登录自动拉回，不会被旧设备快照覆盖
 - PWA 离线缓存（`sw.js` + `manifest.webmanifest`）
 - 轻松熊模型懒加载：优先 `assets/rilakkuma/rilakkuma.glb`，
   其次仓库内减面版 `rilakkuma.glb.b64`（base64 文本，浏览器端解码），

@@ -284,62 +284,322 @@
   }
 
   
-  /* ---------- account token unification + listening/SRS cloud sync ----------
-     index and english historically used different token keys, so logging in
-     on one page did not carry to the other, and listening/SRS never synced.
-     Unify the token, and sync listening + SRS into the same cloud document
-     with GET-merge-PUT so other modules' keys are never overwritten. */
+  /* ---------- unified account gate + visible sync status ----------
+     One account for PC / iOS / Android: index, english and listening share
+     the same token and the same Cloudflare document. Listening + SRS sync
+     with GET-merge-PUT so other modules' keys are never overwritten, and
+     are pulled back down when this device's storage was evicted (iOS). */
   var API = 'https://quiz-live-presence.miraitowa-tech-quiz.workers.dev';
   var TOKEN_KEYS = ['quizAccountSessionV1', 'englishAccountSessionV1'];
-  function unifiedToken() {
+  var SYNC_AT_KEY = 'quizLastCloudSyncAt';
+  var syncBar = null, syncBusy = false, userInteracted = false;
+  document.addEventListener('pointerdown', function () { userInteracted = true; }, true);
+
+  function storedToken() {
     var t = '';
     TOKEN_KEYS.forEach(function (k) { try { t = t || localStorage.getItem(k) || ''; } catch (e) {} });
+    return t;
+  }
+  function unifiedToken() {
+    var t = storedToken();
     if (t) TOKEN_KEYS.forEach(function (k) { try { localStorage.setItem(k, t); } catch (e) {} });
     return t;
   }
+  function saveToken(t) {
+    TOKEN_KEYS.forEach(function (k) { try { localStorage.setItem(k, t); } catch (e) {} });
+  }
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent || ''); }
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      navigator.standalone === true;
+  }
+
+  function renderSyncBar(state) {
+    if (!syncBar) return;
+    var token = storedToken();
+    var last = 0;
+    try { last = +localStorage.getItem(SYNC_AT_KEY) || 0; } catch (e) {}
+    var text, cls = 'sync-bar', btn = '';
+    if (!token) {
+      cls += ' warn';
+      text = '⚠️ 未登录：记录只存在本机，iOS / 微信里可能被清除';
+      btn = '<button type="button" class="enhance-btn primary" data-sync-login>登录同步</button>';
+    } else if (!navigator.onLine) {
+      cls += ' warn';
+      text = '📴 离线中：记录先存本机，联网后自动同步' + (last ? '（上次同步 ' + fmtTime(last) + '）' : '');
+    } else if (state === 'syncing') {
+      text = '☁️ 正在同步到云端…';
+    } else if (state === 'failed') {
+      cls += ' warn';
+      text = '⚠️ 云端暂未同步，记录仍在本机';
+      btn = '<button type="button" class="enhance-btn" data-sync-retry>重试</button>';
+    } else {
+      cls += ' ok';
+      text = '☁️ 已登录 · 云端同步开启' + (last ? ' · 上次同步 ' + fmtTime(last) : '');
+    }
+    if (isIOS() && !isStandalone()) {
+      text += ' · iOS 建议用 Safari 打开并「添加到主屏幕」';
+    }
+    syncBar.className = cls;
+    syncBar.innerHTML = '<span class="grow">' + esc(text) + '</span>' + btn;
+    var lb = syncBar.querySelector('[data-sync-login]');
+    if (lb) lb.addEventListener('click', function () { showAccountGate(true); });
+    var rb = syncBar.querySelector('[data-sync-retry]');
+    if (rb) rb.addEventListener('click', function () { cloudSyncExtra(); });
+  }
+  function initSyncBar() {
+    if (page === 'admin.html') return;
+    syncBar = document.createElement('div');
+    syncBar.setAttribute('role', 'status');
+    var nav = document.querySelector('.quiz-nav');
+    if (nav && nav.parentNode) nav.parentNode.insertBefore(syncBar, nav.nextSibling);
+    else document.body.insertBefore(syncBar, document.body.firstChild);
+    renderSyncBar();
+    window.addEventListener('online', function () { renderSyncBar(); cloudSyncExtra(); });
+    window.addEventListener('offline', function () { renderSyncBar(); });
+    window.addEventListener('storage', function () { renderSyncBar(); });
+  }
+
+  var AUTH_ERRORS = {
+    invalid_input: '用户名或密码格式不符合要求（密码至少 10 位）。',
+    username_taken: '用户名已被注册。',
+    invalid_credentials: '用户名或密码错误。',
+    invalid_recovery: '用户名或恢复码错误。',
+    unauthorized: '登录状态已失效，请重新登录。'
+  };
+  function showAccountGate(force) {
+    if (page !== 'english.html' && page !== 'listening.html') {
+      location.href = prefix + 'index.html';
+      return;
+    }
+    if (document.querySelector('.account-gate')) return;
+    var gate = document.createElement('div');
+    gate.className = 'account-gate';
+    gate.innerHTML =
+      '<div class="account-card" role="dialog" aria-modal="true" aria-label="账号登录">' +
+      '<h2>登录后，记录跟着账号走</h2>' +
+      '<p>PC、iOS、安卓共用同一账号。答题、错题、听力成绩和复习排期都会同步到云端，' +
+      '换设备或本机记录被清除后，重新登录即可恢复。</p>' +
+      '<div class="account-modes">' +
+      '<button type="button" data-mode="login" class="enhance-btn primary">登录</button>' +
+      '<button type="button" data-mode="register" class="enhance-btn">注册</button>' +
+      '<button type="button" data-mode="recover" class="enhance-btn">恢复账号</button></div>' +
+      '<input data-f="username" autocomplete="username" placeholder="用户名（2–20 位）">' +
+      '<input data-f="password" type="password" autocomplete="current-password" placeholder="密码（至少 10 位）">' +
+      '<input data-f="recovery" class="hidden" placeholder="32 位恢复码">' +
+      '<input data-f="newPassword" class="hidden" type="password" autocomplete="new-password" placeholder="新密码（至少 10 位）">' +
+      '<div class="account-error" data-f="error"></div>' +
+      '<div class="account-recovery hidden" data-f="recoveryOut"></div>' +
+      '<button type="button" class="enhance-btn primary account-submit" data-f="submit">登录</button>' +
+      '<button type="button" class="account-guest" data-f="guest">先以游客模式使用（记录可能丢失）</button>' +
+      '</div>';
+    document.body.appendChild(gate);
+    var mode = 'login';
+    var q = function (n) { return gate.querySelector('[data-f="' + n + '"]'); };
+    function setMode(m) {
+      mode = m;
+      gate.querySelectorAll('[data-mode]').forEach(function (b) {
+        b.classList.toggle('primary', b.getAttribute('data-mode') === m);
+      });
+      q('password').classList.toggle('hidden', m === 'recover');
+      q('recovery').classList.toggle('hidden', m !== 'recover');
+      q('newPassword').classList.toggle('hidden', m !== 'recover');
+      q('password').setAttribute('autocomplete', m === 'register' ? 'new-password' : 'current-password');
+      q('submit').textContent = m === 'login' ? '登录' : m === 'register' ? '注册并创建账号' : '验证恢复码';
+      q('error').textContent = '';
+    }
+    gate.querySelectorAll('[data-mode]').forEach(function (b) {
+      b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
+    });
+    q('guest').addEventListener('click', function () {
+      try { sessionStorage.setItem('quizGuestMode', '1'); } catch (e) {}
+      gate.remove(); renderSyncBar();
+    });
+    q('submit').addEventListener('click', function () {
+      var username = q('username').value.trim();
+      var body = { username: username };
+      if (mode === 'recover') {
+        body.recoveryCode = q('recovery').value.trim();
+        body.newPassword = q('newPassword').value;
+      } else { body.password = q('password').value; }
+      q('submit').disabled = true;
+      q('error').textContent = '正在连接账号服务…';
+      fetch(API + '/auth/' + mode, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        credentials: 'omit', body: JSON.stringify(body)
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+          return d;
+        });
+      }).then(function (d) {
+        if (!d.token) throw new Error('账号服务未返回登录状态');
+        saveToken(d.token);
+        try { sessionStorage.removeItem('quizGuestMode'); } catch (e) {}
+        if (d.recoveryCode) {
+          q('recoveryOut').textContent = '请立即保存恢复码（仅本次显示）：' + d.recoveryCode;
+          q('recoveryOut').classList.remove('hidden');
+          q('error').textContent = '账号已创建/恢复。保存恢复码后点下面按钮进入。';
+          q('submit').textContent = '我已保存，进入题库';
+          q('submit').disabled = false;
+          q('submit').onclick = function () { location.reload(); };
+          q('guest').classList.add('hidden');
+        } else {
+          /* reload so the page merges cloud + guest records itself */
+          location.reload();
+        }
+      }).catch(function (e) {
+        q('error').textContent = AUTH_ERRORS[e.message] || e.message || '连接失败，请重试';
+        q('submit').disabled = false;
+      });
+    });
+    if (force) { /* opened from sync bar */ }
+    setTimeout(function () { q('username').focus(); }, 50);
+  }
+  function initAccountGate() {
+    if (page !== 'english.html' && page !== 'listening.html') return;
+    if (storedToken()) return;
+    var guest = false;
+    try { guest = sessionStorage.getItem('quizGuestMode') === '1'; } catch (e) {}
+    if (!guest) showAccountGate(false);
+  }
+
+  /* merge helpers: never let an older device snapshot erase newer records */
+  function parseObj(v) {
+    try { var o = JSON.parse(v || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+    catch (e) { return {}; }
+  }
+  function mergeListening(local, remote) {
+    var out = {}, keys = {};
+    Object.keys(local).forEach(function (k) { keys[k] = 1; });
+    Object.keys(remote).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var l = local[k], r = remote[k];
+      if (!l) { out[k] = r; return; }
+      if (!r) { out[k] = l; return; }
+      out[k] = String(r.completedAt || '') > String(l.completedAt || '') ? r : l;
+    });
+    return out;
+  }
+  function mergeSRS(local, remote) {
+    var out = {}, keys = {};
+    Object.keys(local).forEach(function (k) { keys[k] = 1; });
+    Object.keys(remote).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var l = local[k], r = remote[k];
+      if (!l) { out[k] = r; return; }
+      if (!r) { out[k] = l; return; }
+      var lt = Math.max(+l.lastReview || 0, +l.addedAt || 0);
+      var rt = Math.max(+r.lastReview || 0, +r.addedAt || 0);
+      out[k] = rt > lt ? r : l;
+    });
+    return out;
+  }
+
   function cloudSyncExtra() {
     var token = unifiedToken();
-    if (!token || !navigator.onLine) return Promise.resolve(false);
-    var extra = {};
-    try { extra.englishListeningStateV1 = localStorage.getItem('englishListeningStateV1'); } catch (e) {}
-    try { extra.quizSRSV1 = localStorage.getItem(SRS_KEY); } catch (e) {}
-    if (!extra.englishListeningStateV1 && !extra.quizSRSV1) return Promise.resolve(false);
+    if (!token) { renderSyncBar(); return Promise.resolve(false); }
+    if (!navigator.onLine) { renderSyncBar(); return Promise.resolve(false); }
+    if (syncBusy) return Promise.resolve(false);
+    syncBusy = true;
+    renderSyncBar('syncing');
     var headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
-    return fetch(API + '/data', { headers: headers, cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+    return fetch(API + '/data', { headers: headers, cache: 'no-store', credentials: 'omit' })
+      .then(function (r) {
+        if (r.status === 401) {
+          TOKEN_KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+          throw new Error('unauthorized');
+        }
+        return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status));
+      })
       .then(function (remote) {
         var data = (remote && remote.data) || {};
-        var hub = {};
-        try { hub = JSON.parse(data.aiLearningHubNativeV1 || '{}'); } catch (e) {}
-        if (!hub || typeof hub !== 'object' || Array.isArray(hub)) hub = {};
+        var hub = parseObj(data.aiLearningHubNativeV1);
+        var localListening = '', localSRS = '';
+        try { localListening = localStorage.getItem('englishListeningStateV1') || ''; } catch (e) {}
+        try { localSRS = localStorage.getItem(SRS_KEY) || ''; } catch (e) {}
+        var mergedListening = mergeListening(parseObj(localListening), parseObj(hub.englishListeningStateV1));
+        var mergedSRS = mergeSRS(parseObj(localSRS), parseObj(hub.quizSRSV1));
+        var listeningStr = JSON.stringify(mergedListening);
+        var srsStr = JSON.stringify(mergedSRS);
+        var pulledListening = listeningStr !== (localListening || '{}') &&
+          Object.keys(mergedListening).length > 0;
+        try {
+          if (Object.keys(mergedListening).length) localStorage.setItem('englishListeningStateV1', listeningStr);
+          if (Object.keys(mergedSRS).length) localStorage.setItem(SRS_KEY, srsStr);
+        } catch (e) {}
         var changed = false;
-        Object.keys(extra).forEach(function (k) {
-          if (extra[k] && hub[k] !== extra[k]) { hub[k] = extra[k]; changed = true; }
-        });
-        /* pull down listening/SRS if this device has none (e.g. iOS evicted storage) */
-        ['englishListeningStateV1', 'quizSRSV1'].forEach(function (k) {
-          try {
-            if (!localStorage.getItem(k) && hub[k]) localStorage.setItem(k, hub[k]);
-          } catch (e) {}
-        });
-        if (!changed) return true;
+        if (Object.keys(mergedListening).length && hub.englishListeningStateV1 !== listeningStr) {
+          hub.englishListeningStateV1 = listeningStr; changed = true;
+        }
+        if (Object.keys(mergedSRS).length && hub.quizSRSV1 !== srsStr) {
+          hub.quizSRSV1 = srsStr; changed = true;
+        }
+        function done(ok) {
+          if (ok) { try { localStorage.setItem(SYNC_AT_KEY, String(Date.now())); } catch (e) {} }
+          renderSyncBar(ok ? 'synced' : 'failed');
+          renderPanel();
+          /* listening page rendered from pre-pull state; refresh once,
+             only before the user starts answering */
+          if (ok && pulledListening && page === 'listening.html' && !userInteracted) {
+            var guard = '';
+            try { guard = sessionStorage.getItem('quizListeningPullReload') || ''; } catch (e) {}
+            if (guard !== listeningStr.length + ':' + Object.keys(mergedListening).length) {
+              try {
+                sessionStorage.setItem('quizListeningPullReload',
+                  listeningStr.length + ':' + Object.keys(mergedListening).length);
+              } catch (e) {}
+              location.reload();
+            }
+          }
+          return ok;
+        }
+        if (!changed) return done(true);
         data.aiLearningHubNativeV1 = JSON.stringify(hub);
         return fetch(API + '/data', {
-          method: 'PUT', headers: headers, keepalive: true,
+          method: 'PUT', headers: headers, keepalive: true, credentials: 'omit',
           body: JSON.stringify({ data: data })
-        }).then(function (r) { return r.ok; });
+        }).then(function (r) { return done(r.ok); });
       })
-      .catch(function () { return false; });
+      .catch(function () { renderSyncBar(storedToken() ? 'failed' : undefined); return false; })
+      .then(function (ok) { syncBusy = false; return ok; });
   }
   function initCloudSync() {
-    unifiedToken();
+    var hadEnglish = '', hadIndex = '';
+    try { hadEnglish = localStorage.getItem('englishAccountSessionV1') || ''; } catch (e) {}
+    try { hadIndex = localStorage.getItem('quizAccountSessionV1') || ''; } catch (e) {}
+    var token = unifiedToken();
+    /* Page scripts read their own token key before this file loads. If the
+       token only existed under the other page's key, reload once so this
+       page boots logged-in and merges cloud records. Guarded per token. */
+    if (token && ((page === 'english.html' && !hadEnglish) ||
+                  (page === 'index.html' && !hadIndex))) {
+      var guardKey = 'quizTokenUnifyReload';
+      var guard = '';
+      try { guard = sessionStorage.getItem(guardKey) || ''; } catch (e) {}
+      if (guard !== token.slice(-12)) {
+        try { sessionStorage.setItem(guardKey, token.slice(-12)); } catch (e) {}
+        location.reload();
+        return;
+      }
+    }
+    initSyncBar();
+    initAccountGate();
     cloudSyncExtra();
     window.addEventListener('online', cloudSyncExtra);
     window.addEventListener('pagehide', cloudSyncExtra);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') cloudSyncExtra();
     });
-    document.addEventListener('click', function () { setTimeout(cloudSyncExtra, 600); });
+    var clickTimer = null;
+    document.addEventListener('click', function () {
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(cloudSyncExtra, 800);
+    });
     /* ask browser to keep storage (helps iOS/Android eviction) */
     if (navigator.storage && navigator.storage.persist) {
       navigator.storage.persist().catch(function () {});
