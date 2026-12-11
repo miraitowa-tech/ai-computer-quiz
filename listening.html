@@ -12,7 +12,7 @@
 <meta name="description" content="英语听力训练：Unit 1–6，含间隔复习与云端同步。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css">
+<link rel="stylesheet" href="assets/enhance.css?v=6">
 </head><body><main class="wrap"><header class="topbar"><div class="topbar-title">🎧 Listening 听力</div><span class="muted">Unit 1–6</span><div class="topbar-actions"></div></header>
 <section id="home" class="card"><div class="row"><strong>选择听力单元</strong><span class="grow"></span><span class="muted">12 个独立听力部分</span></div><div id="unitGrid" class="unitgrid" style="margin-top:13px"></div></section>
 <section id="work" class="hidden"><div class="row" style="margin:10px 2px"><button class="back" id="backHome">← 所有单元</button><span class="grow"></span><span class="locked" id="stateLabel">答题中</span></div>
@@ -85,5 +85,5 @@ $("seek").addEventListener("change",()=>{const a=$("audio");if(a.duration)a.curr
 window.addEventListener("pointerup",()=>{if(seeking&&document.activeElement!==$("seek"))seeking=false});
 $("speed").onchange=()=>$("audio").playbackRate=Number($("speed").value);
 renderHome();
-</script><script src="assets/enhance.js"></script>
+</script><script src="assets/enhance.js?v=6"></script>
 </body></html>
