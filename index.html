@@ -206,7 +206,8 @@ function accountSaveNow(options={}){
  const send=async()=>{
   try{
    const keepalive=!!options.keepalive&&snapshot.length<60000;
-   await accountRequest('/data','PUT',{data},{keepalive});
+   let merged=data;try{const remote=await accountRequest('/data');merged={...((remote&&remote.data)||{}),...data}}catch(e){}
+   await accountRequest('/data','PUT',{data:merged},{keepalive});
    accountLastSavedSnapshot=snapshot;
    if(version===accountSaveVersion)accountSavePending=false;
    return true;

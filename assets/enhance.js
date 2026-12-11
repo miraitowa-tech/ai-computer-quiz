@@ -283,7 +283,70 @@
     });
   }
 
-  function init() { initNav(); initPWA(); initPanel(); initListening(); initBuddy(); initA11y(); }
+  
+  /* ---------- account token unification + listening/SRS cloud sync ----------
+     index and english historically used different token keys, so logging in
+     on one page did not carry to the other, and listening/SRS never synced.
+     Unify the token, and sync listening + SRS into the same cloud document
+     with GET-merge-PUT so other modules' keys are never overwritten. */
+  var API = 'https://quiz-live-presence.miraitowa-tech-quiz.workers.dev';
+  var TOKEN_KEYS = ['quizAccountSessionV1', 'englishAccountSessionV1'];
+  function unifiedToken() {
+    var t = '';
+    TOKEN_KEYS.forEach(function (k) { try { t = t || localStorage.getItem(k) || ''; } catch (e) {} });
+    if (t) TOKEN_KEYS.forEach(function (k) { try { localStorage.setItem(k, t); } catch (e) {} });
+    return t;
+  }
+  function cloudSyncExtra() {
+    var token = unifiedToken();
+    if (!token || !navigator.onLine) return Promise.resolve(false);
+    var extra = {};
+    try { extra.englishListeningStateV1 = localStorage.getItem('englishListeningStateV1'); } catch (e) {}
+    try { extra.quizSRSV1 = localStorage.getItem(SRS_KEY); } catch (e) {}
+    if (!extra.englishListeningStateV1 && !extra.quizSRSV1) return Promise.resolve(false);
+    var headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+    return fetch(API + '/data', { headers: headers, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+      .then(function (remote) {
+        var data = (remote && remote.data) || {};
+        var hub = {};
+        try { hub = JSON.parse(data.aiLearningHubNativeV1 || '{}'); } catch (e) {}
+        if (!hub || typeof hub !== 'object' || Array.isArray(hub)) hub = {};
+        var changed = false;
+        Object.keys(extra).forEach(function (k) {
+          if (extra[k] && hub[k] !== extra[k]) { hub[k] = extra[k]; changed = true; }
+        });
+        /* pull down listening/SRS if this device has none (e.g. iOS evicted storage) */
+        ['englishListeningStateV1', 'quizSRSV1'].forEach(function (k) {
+          try {
+            if (!localStorage.getItem(k) && hub[k]) localStorage.setItem(k, hub[k]);
+          } catch (e) {}
+        });
+        if (!changed) return true;
+        data.aiLearningHubNativeV1 = JSON.stringify(hub);
+        return fetch(API + '/data', {
+          method: 'PUT', headers: headers, keepalive: true,
+          body: JSON.stringify({ data: data })
+        }).then(function (r) { return r.ok; });
+      })
+      .catch(function () { return false; });
+  }
+  function initCloudSync() {
+    unifiedToken();
+    cloudSyncExtra();
+    window.addEventListener('online', cloudSyncExtra);
+    window.addEventListener('pagehide', cloudSyncExtra);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') cloudSyncExtra();
+    });
+    document.addEventListener('click', function () { setTimeout(cloudSyncExtra, 600); });
+    /* ask browser to keep storage (helps iOS/Android eviction) */
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(function () {});
+    }
+  }
+
+  function init() { initNav(); initPWA(); initPanel(); initListening(); initBuddy(); initA11y(); initCloudSync(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
