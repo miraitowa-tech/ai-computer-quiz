@@ -60,7 +60,7 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 <meta name="description" content="英语互动题库：句子翻译、选词填空与听力训练，含间隔复习。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=18">
+<link rel="stylesheet" href="assets/enhance.css?v=19">
 </head>
 <body><main class="wrap">
 <header class="topbar"><div class="topbar-title">🐻 英语题库</div><div class="topbar-actions"></div></header>
@@ -172,5 +172,5 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/enhance.js?v=18"></script>
+</script><script src="assets/enhance.js?v=19"></script>
 </body></html>

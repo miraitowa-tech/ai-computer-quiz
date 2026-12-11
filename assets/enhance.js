@@ -279,7 +279,7 @@
     var mv = document.createElement('model-viewer');
     mv.id = 'petModel';
     mv.setAttribute('alt', 'Rilakkuma 学习伙伴');
-    mv.setAttribute('camera-orbit', '0deg 84deg 11m');
+    mv.setAttribute('camera-orbit', '0deg 84deg 15m');
     mv.setAttribute('field-of-view', '28deg');
     mv.setAttribute('interaction-prompt', 'none');
     mv.setAttribute('shadow-intensity', '0');
@@ -398,7 +398,7 @@
     function place() {
       if (manual) return;
       dock.classList.toggle('stage', view === 'pet');
-      mv.setAttribute('camera-orbit', view === 'pet' ? '0deg 84deg 6.2m' : '0deg 84deg 11m');
+      mv.setAttribute('camera-orbit', view === 'pet' ? '0deg 84deg 8m' : '0deg 84deg 15m');
       var w = dock.offsetWidth || 220, h = dock.offsetHeight || 272;
       var vw = window.innerWidth, vh = window.innerHeight;
       if (view === 'pet') {
@@ -422,7 +422,7 @@
         if (panel) {
           var r = panel.getBoundingClientRect();
           dock.style.left = Math.round(Math.max(-w * 0.2, Math.min(vw - w * 0.8, r.right - w / 2 - 54))) + 'px';
-          dock.style.top = Math.round(r.top - h / 2 - 40) + 'px';
+          dock.style.top = Math.round(r.top - h / 2 - 34) + 'px';
         }
       } else {
         dock.style.left = Math.round(vw - w / 2 - 48) + 'px';
@@ -547,7 +547,7 @@
         return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb', { method: 'HEAD' });
       }).then(function (r) {
         if (r.ok) { setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb'); return null; }
-        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=15');
+        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=19');
       }).then(function (r) { return r && r.ok ? r.text() : null; })
       .then(function (b64) {
         if (!b64) { if (!mv.getAttribute('src')) setSrc(fallbackSrc); return null; }

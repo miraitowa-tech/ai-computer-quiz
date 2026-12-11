@@ -137,7 +137,7 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
   box-shadow:0 8px 22px rgba(120,90,40,.18);opacity:0;transform:translateY(4px);
   transition:opacity .25s,transform .25s;pointer-events:none;z-index:2}
 #petBubble.show{opacity:1;transform:none}
-@media(min-width:760px){#petDock{width:244px;height:302px}}
+@media(min-width:760px){#petDock{width:220px;height:272px}}
 @media(prefers-reduced-motion:reduce){#petDock{transition:none}}
 
 #petDock.peek-left model-viewer{transform:scaleX(-1)}
