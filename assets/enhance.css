@@ -90,3 +90,33 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
 .player-row .grow{flex:1}
 .player-status{font-size:12px;color:#a33;min-height:0}
 .player-status:empty{display:none}
+
+/* ---- profile (个人) view ---- */
+.profile-card{margin-top:12px;background:#fffdf7;border:1px solid #f0e0c8;border-radius:20px;
+  padding:18px;box-shadow:0 10px 26px rgba(166,122,77,.10)}
+.profile-head{display:flex;align-items:center;gap:14px}
+.profile-avatar{flex:0 0 auto;width:60px;height:60px;display:grid;place-items:center;font-size:32px;
+  border-radius:50%;background:#fff1de;border:1px solid #f0e0c8}
+.profile-meta{flex:1;min-width:0}
+.profile-name{font-size:19px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-status{font-size:12.5px;color:#97835f;margin-top:2px}
+.profile-level{flex:0 0 auto;background:#ffe9cf;color:#9a5a2e;font-weight:850;font-size:13px;
+  padding:6px 12px;border-radius:999px}
+.profile-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px;text-align:center}
+.profile-stats>div{background:#fff8ec;border:1px solid #f5e6cc;border-radius:14px;padding:10px 2px}
+.profile-stats b{display:block;font-size:17px;color:#9a5a2e}
+.profile-stats span{font-size:11px;color:#97835f}
+.profile-sync{margin-top:12px;font-size:12.5px;color:#7c8a6d}
+.profile-list{margin-top:12px;background:#fffdf7;border:1px solid #f0e0c8;border-radius:20px;overflow:hidden}
+.profile-list button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;
+  border:0;border-top:1px solid #f5e6cc;padding:15px 16px;cursor:pointer;font:inherit;
+  font-size:15px;font-weight:750;color:inherit}
+.profile-list button:first-child{border-top:0}
+.profile-list button:active{background:#fff4e0}
+.profile-list .pl-count{margin-left:auto;font-size:12.5px;color:#97835f;font-weight:600}
+.profile-list .pl-go{color:#c9a876;font-size:18px}
+.profile-list .pl-count:empty + .pl-go{margin-left:auto}
+.profile-actions{display:flex;gap:9px;margin-top:14px}
+.profile-actions button{flex:1;padding:13px;border-radius:14px;font-size:15px}
+.profile-actions .hidden{display:none}
+.profile-note{margin:12px 2px 0;line-height:1.7}
