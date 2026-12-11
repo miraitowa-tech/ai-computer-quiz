@@ -405,7 +405,7 @@
         if (stage) {
           var sr = stage.getBoundingClientRect();
           dock.style.left = Math.round(sr.left + sr.width / 2 - w / 2) + 'px';
-          dock.style.top = Math.round(sr.top + sr.height - h * 0.86) + 'px';
+          dock.style.top = Math.round(sr.top + sr.height - h * 0.96) + 'px';
         }
         return;
       }
@@ -535,7 +535,7 @@
         return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb', { method: 'HEAD' });
       }).then(function (r) {
         if (r.ok) { setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb'); return null; }
-        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64');
+        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=12');
       }).then(function (r) { return r && r.ok ? r.text() : null; })
       .then(function (b64) {
         if (!b64) { if (!mv.getAttribute('src')) setSrc(fallbackSrc); return null; }
