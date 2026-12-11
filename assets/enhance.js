@@ -209,9 +209,19 @@
     panel.setAttribute('aria-label', '掌握度与间隔复习');
     document.body.appendChild(panel);
     renderPanel();
-    /* refresh after in-page grading/submission */
+    /* refresh after grading/submission, but only if data changed:
+       rebuilding the panel on every click caused visible jank */
+    var panelSig = '';
     document.addEventListener('click', function () {
-      setTimeout(renderPanel, 350);
+      setTimeout(function () {
+        var sig = '';
+        try {
+          sig = (localStorage.getItem('englishQuizStateV1') || '') +
+                (localStorage.getItem('englishListeningStateV1') || '') +
+                (localStorage.getItem(SRS_KEY) || '');
+        } catch (e) {}
+        if (sig !== panelSig) { panelSig = sig; renderPanel(); }
+      }, 350);
     });
   }
 
@@ -252,24 +262,51 @@
     if (!mv) return;
     var fallback = mv.getAttribute('data-fallback-src');
     function setSrc(src) { if (src && mv.getAttribute('src') !== src) mv.setAttribute('src', src); }
-    function load() {
-      fetch(prefix + 'assets/rilakkuma/rilakkuma.glb', { method: 'HEAD' })
-        .then(function (r) {
-          if (r.ok) { setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb'); return null; }
-          return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64');
-        })
-        .then(function (r) { return r && r.ok ? r.text() : null; })
-        .then(function (b64) {
-          if (!b64) { if (!mv.getAttribute('src')) setSrc(fallback); return; }
-          var bin = atob(b64.replace(/\s+/g, ''));
-          var bytes = new Uint8Array(bin.length);
-          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          setSrc(URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' })));
-        })
-        .catch(function () { setSrc(fallback); });
+    function loadLibrary() {
+      if (window.customElements && customElements.get('model-viewer')) return Promise.resolve();
+      return new Promise(function (resolve, reject) {
+        var sc = document.createElement('script');
+        sc.type = 'module';
+        sc.src = 'https://unpkg.com/@google/model-viewer@4.0.0/dist/model-viewer.min.js';
+        sc.integrity = 'sha384-sr9b4Ux0WhAUGclJ0ym0FSY2zSOMmNSn0bP/SA0e6bNCrpn/5W3QL8mm+LdlQMKw';
+        sc.crossOrigin = 'anonymous';
+        sc.onload = resolve; sc.onerror = reject;
+        document.head.appendChild(sc);
+      });
     }
-    if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 2500 });
-    else setTimeout(load, 600);
+    function load() {
+      /* respect data saver / very slow networks: keep the emoji buddy */
+      var conn = navigator.connection;
+      if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
+      loadLibrary().then(function () {
+        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb', { method: 'HEAD' });
+      }).then(function (r) {
+        if (r.ok) { setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb'); return null; }
+        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64');
+      }).then(function (r) { return r && r.ok ? r.text() : null; })
+      .then(function (b64) {
+        if (!b64) { if (!mv.getAttribute('src')) setSrc(fallback); return null; }
+        /* native async base64 decode instead of a 1.5M-iteration JS loop
+           that blocked the main thread */
+        return fetch('data:model/gltf-binary;base64,' + b64.replace(/\s+/g, ''))
+          .then(function (r) { return r.blob(); });
+      }).then(function (blob) {
+        if (blob) setSrc(URL.createObjectURL(blob));
+      }).catch(function () { if (!mv.getAttribute('src')) setSrc(fallback); });
+    }
+    /* only after the page is idle and the buddy is actually on screen */
+    function whenIdle() {
+      if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 3000 });
+      else setTimeout(load, 1200);
+    }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        if (entries.some(function (e) { return e.isIntersecting; })) {
+          io.disconnect(); whenIdle();
+        }
+      });
+      io.observe(mv);
+    } else whenIdle();
   }
 
   /* ---------- accessibility touch-ups ---------- */
@@ -292,7 +329,7 @@
   var API = 'https://quiz-live-presence.miraitowa-tech-quiz.workers.dev';
   var TOKEN_KEYS = ['quizAccountSessionV1', 'englishAccountSessionV1'];
   var SYNC_AT_KEY = 'quizLastCloudSyncAt';
-  var syncBar = null, syncBusy = false, userInteracted = false;
+  var syncBar = null, syncBusy = false, userInteracted = false, lastSyncSig = null;
   document.addEventListener('pointerdown', function () { userInteracted = true; }, true);
 
   function storedToken() {
@@ -500,7 +537,18 @@
     return out;
   }
 
-  function cloudSyncExtra() {
+  function extraSig() {
+    try {
+      return (localStorage.getItem('englishListeningStateV1') || '') + '|' +
+             (localStorage.getItem(SRS_KEY) || '');
+    } catch (e) { return ''; }
+  }
+  function cloudSyncExtra(force) {
+    /* every click used to trigger a full GET /data; skip if unchanged */
+    if (!force && lastSyncSig !== null && extraSig() === lastSyncSig) {
+      renderSyncBar('synced');
+      return Promise.resolve(true);
+    }
     var token = unifiedToken();
     if (!token) { renderSyncBar(); return Promise.resolve(false); }
     if (!navigator.onLine) { renderSyncBar(); return Promise.resolve(false); }
@@ -540,7 +588,10 @@
           hub.quizSRSV1 = srsStr; changed = true;
         }
         function done(ok) {
-          if (ok) { try { localStorage.setItem(SYNC_AT_KEY, String(Date.now())); } catch (e) {} }
+          if (ok) {
+            lastSyncSig = extraSig();
+            try { localStorage.setItem(SYNC_AT_KEY, String(Date.now())); } catch (e) {}
+          }
           renderSyncBar(ok ? 'synced' : 'failed');
           renderPanel();
           /* listening page rendered from pre-pull state; refresh once,
@@ -589,11 +640,11 @@
     }
     initSyncBar();
     initAccountGate();
-    cloudSyncExtra();
-    window.addEventListener('online', cloudSyncExtra);
-    window.addEventListener('pagehide', cloudSyncExtra);
+    cloudSyncExtra(true);
+    window.addEventListener('online', function () { cloudSyncExtra(true); });
+    window.addEventListener('pagehide', function () { cloudSyncExtra(true); });
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden') cloudSyncExtra();
+      if (document.visibilityState === 'hidden') cloudSyncExtra(true);
     });
     var clickTimer = null;
     document.addEventListener('click', function () {
