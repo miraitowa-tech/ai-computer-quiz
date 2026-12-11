@@ -179,6 +179,40 @@
     panel.querySelectorAll('[data-srs-no]').forEach(function (b) {
       b.addEventListener('click', function () { review(b.getAttribute('data-srs-no'), false); });
     });
+  }
+  function initPanel() {
+    if (page !== 'english.html' && page !== 'listening.html') return;
+    panel = document.createElement('section');
+    panel.className = 'enhance-panel';
+    panel.setAttribute('aria-label', '掌握度与间隔复习');
+    var slot = document.getElementById('homePanelSlot');
+    if (slot) slot.appendChild(panel); else document.body.appendChild(panel);
+    renderPanel();
+    /* refresh after grading/submission, but only if data changed:
+       rebuilding the panel on every click caused visible jank */
+    var panelSig = '';
+    document.addEventListener('click', function () {
+      setTimeout(function () {
+        var sig = '';
+        try {
+          sig = (localStorage.getItem('englishQuizStateV1') || '') +
+                (localStorage.getItem('englishListeningStateV1') || '') +
+                (localStorage.getItem(SRS_KEY) || '');
+        } catch (e) {}
+        if (sig !== panelSig) { panelSig = sig; renderPanel(); }
+      }, 350);
+    });
+  }
+
+  /* ---------- listening: loop + skip, wrong sync on finish ---------- */
+  function initListening() {
+    var audio = document.getElementById('audio');
+    if (!audio) return;
+    function skip(delta) {
+      var dur = audio.duration || 0;
+      audio.currentTime = Math.max(0, Math.min(dur || audio.currentTime + delta,
+        audio.currentTime + delta));
+    }
     var back = document.getElementById('skipBack');
     var fwd = document.getElementById('skipFwd');
     var loop = document.getElementById('loopBtn');
@@ -378,7 +412,6 @@
       dock.classList.toggle('peek-right', view === 'home');
       if (view === 'home') dock.classList.remove('peek-left');
       if (view === 'home') {
-        /* bear center on the right edge: half of him peeks in */
         dock.style.left = Math.round(vw - w / 2) + 'px';
         dock.style.top = Math.round(vh * 0.30) + 'px';
       } else if (view === 'translation') {
@@ -389,7 +422,6 @@
           dock.style.top = Math.round(Math.max(-h * 0.2, r.top - h * 0.80 + 12)) + 'px';
         }
       } else {
-        /* cloze / listening / others: fully visible, standing at the right edge */
         dock.style.left = Math.round(vw - w / 2 - 56) + 'px';
         dock.style.top = Math.round(vh * 0.38) + 'px';
       }
