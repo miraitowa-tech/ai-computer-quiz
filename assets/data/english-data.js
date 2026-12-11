@@ -1,11 +1,11 @@
 /* English quiz question bank. Add questions here. */
 const TRANSLATIONS=[
-{group:'孝道与儒家文化',zh:'孝道（filial piety）是中国古代社会的基本道德规范（code of ethics）之一。',en:'Filial piety is one of the basic codes of ethics in ancient Chinese society.'},
-{group:'孝道与儒家文化',zh:'孔子（Confucius）是中国历史上著名的思想家、教育家，是儒家学派（Confucianism）的创始人。',en:'Confucius was a well-known thinker and educator in Chinese history, and he was the founder of Confucianism.'},
-{group:'孝道与儒家文化',zh:'《论语》（The Analects）收录了孔子的思想。它是中国古代文化的经典著作（classic），对后来历代思想家和文学家产生了很大影响。',en:'The Analects is a collection of the thoughts of Confucius. It is a classic of ancient Chinese culture, and it has had a great influence on the thinkers and writers of later generations.'},
-{group:'孝道与儒家文化',zh:'如今，孔子的学说不仅受到中国人的重视，也越来越得到整个国际社会的关注。',en:'Nowadays, the teachings of Confucius are not only valued by the Chinese people, but are also attracting increasing attention from the international community.'},
-{group:'孝道与儒家文化',zh:'一般来说，孝道指子女对父母应尽的义务，主要包括尊敬、关爱及赡养老人。',en:'Generally speaking, filial piety refers to children’s obligations to their parents, mainly including respect, care, and support for the elderly.'},
-{group:'孝道与儒家文化',zh:'孝道是中国社会千百年来维系家庭关系的道德准则。它毫无疑问是中华民族的一种传统美德。',en:'In Chinese society, filial piety has been the moral standard for maintaining family relationships for thousands of years. It is undoubtedly a traditional Chinese virtue.'},
+{group:'孝道',zh:'孝道（filial piety）是中国古代社会的基本道德规范（code of ethics）之一。',en:'Filial piety is one of the basic codes of ethics in ancient Chinese society.'},
+{group:'儒家思想',zh:'孔子（Confucius）是中国历史上著名的思想家、教育家，是儒家学派（Confucianism）的创始人。',en:'Confucius was a well-known thinker and educator in Chinese history, and he was the founder of Confucianism.'},
+{group:'儒家思想',zh:'《论语》（The Analects）收录了孔子的思想。它是中国古代文化的经典著作（classic），对后来历代思想家和文学家产生了很大影响。',en:'The Analects is a collection of the thoughts of Confucius. It is a classic of ancient Chinese culture, and it has had a great influence on the thinkers and writers of later generations.'},
+{group:'儒家思想',zh:'如今，孔子的学说不仅受到中国人的重视，也越来越得到整个国际社会的关注。',en:'Nowadays, the teachings of Confucius are not only valued by the Chinese people, but are also attracting increasing attention from the international community.'},
+{group:'孝道',zh:'一般来说，孝道指子女对父母应尽的义务，主要包括尊敬、关爱及赡养老人。',en:'Generally speaking, filial piety refers to children’s obligations to their parents, mainly including respect, care, and support for the elderly.'},
+{group:'孝道',zh:'孝道是中国社会千百年来维系家庭关系的道德准则。它毫无疑问是中华民族的一种传统美德。',en:'In Chinese society, filial piety has been the moral standard for maintaining family relationships for thousands of years. It is undoubtedly a traditional Chinese virtue.'},
 {group:'郑和下西洋',zh:'郑和1371年出生于云南昆明，他不仅是明朝的外交家（diplomat），也是中国历史上最著名的海上探险家（maritime explorer）。',en:'Zheng He, born in 1371 in Kunming, Yunnan, was not only a diplomat in the Ming Dynasty but also the most famous maritime explorer in Chinese history.'},
 {group:'郑和下西洋',zh:'从公元1405年起的28年间，郑和带领船队七下西洋（the Western Seas），出海的人员共计10多万人，访问了30多个国家和地区。',en:'In the 28 years after 1405 AD, Zheng He led his fleet to make seven voyages to the Western Seas with over 100,000 crew members in total, and they visited more than 30 countries and regions.'},
 {group:'郑和下西洋',zh:'郑和下西洋是世界航海（navigation）史上的壮举，加强了明朝和海外各国之间的关系。',en:'Zheng He’s voyages to the Western Seas were a great achievement in the world’s navigation history. They strengthened the relationships between the Ming Dynasty and countries overseas.'},
