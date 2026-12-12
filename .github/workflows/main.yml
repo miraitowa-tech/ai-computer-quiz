@@ -13,10 +13,10 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
       - name: Open quiz in Safari and screenshot
         run: |
-          xcrun simctl openurl "$UDID" "https://miraitowa-tech.github.io/ai-computer-quiz/english.html#pet"
+          xcrun simctl openurl "$UDID" "https://miraitowa-tech.github.io/ai-computer-quiz/english.html?guest=1#pet"
           sleep 25
           xcrun simctl io "$UDID" screenshot pet.png
-          xcrun simctl openurl "$UDID" "https://miraitowa-tech.github.io/ai-computer-quiz/english.html"
+          xcrun simctl openurl "$UDID" "https://miraitowa-tech.github.io/ai-computer-quiz/english.html?guest=1"
           sleep 15
           xcrun simctl io "$UDID" screenshot home.png
       - uses: actions/upload-artifact@v4
