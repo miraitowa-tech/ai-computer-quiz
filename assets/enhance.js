@@ -744,10 +744,15 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       } else { body.password = q('password').value; }
       q('submit').disabled = true;
       q('error').textContent = '正在连接账号服务…';
-      fetch(API + '/auth/' + mode, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        credentials: 'omit', body: JSON.stringify(body)
-      }).then(function (r) {
+      Promise.race([
+        fetch(API + '/auth/' + mode, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          credentials: 'omit', body: JSON.stringify(body)
+        }),
+        new Promise(function (_, reject) {
+          setTimeout(function () { reject(new Error('连接超时：微信里可能连不上账号服务，请点右上角在 Safari/浏览器中打开再注册')); }, 12000);
+        })
+      ]).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
           if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
           return d;
