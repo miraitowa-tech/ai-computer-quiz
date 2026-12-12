@@ -2003,10 +2003,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       dock.style.left = '50%'; dock.style.top = '52%'; dock.style.transform = 'translate(-50%,-50%)';
     }
   }, 350);
-  document.addEventListener('focusin', function (e) {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) document.body.classList.add('kb-open');
-  });
-  document.addEventListener('focusout', function () { setTimeout(function () { document.body.classList.remove('kb-open'); }, 150); });
+  /* Keyboard does not alter the fixed bottom navigation. */
 })();
 
 
