@@ -321,6 +321,13 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       if (!text) return;
       if (window.__petGreetLock && !window.__petGreetLock.allow) return;
       bubble.textContent = text;
+      if (!dock.classList.contains('stage')) {
+        var r = dock.getBoundingClientRect();
+        bubble.style.position = 'fixed';
+        bubble.style.top = Math.max(8, r.top - 46) + 'px';
+        if (r.left > window.innerWidth / 2) { bubble.style.right = Math.max(8, window.innerWidth - r.left + 6) + 'px'; bubble.style.left = 'auto'; }
+        else { bubble.style.left = Math.min(window.innerWidth - 190, r.right + 6) + 'px'; bubble.style.right = 'auto'; }
+      }
       bubble.classList.add('show');
       clearTimeout(bubbleTimer);
       bubbleTimer = setTimeout(function () { bubble.classList.remove('show'); }, ms || 2600);
