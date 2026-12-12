@@ -350,3 +350,6 @@ html.dark .pet-chat-msg.assistant{background:#2e2114;color:#f3e3cb}
 html.dark .pet-chat-compose input{background:#1d150d;color:#f3e3cb;border-color:#4a3a26}
 html.dark .pet-game-move{background:#2e2114;color:#f3e3cb;border-color:#4a3a26}
 html.dark .ph-feed-sheet{background:linear-gradient(180deg,#2b3a52,#1d2738)}
+
+#petDock.stage #petBubble{top:6px;z-index:30;max-width:min(78vw,320px);white-space:normal;text-align:center}
+.ph-top-left,.ph-dots{z-index:5}
