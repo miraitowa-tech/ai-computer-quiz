@@ -376,3 +376,5 @@ body.kb-open .bottom-nav{transform:translateY(130%);opacity:0;pointer-events:non
 
 *{-webkit-tap-highlight-color:transparent!important}
 button:focus,button:active,a:focus,input:focus,textarea:focus,select:focus,model-viewer:focus{outline:none!important;box-shadow:none}
+
+#petStage{height:64vh;min-height:430px}
