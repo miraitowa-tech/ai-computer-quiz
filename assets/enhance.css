@@ -355,3 +355,6 @@ html.dark .ph-feed-sheet{background:linear-gradient(180deg,#2b3a52,#1d2738)}
 .ph-top-left,.ph-dots{z-index:5}
 
 #petBubble{white-space:normal!important;width:max-content;max-width:min(62vw,240px);line-height:1.45;z-index:60}
+
+#petDock.peek-right #petBubble{position:fixed;right:66px;top:20%;left:auto;z-index:80}
+#petDock.peek-left #petBubble{position:fixed;left:66px;right:auto;top:20%;z-index:80}

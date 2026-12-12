@@ -1864,7 +1864,7 @@
     }
     window.__petSay(greet, 7000);
     if (window.__petAct) window.__petAct('Wave');
-  }, 4200);
+  }, 6000);
   schedule();
 })();
 
