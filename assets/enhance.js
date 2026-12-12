@@ -418,7 +418,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
           dock.classList.remove('stage'); dock.classList.add('peek-right');
           mv.setAttribute('camera-orbit', '0deg 84deg 52m');
           if (dock.parentNode !== document.body) document.body.appendChild(dock);
-          dock.style.left = Math.round(vw - 56) + 'px';
+          dock.style.cssText += ';position:fixed;width:112px;height:140px;z-index:58;display:block;visibility:visible;opacity:1;transition:none'; dock.style.left = Math.round(vw - 56) + 'px';
           dock.style.top = Math.round(vh * 0.34) + 'px';
           dock.style.transform = '';
           return;
