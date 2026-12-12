@@ -914,3 +914,518 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
+/* ===== Achievements + mini-game (模仿秀) ===== */
+(function () {
+  'use strict';
+  if (!/english\.html|listening\.html/.test(location.pathname)) return;
+  var ACH_KEY = 'quizAchV1';
+  function loadAch() {
+    try { return JSON.parse(localStorage.getItem(ACH_KEY) || '{}'); } catch (e) { return {}; }
+  }
+  var ach = loadAch();
+  ach.unlocked = ach.unlocked || {};
+  ach.stats = ach.stats || {};
+  var S = ach.stats;
+  ['submits','perfects','transCorrect','clozeSubmits','listenSubmits','petClicks','offers',
+   'gameBest','gameScore','longPress','snap','dblHome','wrongFixed','correctToday','xpToday',
+   'listenPlays','favRedo','streakRecover'].forEach(function (k) { S[k] = S[k] || 0; });
+  S.days = S.days || []; S.perKey = S.perKey || {}; S.wrongKeys = S.wrongKeys || {};
+  S.reviewDays = S.reviewDays || []; S.lastDay = S.lastDay || ''; S.returned = S.returned || 0;
+  function saveAch() { try { localStorage.setItem(ACH_KEY, JSON.stringify(ach)); } catch (e) {} }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function markDay() {
+    var t = today();
+    if (S.lastDay && S.lastDay !== t) S.returned = 1;
+    if (S.days.indexOf(t) < 0) { S.days.push(t); S.correctToday = 0; S.xpToday = 0; }
+    S.lastDay = t;
+  }
+  markDay();
+
+  /* id, icon, name, desc, tier, check(derived) -> [done, progressText] */
+  function num(v, target) { return [v >= target, Math.min(v, target) + '/' + target]; }
+  var ACH = [
+    ['first','sprout','初露锋芒','完成第 1 道题',1,function(d){return num(d.doneTotal,1)}],
+    ['trans6','book','翻译新手','Translation 答对 6 题',1,function(d){return num(d.transDone,6)}],
+    ['trans12','book','翻译进阶','Translation 答对 12 题',2,function(d){return num(d.transDone,12)}],
+    ['transAll','trophy','翻译达人','Translation 18 题全部答对一遍',3,function(d){return num(d.transDone,18)}],
+    ['cloze1','puzzle','完形入门','完成 1 个 Banded Cloze Unit',1,function(d){return num(d.clozeDone,1)}],
+    ['cloze3','target','完形高手','完成 3 个完形 Unit',2,function(d){return num(d.clozeDone,3)}],
+    ['clozeAll','crown','完形全通','6 个完形 Unit 全部完成',3,function(d){return num(d.clozeDone,6)}],
+    ['listen1','headphones','听力初体验','完成 1 个听力部分',1,function(d){return num(d.listenDone,1)}],
+    ['listen6','music','听力渐入佳境','完成 6 个听力部分',2,function(d){return num(d.listenDone,6)}],
+    ['listenAll','medal','听力全勤','12 个听力部分全部完成',3,function(d){return num(d.listenDone,12)}],
+    ['perfect1','starbadge','满分时刻','任意一次提交拿到满分',2,function(d){return num(S.perfects,1)}],
+    ['perfect3','gem','满分三连','累计 3 次满分',3,function(d){return num(S.perfects,3)}],
+    ['streak5','flame','连对 5 题','连续答对 5 题',1,function(d){return num(d.bestStreak,5)}],
+    ['streak10','flame','连对 10 题','连续答对 10 题',2,function(d){return num(d.bestStreak,10)}],
+    ['streak20','bolt','连对 20 题','连续答对 20 题',3,function(d){return num(d.bestStreak,20)}],
+    ['submit100','rocket','百题斩','累计答题 100 题',2,function(d){return num(S.submits,100)}],
+    ['allSubjects','gradcap','全科制霸','翻译+完形+听力全部完成一遍',4,function(d){return [d.transDone>=18&&d.clozeDone>=6&&d.listenDone>=12,'']}],
+    ['fav5','bookmark','收藏家','收藏 5 道题',1,function(d){return num(d.favorites,5)}],
+    ['fav15','bookmark','收藏大师','收藏 15 道题',2,function(d){return num(d.favorites,15)}],
+    ['wrongFix10','heartband','错题清道夫','10 道错题重新答对',2,function(d){return num(S.wrongFixed,10)}],
+    ['wrongZero','hearthands','错题归零','错题本清空一次',3,function(d){return [S.wrongZero===1,'']}],
+    ['review1','calendar','今日复习完成','完成一次今日待复习',1,function(d){return num(S.reviewDays.length,1)}],
+    ['review3','sprout','坚持复习','连续 3 天完成今日待复习',2,function(d){return num(S.reviewDays.length,3)}],
+    ['days3','sun','打卡 3 天','累计学习 3 天',1,function(d){return num(S.days.length,3)}],
+    ['days7','sun','打卡 7 天','累计学习 7 天',2,function(d){return num(S.days.length,7)}],
+    ['days10','medal','全勤冲刺','累计学习 10 天',3,function(d){return num(S.days.length,10)}],
+    ['early','sun','早起鸟','早上 8 点前答题',1,function(d){return [S.early===1,'']}],
+    ['night','moon','夜猫子','晚上 10 点后答题',1,function(d){return [S.night===1,'']}],
+    ['xp500','starbadge','经验新星','累计获得 500 XP',2,function(d){return num(d.xp,500)}],
+    ['xp1500','gem','经验达人','累计获得 1500 XP',3,function(d){return num(d.xp,1500)}],
+    ['pet1','bear','初次见面','点一次轻松熊',1,function(d){return num(S.petClicks,1)}],
+    ['pet30','hearthands','亲密伙伴','累计点他 30 次',2,function(d){return num(S.petClicks,30)}],
+    ['pet100','bear','形影不离','累计点他 100 次',3,function(d){return num(S.petClicks,100)}],
+    ['dango5','dango','糖葫芦之约','触发他递糖葫芦 5 次',2,function(d){return num(S.offers,5)}],
+    ['game3','masks','模仿秀新手','小游戏通关 3 关',1,function(d){return num(S.gameBest,3)}],
+    ['game5','tent','模仿秀高手','小游戏通关 5 关',2,function(d){return num(S.gameBest,5)}],
+    ['game8','trophy','模仿秀冠军','小游戏通关 8 关',3,function(d){return num(S.gameBest,8)}],
+    ['gameScore50','hearthands','最佳拍档','小游戏累计得分 50',2,function(d){return num(S.gameScore,50)}],
+    ['ach20','rainbow','全成就收藏家','解锁 20 个成就',4,function(d){return num(d.unlockedCount,20)}],
+    ['ach30','crystalcrown','传奇学员','解锁 30 个成就',4,function(d){return num(d.unlockedCount,30)}],
+    ['repeat2','repeat','二刷勇士','任意内容完整做第二遍',2,function(d){return num(S.maxRepeat,2)}],
+    ['repeat3','repeat','三刷达人','同一内容做满三遍',3,function(d){return num(S.maxRepeat,3)}],
+    ['sameKey3','target','滚瓜烂熟','同一道题累计答对 3 次',2,function(d){return num(S.maxKeyCorrect,3)}],
+    ['memory10','gem','记忆大师','10 道题都答对过 3 次以上',3,function(d){return num(S.keys3,10)}],
+    ['counterKill','swordshield','错题反杀','曾经答错的题后来连续答对 2 次',2,function(d){return num(S.counterKill,1)}],
+    ['repeatPerfect','starbadge','百发百中','二刷时拿到满分',3,function(d){return [S.repeatPerfect===1,'']}],
+    ['listen30','ear','听力包浆','累计完成听力 30 遍',3,function(d){return num(S.listenSubmits,30)}],
+    ['trans50','book','下笔如有神','Translation 累计答对 50 次',3,function(d){return num(S.transCorrect,50)}],
+    ['cloze15','puzzle','完形肌肉记忆','Banded Cloze 累计完成 15 次',3,function(d){return num(S.clozeSubmits,15)}],
+    ['submit300','rocket','题海遨游','累计答题 300 题',3,function(d){return num(S.submits,300)}],
+    ['submit600','rocket','题海无涯','累计答题 600 题',4,function(d){return num(S.submits,600)}],
+    ['returned','sun','新的一天','隔天回来继续学习',1,function(d){return [S.returned===1,'']}],
+    ['hug','hugbear','熊的拥抱','长按轻松熊触发害羞',1,function(d){return num(S.longPress,1)}],
+    ['peekSnap','eyes','偷瞄被抓','把熊拖到屏幕边缘吸附偷瞄',1,function(d){return num(S.snap,1)}],
+    ['sendHome','house','送熊回家','双击熊让他回原位',1,function(d){return num(S.dblHome,1)}],
+    ['lateNight','moon','深夜陪伴','晚上 11 点后还在学习',2,function(d){return [S.lateNight===1,'']}],
+    ['noon','coffee','午间小憩','中午 12–14 点答题',1,function(d){return [S.noon===1,'']}],
+    ['weekend','tent','周末不躺平','周六或周日学习',1,function(d){return [S.weekend===1,'']}],
+    ['favLetter','letter','收藏情书','收藏的题全部重新答对一遍',3,function(d){return [S.favLetter===1,'']}],
+    ['dual','swordshield','双修学霸','错题本和收藏夹同一天都练过',2,function(d){return [S.dual===1,'']}],
+    ['xpDay100','starbadge','今日之星','单日获得 100 XP',2,function(d){return num(S.xpToday,100)}],
+    ['correctDay30','flame','燃起来了','单日答对 30 题',3,function(d){return num(S.correctToday,30)}],
+    ['lucky','clover','幸运一击','连对中断后立刻重新连对 5 题',2,function(d){return num(S.streakRecover,1)}]
+  ];
+  S.maxRepeat = S.maxRepeat || 0; S.maxKeyCorrect = S.maxKeyCorrect || 0;
+  S.keys3 = S.keys3 || 0; S.counterKill = S.counterKill || 0;
+
+  function derived() {
+    var st = {}, gs = {}, ls = {};
+    try { st = JSON.parse(localStorage.getItem('englishQuizStateV1') || '{}'); } catch (e) {}
+    try { gs = JSON.parse(localStorage.getItem('englishQuizGameStateV1') || '{}'); } catch (e) {}
+    try { ls = JSON.parse(localStorage.getItem('englishListeningStateV1') || '{}'); } catch (e) {}
+    var done = st.done || {};
+    var t = 0, c = 0;
+    Object.keys(done).forEach(function (k) { if (k[0] === 't') t++; else if (k[0] === 'c') c++; });
+    return {
+      transDone: t, clozeDone: c, doneTotal: t + c,
+      listenDone: Math.min(12, Object.keys(ls).length),
+      favorites: (st.favorites || []).length, wrong: (st.wrong || []).length,
+      xp: Number(gs.xp) || 0, bestStreak: Number(gs.bestStreak) || 0,
+      unlockedCount: Object.keys(ach.unlocked).length, state: st
+    };
+  }
+
+  /* sprite icons */
+  var spriteReady = false;
+  function loadSprite(cb) {
+    if (window.__ACH_SPRITE) { spriteReady = true; cb && cb(); return; }
+    var sc = document.createElement('script');
+    sc.src = 'assets/ach-icons.js?v=21';
+    sc.onload = function () { spriteReady = true; cb && cb(); renderWall(); };
+    document.head.appendChild(sc);
+  }
+  function iconEl(name, size) {
+    var d = document.createElement('div');
+    d.className = 'ach-icon';
+    d.style.width = d.style.height = size + 'px';
+    if (window.__ACH_SPRITE && window.__ACH_SPRITE.index[name]) {
+      var pos = window.__ACH_SPRITE.index[name], sp = window.__ACH_SPRITE;
+      d.style.backgroundImage = 'url(' + sp.src + ')';
+      d.style.backgroundSize = (sp.cols * 100) + '% ' + (sp.rows * 100) + '%';
+      d.style.backgroundPosition = (pos[0] / (sp.cols - 1) * 100) + '% ' + (pos[1] / (sp.rows - 1) * 100) + '%';
+    } else d.textContent = '🏅';
+    return d;
+  }
+
+  /* unlock celebration overlay */
+  var TIER = ['', '铜', '银', '金', '传说'];
+  var BEAR = {1:'🐻 轻松熊：太棒啦，继续加油！',2:'🐻 轻松熊：哇，你越来越厉害了！',
+              3:'🐻 轻松熊：这也太强了吧，我为你骄傲！',4:'🐻 轻松熊：传奇诞生！糖葫芦管够 🍡'};
+  var queue = [], showing = false;
+  function celebrate(a) { queue.push(a); if (!showing) nextCelebrate(); }
+  function nextCelebrate() {
+    var a = queue.shift();
+    if (!a) { showing = false; return; }
+    showing = true;
+    loadSprite(function () { showOverlay(a); });
+  }
+  var cv, ctx, parts = [], raf = null;
+  var COLORS = ['#ffcf5c','#ff8fab','#7dd3fc','#a7f3d0','#c4b5fd','#fda4af','#fde68a'];
+  function burst(x, y, n, spread, speed, shapes) {
+    for (var i = 0; i < n; i++) {
+      var ang = (Math.random() * spread - spread / 2 - 90) * Math.PI / 180, sp = speed * (0.4 + Math.random());
+      parts.push({x:x,y:y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,g:0.16+Math.random()*0.08,
+        s:5+Math.random()*7,r:Math.random()*6.28,vr:(Math.random()-0.5)*0.3,life:1,
+        decay:0.006+Math.random()*0.006,c:COLORS[(Math.random()*COLORS.length)|0],
+        shape:shapes[(Math.random()*shapes.length)|0]});
+    }
+    if (!raf) tick();
+  }
+  function rocket(x, delay, emoji) {
+    setTimeout(function () {
+      var tx = x + (Math.random() - 0.5) * 160, ty = innerHeight * (0.18 + Math.random() * 0.2);
+      parts.push({x:x,y:innerHeight+10,vx:(tx-x)/42,vy:(ty-innerHeight)/42,g:0,s:6,r:0,vr:0,
+        life:1,decay:0.023,c:'#ffe27a',shape:'circle',trail:true,boom:{x:tx,y:ty,emoji:emoji}});
+      if (!raf) tick();
+    }, delay);
+  }
+  function bubbles(n, emoji) {
+    for (var i = 0; i < n; i++)
+      parts.push({x:Math.random()*innerWidth,y:innerHeight+20,vx:(Math.random()-0.5)*0.7,
+        vy:-(1+Math.random()*1.6),g:-0.004,s:7+Math.random()*8,r:0,vr:0,life:1,decay:0.004,c:emoji,shape:'emoji'});
+    if (!raf) tick();
+  }
+  function tick() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    parts = parts.filter(function (p) {
+      if (p.boom && p.life <= 0.05) {
+        var b = p.boom; burst(b.x, b.y, 80, 360, 8, ['star','circle','rect']);
+        if (b.emoji) { var old = COLORS; COLORS = [b.emoji]; burst(b.x, b.y, 12, 360, 6, ['emoji']); COLORS = old; }
+        return false;
+      }
+      return p.life > 0 && p.y < cv.height + 30;
+    });
+    parts.forEach(function (p) {
+      if (p.trail && Math.random() < 0.7)
+        parts.push({x:p.x,y:p.y,vx:0,vy:0.4,g:0,s:p.s*0.55,r:0,vr:0,life:0.5,decay:0.045,c:p.c,shape:'circle'});
+      p.vy += p.g; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= p.decay;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.globalAlpha = Math.max(p.life, 0);
+      if (p.shape === 'emoji') { ctx.font = p.s * 2.4 + 'px serif'; ctx.textAlign = 'center'; ctx.fillText(p.c, 0, 0); }
+      else {
+        ctx.fillStyle = p.c;
+        if (p.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, p.s / 2, 0, 6.28); ctx.fill(); }
+        else if (p.shape === 'star') {
+          ctx.beginPath();
+          for (var i = 0; i < 5; i++) {
+            var a1 = i * 1.2566 - 1.5708, a2 = a1 + 0.628;
+            ctx.lineTo(Math.cos(a1) * p.s * 0.7, Math.sin(a1) * p.s * 0.7);
+            ctx.lineTo(Math.cos(a2) * p.s * 0.3, Math.sin(a2) * p.s * 0.3);
+          }
+          ctx.closePath(); ctx.fill();
+        } else ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66);
+      }
+      ctx.restore();
+    });
+    raf = parts.length ? requestAnimationFrame(tick) : (ctx.clearRect(0, 0, cv.width, cv.height), null);
+  }
+  function showOverlay(a) {
+    var ov = document.getElementById('achOverlay');
+    if (!ov) {
+      ov = document.createElement('div'); ov.id = 'achOverlay';
+      ov.innerHTML = '<div class="ach-aurora"></div><div class="ach-beam"></div><div class="ach-rays"></div>' +
+        '<div class="ach-pop"></div><div class="ach-tap">点任意处关闭</div>';
+      document.body.appendChild(ov);
+      cv = document.createElement('canvas'); cv.id = 'achFx'; document.body.appendChild(cv);
+      ctx = cv.getContext('2d');
+      ov.addEventListener('click', function () { ov.classList.remove('show'); nextCelebrate(); });
+    }
+    cv.width = innerWidth; cv.height = innerHeight;
+    var pop = ov.querySelector('.ach-pop');
+    pop.innerHTML = '<div class="ach-ring"></div><div class="ach-badge b' + a[4] + '"></div>' +
+      '<div class="ach-unlock">✦ 成 就 解 锁 ✦</div>' +
+      '<div class="ach-name">' + a[2].split('').map(function (ch, i) {
+        return '<span style="animation-delay:' + (0.25 + i * 0.07) + 's">' + ch + '</span>';
+      }).join('') + '</div>' +
+      '<div class="ach-desc">' + a[3] + ' · ' + TIER[a[4]] + '档成就</div>' +
+      '<div class="ach-xp">+0 XP</div><br><div class="ach-bear">' + BEAR[a[4]] + '</div>';
+    pop.querySelector('.ach-badge').appendChild(iconEl(a[1], 116));
+    ov.classList.add('show');
+    pop.style.animation = 'none'; void pop.offsetWidth; pop.style.animation = '';
+    var cx = innerWidth / 2, cy = innerHeight * 0.38, t = a[4];
+    if (t === 1) burst(cx, cy, 70, 110, 9, ['rect','circle']);
+    else if (t === 2) {
+      burst(cx, cy, 120, 140, 11, ['rect','circle','star']);
+      setTimeout(function () { burst(cx - 160, cy + 40, 50, 80, 9, ['star','circle']); }, 220);
+      setTimeout(function () { burst(cx + 160, cy + 40, 50, 80, 9, ['star','circle']); }, 380);
+    } else if (t === 3) {
+      burst(0, innerHeight, 110, 55, 15, ['rect','star','circle']);
+      burst(innerWidth, innerHeight, 110, -55, 15, ['rect','star','circle']);
+      setTimeout(function () { burst(cx, cy, 140, 160, 12, ['star','rect']); }, 300);
+    } else {
+      var em = ['🍡','⭐','💛','🎉','🐻'];
+      for (var i = 0; i < 5; i++) (function (i) {
+        setTimeout(function () {
+          burst(innerWidth * (0.15 + 0.175 * i), innerHeight * 0.75, 90, 120, 13, ['rect','star','circle']);
+          var old = COLORS; COLORS = em;
+          burst(innerWidth * (0.15 + 0.175 * i), innerHeight * 0.6, 10, 140, 10, ['emoji']);
+          COLORS = old;
+        }, i * 260);
+      })(i);
+    }
+    if (navigator.vibrate) navigator.vibrate(t >= 3 ? [40,60,40,60,90] : [50]);
+    var xpTarget = [0,20,50,120,300][t], xpEl = pop.querySelector('.ach-xp'), t0 = performance.now();
+    (function count(now) {
+      var f = Math.min(1, (now - t0) / 1100);
+      xpEl.textContent = '+' + Math.round(xpTarget * (1 - Math.pow(1 - f, 3))) + ' XP';
+      if (f < 1) requestAnimationFrame(count);
+    })(t0);
+    if (t >= 2) bubbles(10 + t * 4, t >= 4 ? '💛' : '✨');
+    if (t >= 3) for (var j = 0; j < t + 2; j++) rocket(innerWidth * (0.12 + 0.19 * j), 350 + j * 300, t >= 4 ? '🍡' : null);
+    if (t >= 4) { ov.classList.add('ach-shake'); setTimeout(function () { ov.classList.remove('ach-shake'); }, 500); }
+    try { window.__petAct && window.__petAct(t >= 3 ? 'Trophy' : t === 2 ? 'Cheer' : 'Happy'); } catch (e) {}
+    setTimeout(function () {
+      if (ov.classList.contains('show')) { ov.classList.remove('show'); nextCelebrate(); }
+    }, 5200);
+  }
+
+  function checkAchievements(silent) {
+    var d = derived(), changed = false;
+    ACH.forEach(function (a) {
+      if (ach.unlocked[a[0]]) return;
+      var r;
+      try { r = a[5](d); } catch (e) { r = [false]; }
+      if (r[0]) {
+        ach.unlocked[a[0]] = Date.now(); changed = true;
+        if (!silent) celebrate(a);
+      }
+    });
+    if (changed) { saveAch(); renderWall(); }
+    return changed;
+  }
+
+  /* achievement wall in profile */
+  function renderWall() {
+    var host = document.getElementById('achWall');
+    if (!host) return;
+    var d = derived();
+    var count = Object.keys(ach.unlocked).length;
+    host.innerHTML = '<div class="ach-wall-head">🏆 成就墙 <span>' + count + ' / ' + ACH.length + '</span></div>';
+    var grid = document.createElement('div'); grid.className = 'ach-grid';
+    ACH.forEach(function (a) {
+      var un = !!ach.unlocked[a[0]];
+      var prog = '';
+      if (!un) { try { prog = a[5](d)[1] || ''; } catch (e) {} }
+      var card = document.createElement('div');
+      card.className = 'ach-card' + (un ? ' unlocked' : ' locked');
+      card.appendChild(iconEl(a[1], 52));
+      var nm = document.createElement('div'); nm.className = 'ach-card-name'; nm.textContent = a[2];
+      var ds = document.createElement('div'); ds.className = 'ach-card-desc';
+      ds.textContent = un ? a[3] : (a[3] + (prog ? ' · ' + prog : ''));
+      var tg = document.createElement('span'); tg.className = 'ach-tier t' + a[4]; tg.textContent = TIER[a[4]];
+      card.appendChild(tg); card.appendChild(nm); card.appendChild(ds);
+      grid.appendChild(card);
+    });
+    host.appendChild(grid);
+  }
+  function initWall() {
+    var pv = document.getElementById('profileView');
+    if (!pv || document.getElementById('achWall')) return;
+    var wall = document.createElement('div'); wall.id = 'achWall';
+    pv.appendChild(wall);
+    loadSprite(renderWall);
+  }
+
+  /* mini-game: 模仿秀 under pet stage */
+  var MOVES = [
+    {id:'Clap', label:'👏 拍手'}, {id:'Wave', label:'👋 挥手'},
+    {id:'Spin', label:'🌀 转圈'}, {id:'Heart', label:'💛 比心'}
+  ];
+  function initGame() {
+    var stage = document.getElementById('petStage');
+    if (!stage || document.getElementById('petGame')) return;
+    var box = document.createElement('div'); box.id = 'petGame';
+    box.innerHTML = '<div class="game-title">🎭 轻松熊模仿秀</div>' +
+      '<div class="game-status" id="gameStatus">看熊表演一串动作，再按顺序点按钮模仿他！</div>' +
+      '<div class="game-meta"><span id="gameLevel">第 1 关</span><span id="gameScore">得分 0</span></div>' +
+      '<div class="game-btns"></div>' +
+      '<button type="button" class="game-start" id="gameStart">▶ 开始表演</button>';
+    stage.parentNode.insertBefore(box, stage.nextSibling);
+    var btns = box.querySelector('.game-btns');
+    var seq = [], input = [], level = 1, score = 0, playing = false, accepting = false;
+    MOVES.forEach(function (m) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'game-btn'; b.textContent = m.label; b.disabled = true;
+      b.onclick = function () {
+        if (!accepting) return;
+        try { window.__petAct && window.__petAct(m.id); } catch (e) {}
+        input.push(m.id);
+        var idx = input.length - 1;
+        if (input[idx] !== seq[idx]) {
+          accepting = false; setBtns(false);
+          status('哎呀，顺序错啦～熊再表演一遍，仔细看哦');
+          try { window.__petAct && window.__petAct('Comfort'); } catch (e) {}
+          setTimeout(perform, 1600);
+          return;
+        }
+        if (input.length === seq.length) {
+          accepting = false; setBtns(false);
+          score += seq.length * 2;
+          S.gameScore += seq.length * 2;
+          if (level > S.gameBest) S.gameBest = level;
+          saveAch(); checkAchievements(false);
+          if (level % 5 === 0) {
+            status('🎉 第 ' + level + ' 关通关！熊举起了奖杯！');
+            try { window.__petAct && window.__petAct('Trophy'); } catch (e) {}
+          } else {
+            status('🎉 太棒了！第 ' + level + ' 关通关！');
+            try { window.__petAct && window.__petAct('Cheer'); } catch (e) {}
+          }
+          level++; updateMeta();
+          setTimeout(function () { if (playing) nextRound(); }, 1900);
+        } else status('对了对了，继续… (' + input.length + '/' + seq.length + ')');
+      };
+      btns.appendChild(b);
+    });
+    function status(t) { document.getElementById('gameStatus').textContent = t; }
+    function updateMeta() {
+      document.getElementById('gameLevel').textContent = '第 ' + level + ' 关';
+      document.getElementById('gameScore').textContent = '得分 ' + score;
+    }
+    function setBtns(on) {
+      btns.querySelectorAll('.game-btn').forEach(function (b) { b.disabled = !on; });
+    }
+    function nextRound() {
+      seq = [];
+      var n = Math.min(2 + level, 9);
+      for (var i = 0; i < n; i++) seq.push(MOVES[(Math.random() * MOVES.length) | 0].id);
+      perform();
+    }
+    function perform() {
+      input = []; accepting = false; setBtns(false);
+      status('👀 看好啦，熊开始表演…');
+      seq.forEach(function (id, i) {
+        setTimeout(function () { try { window.__petAct && window.__petAct(id); } catch (e) {} }, 700 + i * 1500);
+      });
+      setTimeout(function () {
+        accepting = true; setBtns(true);
+        status('轮到你啦！按顺序模仿 ' + seq.length + ' 个动作');
+      }, 700 + seq.length * 1500);
+    }
+    document.getElementById('gameStart').onclick = function () {
+      playing = true; level = 1; score = 0; updateMeta();
+      this.textContent = '🔄 重新开始';
+      nextRound();
+    };
+  }
+
+  /* tracking hooks */
+  var prevGraded = null, prevWrong = null, prevFav = null, lastStreak = 0, streakBroke = false;
+  function snapshot() {
+    var d = derived(), st = d.state;
+    var graded = {};
+    Object.keys(st.translationGraded || {}).forEach(function (k) { graded[k] = 1; });
+    Object.keys(st.clozeGraded || {}).forEach(function (k) { graded[k] = 1; });
+    return { d: d, graded: graded, wrong: (st.wrong || []).slice(), fav: (st.favorites || []).slice() };
+  }
+  function poll() {
+    markDay();
+    var snap = snapshot(), d = snap.d;
+    if (prevGraded) {
+      Object.keys(snap.graded).forEach(function (k) {
+        if (!prevGraded[k]) onSubmit(k, d);
+      });
+      /* wrong fixed: key left wrong list while done */
+      prevWrong.forEach(function (k) {
+        if (snap.wrong.indexOf(k) < 0 && snap.graded[k]) { S.wrongFixed++; }
+      });
+      if (prevWrong.length > 0 && snap.wrong.length === 0) S.wrongZero = 1;
+    }
+    prevGraded = snap.graded; prevWrong = snap.wrong; prevFav = snap.fav;
+    /* SRS due cleared -> review day */
+    try {
+      var srs = JSON.parse(localStorage.getItem('quizSRSV1') || '{}');
+      var due = Object.keys(srs).filter(function (k) { return srs[k].due <= Date.now(); }).length;
+      if (due === 0 && Object.keys(srs).length > 0 && S.reviewDays.indexOf(today()) < 0 && S.submits > 0)
+        S.reviewDays.push(today());
+    } catch (e) {}
+    saveAch();
+    checkAchievements(false);
+  }
+  function onSubmit(key, d) {
+    S.submits++;
+    var hour = new Date().getHours(), dow = new Date().getDay();
+    if (hour < 8) S.early = 1;
+    if (hour >= 22) S.night = 1;
+    if (hour >= 23) S.lateNight = 1;
+    if (hour >= 12 && hour < 14) S.noon = 1;
+    if (dow === 0 || dow === 6) S.weekend = 1;
+    if (key[0] === 't') { S.transCorrect++; }
+    if (key[0] === 'c') { S.clozeSubmits++; }
+    var rec = S.perKey[key] || { n: 0, correct: 0, wasWrong: 0, streakAfterWrong: 0 };
+    rec.n++;
+    if (rec.n > S.maxRepeat) S.maxRepeat = rec.n;
+    if (rec.n >= 2 && lastRatio >= 0.999) S.repeatPerfect = 1;
+    if ((d.state.wrong || []).indexOf(key) >= 0) { rec.wasWrong = 1; rec.streakAfterWrong = 0; }
+    else {
+      rec.correct++;
+      if (rec.correct > S.maxKeyCorrect) S.maxKeyCorrect = rec.correct;
+      if (rec.wasWrong) { rec.streakAfterWrong++; if (rec.streakAfterWrong >= 2) S.counterKill = 1; }
+    }
+    S.perKey[key] = rec;
+    S.keys3 = Object.keys(S.perKey).filter(function (k) { return S.perKey[k].correct >= 3; }).length;
+    if ((d.state.favorites || []).indexOf(key) >= 0) S.favRedo++;
+    if (S.favRedo > 0 && d.favorites > 0 && S.favRedo >= d.favorites) S.favLetter = 1;
+    saveAch();
+  }
+  var lastRatio = 0;
+  var origReact = window.__petReact;
+  window.__petReact = function (ratio, streak) {
+    lastRatio = ratio;
+    if (ratio >= 0.999) S.perfects++;
+    if (ratio >= 0.7) { S.correctToday++; }
+    S.xpToday += Math.max(2, Math.round(4 + ratio * 10));
+    if (streak === 0 && lastStreak >= 3) streakBroke = true;
+    if (streakBroke && streak >= 5) { S.streakRecover = 1; streakBroke = false; }
+    lastStreak = streak;
+    if (/listening/.test(location.pathname)) S.listenSubmits++;
+    saveAch();
+    setTimeout(poll, 600);
+    if (origReact) return origReact(ratio, streak);
+  };
+  /* pet interaction tracking */
+  document.addEventListener('pointerdown', function (e) {
+    if (e.target && e.target.id === 'petHit') {
+      S.petClicks++; saveAch();
+      var t0 = Date.now();
+      var up = function () {
+        if (Date.now() - t0 >= 550) { S.longPress++; saveAch(); checkAchievements(false); }
+        document.removeEventListener('pointerup', up);
+        var dock = document.getElementById('petDock');
+        if (dock && (dock.classList.contains('peek-left') || dock.classList.contains('peek-right'))) {
+          /* snapped to edge counts when dropped there */
+        }
+        setTimeout(function () {
+          var b = document.getElementById('petBubble');
+          if (b && /偷瞄/.test(b.textContent)) { S.snap++; saveAch(); checkAchievements(false); }
+          if (b && /糖葫芦/.test(b.textContent)) { S.offers++; saveAch(); }
+        }, 700);
+      };
+      document.addEventListener('pointerup', up);
+      checkAchievements(false);
+    }
+  }, true);
+  document.addEventListener('dblclick', function (e) {
+    if (e.target && e.target.id === 'petHit') { S.dblHome++; saveAch(); checkAchievements(false); }
+  }, true);
+  document.addEventListener('quiz-view', function (e) {
+    if (e.detail === 'profile') { initWall(); renderWall(); }
+    if (e.detail === 'pet') initGame();
+    setTimeout(poll, 400);
+  });
+
+  function boot() {
+    initWall(); initGame();
+    var snap = snapshot();
+    prevGraded = snap.graded; prevWrong = snap.wrong; prevFav = snap.fav;
+    /* retroactive unlocks without celebration spam on first run */
+    if (!ach.booted) { ach.booted = 1; saveAch(); checkAchievements(true); }
+    setInterval(poll, 3500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
