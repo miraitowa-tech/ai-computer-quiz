@@ -279,7 +279,7 @@
     var mv = document.createElement('model-viewer');
     mv.id = 'petModel';
     mv.setAttribute('alt', 'Rilakkuma 学习伙伴');
-    mv.setAttribute('camera-orbit', '0deg 84deg 34m');
+    mv.setAttribute('camera-orbit', '0deg 84deg 52m');
     mv.setAttribute('field-of-view', '28deg');
     mv.setAttribute('interaction-prompt', 'none');
     mv.setAttribute('shadow-intensity', '0');
@@ -398,7 +398,7 @@
     function place() {
       if (manual) return;
       dock.classList.toggle('stage', view === 'pet');
-      mv.setAttribute('camera-orbit', view === 'pet' ? '0deg 84deg 13m' : '0deg 84deg 34m');
+      mv.setAttribute('camera-orbit', view === 'pet' ? '0deg 84deg 13m' : '0deg 84deg 52m');
       var vw = window.innerWidth, vh = window.innerHeight;
       if (view === 'pet') {
         var stage = document.getElementById('petStage');
@@ -1459,11 +1459,11 @@
     try {
       var p = JSON.parse(localStorage.getItem('quizPetV1') || '{}');
       if (!p || typeof p !== 'object') p = {};
-      p.name = p.name || '棉花糖'; p.stars = +p.stars || 0; p.favor = +p.favor || 0;
+      p.name = p.name || '轻松熊'; p.stars = +p.stars || 0; p.favor = +p.favor || 0;
       p.claimed = p.claimed || {}; p.day = p.day || {};
       if (p.day.date !== today()) p.day = { date: today(), chat: 0, fed: 0, game: 0, baseSubmits: null, baseCorrect: null };
       return p;
-    } catch (e) { return { name: '棉花糖', stars: 0, favor: 0, claimed: {}, day: { date: today(), chat: 0, fed: 0, game: 0 } }; }
+    } catch (e) { return { name: '轻松熊', stars: 0, favor: 0, claimed: {}, day: { date: today(), chat: 0, fed: 0, game: 0 } }; }
   }
   var pet = load();
   function save() { try { localStorage.setItem('quizPetV1', JSON.stringify(pet)); } catch (e) {} }
@@ -1489,17 +1489,17 @@
     var ui = document.createElement('div');
     ui.id = 'petHomeUI';
     ui.innerHTML =
-      '<div class="ph-top-left"><span class="ph-ava ph-ava-user" id="phUserAva">我</span>' +
+      '<div class="ph-top-left"><span class="ph-ava ph-ava-user" id="phUserAva" title="点击换头像">我</span><input type="file" id="phAvaInput" accept="image/*" class="hidden">' +
       '<span class="ph-ava ph-ava-bear">🐻</span>' +
       '<span class="ph-favor"><b>🧡 <span id="phFavor">0</span></b><small>好感度</small></span></div>' +
-      '<button type="button" class="ph-dots" id="phDots" aria-label="更多">···</button>' +
+      '<button type="button" class="ph-dots" id="phDots" aria-label="更多"><span></span><span></span><span></span></button>' +
       '<div class="ph-menu hidden" id="phMenu"><button type="button" id="phRename">✏️ 给小熊改名</button>' +
       '<button type="button" id="phPoke">👉 戳一戳他</button></div>' +
-      '<div class="ph-bottom"><div class="ph-name" id="phName">棉花糖</div>' +
+      '<div class="ph-bottom"><div class="ph-name" id="phName">轻松熊</div>' +
       '<div class="ph-level"><span class="ph-lv" id="phLv">1级</span>' +
       '<span class="ph-bar"><i id="phBarFill"></i><em id="phBarText">0 / 200</em></span></div></div>' +
       '<button type="button" class="ph-plate" id="phPlate" aria-label="投喂食物">' +
-      '<span class="ph-plate-dish">🍮</span><small>投喂</small></button>';
+      '<span class="ph-plate-dish" id="phPlateDish"></span><small id="phPlateLabel">投喂</small></button>';
     stage.appendChild(ui);
 
     var earn = document.createElement('section');
@@ -1516,7 +1516,7 @@
     var modal = document.createElement('div');
     modal.id = 'petFeedModal'; modal.className = 'pet-feed-modal hidden';
     modal.innerHTML = '<div class="pet-feed-sheet"><div class="pet-feed-head">' +
-      '<span>🍽️ 投喂 <b id="phFeedName">棉花糖</b></span>' +
+      '<span>🍽️ 投喂 <b id="phFeedName">轻松熊</b></span>' +
       '<span class="pet-feed-bal">⭐ <b id="phFeedStars">0</b></span>' +
       '<button type="button" id="phFeedClose">✕</button></div>' +
       '<div class="pet-feed-grid" id="phFeedGrid"></div>' +
@@ -1535,8 +1535,33 @@
       document.getElementById('phFeedStars').textContent = pet.stars;
       try {
         var un = localStorage.getItem('englishUsernameV1') || '';
-        document.getElementById('phUserAva').textContent = un ? un.slice(0, 1).toUpperCase() : '我';
+        var ava = localStorage.getItem('quizAvatarV1') || '';
+        var avaEl = document.getElementById('phUserAva');
+        if (ava) { avaEl.style.backgroundImage = 'url(' + ava + ')'; avaEl.style.backgroundSize = 'cover'; avaEl.textContent = ''; }
+        else avaEl.textContent = un ? un.slice(0, 1).toUpperCase() : '我';
       } catch (e) {}
+      if (pet.eating && pet.eating.endAt <= Date.now()) {
+        pet.favor += pet.eating.favor;
+        var doneFood = pet.eating.food; pet.eating = null; save();
+        setTimeout(function () { act('Heart'); }, 600);
+        document.getElementById('phFavor').textContent = pet.favor;
+      }
+      var dish = document.getElementById('phPlateDish');
+      var label = document.getElementById('phPlateLabel');
+      if (dish && label) {
+        if (pet.eating) {
+          var col = pet.eating.icon % 4, row = Math.floor(pet.eating.icon / 4);
+          dish.style.backgroundImage = window.__FOOD_SPRITE ? 'url(' + window.__FOOD_SPRITE + ')' : '';
+          dish.style.backgroundSize = '400% 300%';
+          dish.style.backgroundPosition = (col * 33.333) + '% ' + (row * 50) + '%';
+          dish.style.backgroundColor = '#fff8ec';
+          var mins = Math.max(1, Math.round((pet.eating.endAt - Date.now()) / 60000));
+          label.textContent = mins >= 60 ? ('还剩' + Math.floor(mins / 60) + '时' + (mins % 60) + '分') : ('还剩' + mins + '分');
+        } else {
+          dish.style.backgroundImage = ''; dish.textContent = '🍽️'; label.textContent = '投喂';
+        }
+      }
+      applyName();
       renderTasks();
     }
     function tasks() {
@@ -1596,10 +1621,13 @@
           '<span class="pet-food-cost">⭐ ' + f[1] + '</span>';
         card.onclick = function () {
           var tip = document.getElementById('phFeedTip');
+          if (pet.eating && pet.eating.endAt > Date.now()) { tip.textContent = pet.name + '还在吃' + pet.eating.food + '呢，吃完再喂吧 🍽️'; return; }
           if (pet.stars < f[1]) { tip.textContent = '火星不够啦，去下面赚火星做任务吧 ⭐'; act('Sad'); return; }
-          pet.stars -= f[1]; pet.favor += f[2]; pet.day.fed++;
+          var hours = [0, 1, 3, 6, 12][f[1]] || 1;
+          pet.stars -= f[1]; pet.day.fed++;
+          pet.eating = { food: f[0], icon: i, favor: f[2], endAt: Date.now() + hours * 3600000, hours: hours };
           save(); render();
-          tip.textContent = f[3] + '（好感 +' + f[2] + '）';
+          tip.textContent = f[3] + '（放在盘子上慢慢吃，约 ' + hours + ' 小时吃完，好感 +' + f[2] + '）';
           act(f[0] === '苦瓜' ? 'ShakeHead' : 'Heart');
           hearts();
         };
@@ -1647,6 +1675,41 @@
     document.addEventListener('click', function (e) {
       if (e.target && e.target.id === 'petGameStart') { pet.day.game = Math.max(pet.day.game, 1); save(); renderTasks(); }
     });
+    function applyName() {
+      var targets = ['buddyTitle', 'buddyMessage'];
+      targets.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.dataset.orig == null) el.dataset.orig = el.textContent;
+        if (el) el.textContent = el.dataset.orig.replace(/棉花糖/g, pet.name).replace(/轻松熊/g, pet.name);
+      });
+      document.querySelectorAll('.pet-chat-title,.pet-game-title,#petGame h3,.pet-chat-empty').forEach(function (el) {
+        if (el.dataset.orig == null) el.dataset.orig = el.textContent;
+        el.textContent = el.dataset.orig.replace(/棉花糖/g, pet.name).replace(/轻松熊/g, pet.name);
+      });
+      var chatInput = document.getElementById('petChatInput');
+      if (chatInput) chatInput.placeholder = '和' + pet.name + '说说今天的心情……';
+    }
+    var avaEl2 = document.getElementById('phUserAva');
+    var avaInput = document.getElementById('phAvaInput');
+    if (avaEl2 && avaInput) {
+      avaEl2.style.cursor = 'pointer';
+      avaEl2.onclick = function () { avaInput.click(); };
+      avaInput.onchange = function () {
+        var file = avaInput.files && avaInput.files[0];
+        if (!file) return;
+        var img = new Image();
+        img.onload = function () {
+          var c = document.createElement('canvas'); c.width = c.height = 160;
+          var ctx = c.getContext('2d');
+          var side = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 160, 160);
+          try { localStorage.setItem('quizAvatarV1', c.toDataURL('image/jpeg', 0.82)); } catch (e) {}
+          render(); act('Happy');
+        };
+        img.src = URL.createObjectURL(file);
+      };
+    }
+    setInterval(render, 60000);
     setInterval(renderTasks, 5000);
     render(); renderFoods();
   }

@@ -122,7 +122,7 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
 .profile-note{margin:12px 2px 0;line-height:1.7}
 
 /* ---- desktop pet ---- */
-#petDock{position:fixed;z-index:58;width:150px;height:186px;pointer-events:none;left:auto;top:34%;
+#petDock{position:fixed;z-index:58;width:112px;height:140px;pointer-events:none;left:auto;top:34%;
   cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-tap-highlight-color:transparent;transition:left .45s ease,top .45s ease}
 #petDock.dragging{cursor:grabbing;transition:none}
@@ -137,13 +137,13 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
   box-shadow:0 8px 22px rgba(120,90,40,.18);opacity:0;transform:translateY(4px);
   transition:opacity .25s,transform .25s;pointer-events:none;z-index:2}
 #petBubble.show{opacity:1;transform:none}
-@media(min-width:760px){#petDock{width:150px;height:186px}}
+@media(min-width:760px){#petDock{width:112px;height:140px}}
 @media(prefers-reduced-motion:reduce){#petDock{transition:none}}
 
 #petDock.peek-left model-viewer{transform:scaleX(-1)}
 #petDock.peek-left #petBubble{right:auto;left:82%}
 
-#petHit{position:absolute;left:50%;top:50%;width:86px;height:112px;
+#petHit{position:absolute;left:50%;top:50%;width:64px;height:84px;
   transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;touch-action:none}
 #petDock.dragging #petHit{cursor:grabbing}
 #petDock.stage{position:absolute;width:250px;height:310px;transform:translate(-50%,-50%);z-index:2}
@@ -312,3 +312,9 @@ html.dark .pet-chat-compose input{background:#211910;border-color:#59442b;color:
 .pet-food-name{font-size:13.5px;font-weight:700}
 .pet-food-cost{font-size:13px;font-weight:800;color:#ffe08a}
 .pet-feed-tip{text-align:center;margin-top:14px;font-size:13.5px;opacity:.92;min-height:20px}
+
+.ph-dots{display:flex;align-items:center;justify-content:center;gap:4px;padding:0}
+.ph-dots span{width:5px;height:5px;border-radius:50%;background:#7a4a21;display:block}
+.ph-bar{background:rgba(120,90,60,.28);min-width:120px}
+#petDock.stage{top:46%!important}
+.ph-plate-dish{background-repeat:no-repeat}
