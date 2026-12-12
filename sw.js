@@ -1,9 +1,9 @@
 /* Offline cache: precache app shell, stale-while-revalidate same-origin GETs. */
-var CACHE = 'quiz-v77';
+var CACHE = 'quiz-v78';
 var SHELL = [
   './', 'index.html', 'english.html', 'listening.html',
   'assets/enhance.css', 'assets/enhance.js',
-  'assets/enhance.css?v=77', 'assets/enhance.js?v=77','assets/ach-icons.js?v=77','assets/food-icons.js","./assets/plate-icon.js?v=77',
+  'assets/enhance.css?v=78', 'assets/enhance.js?v=78','assets/ach-icons.js?v=78','assets/food-icons.js","./assets/plate-icon.js?v=78',
   'assets/data/english-data.js', 'assets/data/listening-data.js',
   'manifest.webmanifest', 'icon.svg'
 ];
