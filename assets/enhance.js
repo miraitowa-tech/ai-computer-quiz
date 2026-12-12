@@ -549,9 +549,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       return new Promise(function (resolve, reject) {
         var sc = document.createElement('script');
         sc.type = 'module';
-        sc.src = 'https://unpkg.com/@google/model-viewer@4.0.0/dist/model-viewer.min.js';
-        sc.integrity = 'sha384-sr9b4Ux0WhAUGclJ0ym0FSY2zSOMmNSn0bP/SA0e6bNCrpn/5W3QL8mm+LdlQMKw';
-        sc.crossOrigin = 'anonymous';
+        sc.src = prefix + 'assets/model-viewer.min.js';
         sc.onload = resolve; sc.onerror = reject;
         document.head.appendChild(sc);
       });
