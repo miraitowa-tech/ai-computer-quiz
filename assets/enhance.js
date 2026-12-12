@@ -1485,8 +1485,14 @@
     if (!window.__FOOD_SPRITE) {
       var sc = document.createElement('script');
       sc.src = 'assets/food-icons.js?v=28';
-      sc.onload = function () { renderFoods(); };
+      sc.onload = function () { renderFoods(); render(); };
       document.head.appendChild(sc);
+    }
+    if (!window.__PLATE_ICON) {
+      var sc2 = document.createElement('script');
+      sc2.src = 'assets/plate-icon.js?v=40';
+      sc2.onload = function () { render(); };
+      document.head.appendChild(sc2);
     }
     var ui = document.createElement('div');
     ui.id = 'petHomeUI';
