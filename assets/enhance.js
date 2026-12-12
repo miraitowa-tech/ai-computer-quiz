@@ -1920,3 +1920,56 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
   else init();
   setTimeout(init, 900);
 })();
+
+
+/* ---- stage scroll-out: side pet reappears; thinking dots ---- */
+(function () {
+  function init() {
+    var stage = document.getElementById('petStage');
+    var dock = document.getElementById('petDock');
+    if (!stage || !dock || dock.dataset.scrollWatch) return;
+    dock.dataset.scrollWatch = '1';
+    var homeParent = dock.parentNode;
+    var io = new IntersectionObserver(function (entries) {
+      var visible = entries[0].isIntersecting;
+      var inPetView = (location.hash || '').indexOf('pet') >= 0;
+      if (!visible && inPetView && dock.classList.contains('stage')) {
+        document.body.appendChild(dock);
+        dock.classList.remove('stage');
+        dock.classList.add('peek-right');
+        dock.style.left = (window.innerWidth - 56) + 'px';
+        dock.style.top = '34%';
+        dock.style.transform = '';
+      } else if (visible && !dock.classList.contains('stage') && homeParent) {
+        homeParent.appendChild(dock);
+        dock.classList.add('stage');
+        dock.classList.remove('peek-right');
+        dock.style.left = '50%'; dock.style.top = '52%';
+        dock.style.transform = 'translate(-50%,-50%)';
+      }
+    }, { threshold: 0.05 });
+    io.observe(stage);
+  }
+  setTimeout(init, 1200);
+  setInterval(init, 4000);
+  window.__petThinking = function (on) {
+    var bubble = document.getElementById('petBubble');
+    if (!bubble) return;
+    if (on) {
+      bubble.innerHTML = '<span class="think-dots"><i></i><i></i><i></i></span>';
+      bubble.classList.add('show');
+    } else {
+      bubble.classList.remove('show');
+    }
+  };
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'petChatSend') {
+      window.__petThinking(true);
+      var check = setInterval(function () {
+        var st = document.getElementById('petChatStatus');
+        if (st && !/认真想/.test(st.textContent)) { window.__petThinking(false); clearInterval(check); }
+      }, 600);
+      setTimeout(function () { clearInterval(check); window.__petThinking(false); }, 30000);
+    }
+  });
+})();

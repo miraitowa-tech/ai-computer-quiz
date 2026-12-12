@@ -364,3 +364,9 @@ html.dark .ph-feed-sheet{background:linear-gradient(180deg,#2b3a52,#1d2738)}
 
 #petDock.peek-right #petBubble{position:fixed;right:54px;top:calc(34% - 54px);left:auto;z-index:80}
 #petDock.peek-left #petBubble{position:fixed;left:54px;right:auto;top:calc(34% - 54px);z-index:80}
+
+.think-dots{display:inline-flex;gap:5px;padding:4px 2px}
+.think-dots i{width:8px;height:8px;border-radius:50%;background:#a08b74;display:block;animation:thinkBounce 1.1s infinite ease-in-out}
+.think-dots i:nth-child(2){animation-delay:.15s}
+.think-dots i:nth-child(3){animation-delay:.3s}
+@keyframes thinkBounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-6px);opacity:1}}

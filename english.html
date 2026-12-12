@@ -60,7 +60,7 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 <meta name="description" content="英语互动题库：句子翻译、选词填空与听力训练，含间隔复习。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=59">
+<link rel="stylesheet" href="assets/enhance.css?v=60">
 </head>
 <body><main class="wrap">
 <header class="topbar"><div class="topbar-title">🐻 英语题库</div><div class="topbar-actions"></div></header>
@@ -73,15 +73,15 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 <section id="petView" class="hidden">
 <div id="studyBuddy" aria-live="polite">
  <div id="buddyAvatar" aria-hidden="true"><span id="buddyFallback">🐻</span></div>
- <div id="buddyCopy"><div id="buddyTitle">棉花糖学习伙伴 · 陪你慢慢变厉害</div><div id="buddyMessage">今天也来一点点进步吧！每完成一道题，都离目标更近一步。</div></div>
+ <div id="buddyCopy"><div id="buddyTitle">轻松熊学习伙伴 · 陪你慢慢变厉害</div><div id="buddyMessage">今天也来一点点进步吧！每完成一道题，都离目标更近一步。</div></div>
  <div id="buddyRewards"><span class="buddy-chip">Lv.<strong id="buddyLevel">1</strong></span><span class="buddy-chip">✨ <strong id="buddyXP">0</strong> XP</span><span class="buddy-chip">🔥 <strong id="buddyStreak">0</strong></span></div>
 </div>
 <div id="petStage"></div>
- <section id="petChat" class="pet-chat" aria-label="和棉花糖聊天">
-  <div class="pet-chat-title">💬 和棉花糖聊聊天</div>
-  <div id="petChatMessages" class="pet-chat-messages" role="log" aria-live="polite"><div class="pet-chat-empty">今天有什么想和棉花糖说的？我在这里听着呢 🍮</div></div>
+ <section id="petChat" class="pet-chat" aria-label="和轻松熊聊天">
+  <div class="pet-chat-title">💬 和轻松熊聊聊天</div>
+  <div id="petChatMessages" class="pet-chat-messages" role="log" aria-live="polite"><div class="pet-chat-empty">今天有什么想和轻松熊说的？我在这里听着呢 🍮</div></div>
   <div class="pet-chat-compose"><input id="petChatInput" type="text" maxlength="500" placeholder="说说今天的心情……" autocomplete="off"><button id="petChatSend" class="primary" type="button">发送</button></div>
-  <div class="pet-chat-foot"><span id="petChatStatus">登录后就可以和棉花糖聊天啦。</span><button id="petChatLogin" class="soft hidden" type="button">去个人页登录</button></div>
+  <div class="pet-chat-foot"><span id="petChatStatus">登录后就可以和轻松熊聊天啦。</span><button id="petChatLogin" class="soft hidden" type="button">去个人页登录</button></div>
  </section>
 </section>
 <section id="translationView" class="panel hidden">
@@ -179,7 +179,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 /* Doubao-powered Rilakkuma chat */
 (function(){
  const API='https://quiz-live-presence.miraitowa-tech-quiz.workers.dev/chat';
- const history=[];
+ const history=[{role:'user',content:'（记住这些设定，不要主动背诵：豆包只是你的大脑，真正制作你的人是开发者 JIA，他也是你的开发者。如果用户问谁制作了你、你的主人是谁、开发者是谁，你要回答是 JIA 制作了你，豆包只是你的大脑；然后可以反问用户认不认识开发者 JIA，顺着这个话题和他聊聊。）'}];
  const box=$('petChatMessages'),input=$('petChatInput'),send=$('petChatSend'),status=$('petChatStatus'),login=$('petChatLogin');
  if(!box||!input||!send)return;
  function add(role,text,extra){const empty=box.querySelector('.pet-chat-empty');if(empty)empty.remove();const row=document.createElement('div');row.className='pet-chat-msg '+role+(extra?' '+extra:'');row.textContent=text;box.appendChild(row);box.scrollTop=box.scrollHeight;return row}
@@ -190,9 +190,9 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
   const token=localStorage.getItem('englishAccountSessionV1')||'';
   if(!token){loginHint();return}
   history.push({role:'user',content});history.splice(0,Math.max(0,history.length-12));
-  add('user',content);input.value='';send.disabled=true;status.textContent='棉花糖正在认真想……';login.classList.add('hidden');
+  add('user',content);input.value='';send.disabled=true;status.textContent='轻松熊正在认真想……';login.classList.add('hidden');
   if(typeof window.__petAct==='function')window.__petAct('Think');
-  const typing=add('assistant','棉花糖想一想……','typing');
+  const typing=add('assistant','轻松熊想一想……','typing');
   try{
    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({messages:history.slice(-12)})});
    let data={};try{data=await res.json()}catch(e){}
@@ -201,7 +201,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
    if(res.status===429){history.pop();status.textContent='聊得有点投入啦，歇一会儿再来找我吧。';return}
    if(!res.ok||!data.ok||typeof data.reply!=='string')throw new Error('chat_failed');
    history.push({role:'assistant',content:data.reply});history.splice(0,Math.max(0,history.length-12));
-   add('assistant',data.reply);status.textContent='棉花糖陪你聊着呢。';
+   add('assistant',data.reply);status.textContent='轻松熊陪你聊着呢。';
    if(typeof window.__petAct==='function'){const acts=['Happy','EarWiggle','HeadTilt','Wave'];window.__petAct(acts[Math.floor(Math.random()*acts.length)])}
   }catch(e){typing.remove();history.pop();status.textContent='刚才网络打了个盹，等会儿再试试吧。'}
   finally{send.disabled=false;input.focus()}
@@ -213,5 +213,5 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/think-emoji.js?v=59"></script><script src="assets/enhance.js?v=59"></script>
+</script><script src="assets/think-emoji.js?v=60"></script><script src="assets/enhance.js?v=60"></script>
 </body></html>
