@@ -789,7 +789,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     if (page !== 'english.html' && page !== 'listening.html') return;
     if (storedToken()) return;
     var guest = false;
-    try { guest = sessionStorage.getItem('quizGuestMode') === '1'; } catch (e) {}
+    try { guest = sessionStorage.getItem('quizGuestMode') === '1' || /[?&]guest=1/.test(location.search); if(guest) sessionStorage.setItem('quizGuestMode','1'); } catch (e) {}
     if (!guest) showAccountGate(false);
   }
 
