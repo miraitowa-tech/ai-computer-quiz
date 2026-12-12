@@ -226,3 +226,26 @@ html.dark #petStage{background:linear-gradient(180deg,#241b12,#1d150d);border-co
 .ach-cat-wrap{max-height:0;overflow:hidden;opacity:0;transition:max-height .45s ease,opacity .3s ease}
 .ach-cat-wrap.open{max-height:2400px;opacity:1}
 .ach-cat-wrap .ach-grid{padding-top:10px}
+
+/* Rilakkuma chat panel */
+.pet-chat{margin:14px 0 18px;padding:16px;border:1px solid #ead9bd;border-radius:20px;background:linear-gradient(145deg,#fffaf0,#fff4e4);box-shadow:0 8px 22px rgba(117,83,38,.08);color:#6c5437}
+.pet-chat-title{font-weight:850;font-size:16px;margin-bottom:12px;color:#75552f}
+.pet-chat-messages{display:flex;flex-direction:column;gap:9px;max-height:310px;min-height:116px;overflow:auto;padding:12px;border-radius:14px;background:rgba(255,255,255,.68);border:1px solid #f0e3d0}
+.pet-chat-empty{margin:auto;text-align:center;color:#ad9879;font-size:13px;padding:26px 8px}
+.pet-chat-msg{max-width:88%;padding:10px 13px;border-radius:15px;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.pet-chat-msg.user{align-self:flex-end;background:#f5dfbd;color:#67451f;border-bottom-right-radius:5px}
+.pet-chat-msg.assistant{align-self:flex-start;background:#fff;color:#6d5637;border:1px solid #f0e2cc;border-bottom-left-radius:5px}
+.pet-chat-msg.typing{opacity:.7;font-style:italic}
+.pet-chat-compose{display:flex;gap:8px;margin-top:10px}
+.pet-chat-compose input{min-width:0;flex:1;border:1px solid #e8d8bf;border-radius:12px;padding:11px 13px;background:#fffdf9;color:#5e4b35;outline:none}
+.pet-chat-compose input:focus{border-color:#cda977;box-shadow:0 0 0 3px #e8d5b344}
+.pet-chat-compose button{white-space:nowrap}
+.pet-chat-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin-top:7px;color:#a28b6c;font-size:12px}
+.pet-chat-foot button{padding:6px 10px;font-size:12px}
+html.dark .pet-chat{background:linear-gradient(145deg,#2a2118,#211910);border-color:#4a3a26;color:#ead7b8}
+html.dark .pet-chat-title{color:#f0d4a8}
+html.dark .pet-chat-messages{background:#1d1710;border-color:#493824}
+html.dark .pet-chat-msg.assistant{background:#302519;color:#ead7b8;border-color:#51402a}
+html.dark .pet-chat-msg.user{background:#62482b;color:#fff0d7}
+html.dark .pet-chat-compose input{background:#211910;border-color:#59442b;color:#f0dfc5}
+@media(max-width:520px){.pet-chat{padding:12px}.pet-chat-messages{max-height:260px}}
