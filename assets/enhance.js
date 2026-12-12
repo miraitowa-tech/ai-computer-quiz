@@ -569,7 +569,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb', { method: 'HEAD' });
       }).then(function (r) {
         if (r.ok) { setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb'); return null; }
-        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=19');
+        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=97', {cache:'no-cache'});
       }).then(function (r) { return r && r.ok ? r.text() : null; })
       .then(function (b64) {
         if (!b64) { if (!mv.getAttribute('src')) setSrc(fallbackSrc); return null; }
