@@ -1838,14 +1838,30 @@
   }
   setTimeout(function () {
     if (!window.__petSay) return;
-    var h = new Date().getHours();
-    var greet = h < 6 ? '这么晚还来呀，我等你等得好辛苦呀' :
-      h < 9 ? '早上好啊，你终于来啦，我等你等得好辛苦呀' :
-      h < 12 ? '上午好啊，你终于来啦，又要认真学习了吗' :
-      h < 14 ? '中午好啊，你终于来啦，吃饱了再学习呀' :
-      h < 18 ? '下午好啊，你终于来啦，我等你等得好辛苦呀' :
-      h < 22 ? '晚上好啊，你终于来啦，又要认真学习了吗' :
-      '夜深啦，你终于来啦，别学太晚哦';
+    var now = new Date();
+    var h = now.getHours();
+    var seg = h < 6 ? 'night' : h < 9 ? 'morning' : h < 12 ? 'forenoon' : h < 14 ? 'noon' : h < 18 ? 'afternoon' : h < 22 ? 'evening' : 'night';
+    var segName = { morning: '早上好啊', forenoon: '上午好啊', noon: '中午好啊', afternoon: '下午好啊', evening: '晚上好啊', night: '夜深啦' }[seg];
+    var key = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate() + ':' + seg;
+    var seen = '';
+    try { seen = localStorage.getItem('quizGreetSeg') || ''; } catch (e) {}
+    var greet;
+    if (seen !== key) {
+      greet = segName + '，你终于来啦，我等你等得好辛苦呀';
+      try { localStorage.setItem('quizGreetSeg', key); } catch (e) {}
+    } else {
+      var again = [
+        '你终于来啦', '我等你等得好辛苦呀', '又来学习了吗', '来一起进步叭',
+        '你回来啦，我好想你呀', '等你好久啦，快坐下陪我呀', '又见面啦，今天也要加油哦',
+        '你来啦，我的肚子都等扁啦', '嘿嘿，被我逮到你啦', '来啦来啦，我给你留了位置呀',
+        '想你想得耳朵都竖起来啦', '你不在的时候我好无聊呀', '快来快来，我们一起变厉害叭',
+        '你终于想起我啦', '等你等得花儿都谢啦', '来陪我一会儿嘛', '看到你我就开心啦',
+        '今天也要一起努力哦', '你来啦，布丁都变甜啦', '我刚刚还在想你呢，你就来了呀',
+        '坐好坐好，我们开始啦', '你回来啦，我的尾巴都摇起来啦', '又来找我玩啦，好开心呀',
+        '等你的时候我数了好多星星呀', '你来啦，今天也要元气满满哦'
+      ];
+      greet = again[Math.floor(Math.random() * again.length)];
+    }
     window.__petSay(greet, 7000);
     if (window.__petAct) window.__petAct('Wave');
   }, 2500);
