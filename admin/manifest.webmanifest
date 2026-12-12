@@ -1,0 +1,1 @@
+{"name": "题库管理后台", "short_name": "管理后台", "start_url": "./index.html", "scope": "./", "display": "standalone", "background_color": "#fffaf0", "theme_color": "#7a9e5f", "icons": [{"src": "../icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}
