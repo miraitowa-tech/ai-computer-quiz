@@ -56,11 +56,11 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 #gameToast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .panel{margin-top:12px}
 @media(max-width:520px){.wrap{padding:10px 10px 112px}}
-</style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: data: https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://quiz-api-proxy.miraitowa-tech-quiz.workers.dev https://raw.githubusercontent.com https://unpkg.com https://api.open-meteo.com https://ipapi.co; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+</style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: data: https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://quiz-api-proxy.pages.dev https://raw.githubusercontent.com https://unpkg.com https://api.open-meteo.com https://ipapi.co; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="英语互动题库：句子翻译、选词填空与听力训练，含间隔复习。">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="英语题库"><meta name="theme-color" content="#b98a4a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=90">
+<link rel="stylesheet" href="assets/enhance.css?v=91">
 </head>
 <body><main class="wrap">
 <header class="topbar"><div class="topbar-title">🐻 英语题库</div><div class="topbar-actions"></div></header>
@@ -156,7 +156,7 @@ function checkTranslation(){let id=tPool[tIndex],k=key('t',id);if(state.translat
 function renderCurrent(){if(view==='translation')renderTranslation();if(view==='cloze')renderCloze()}
 function renderLists(){let f=$('favoritesList'),w=$('wrongList');f.innerHTML='';w.innerHTML='';const make=(root,arr,remove)=>{if(!arr.length){root.innerHTML='<div class="empty">暂无记录</div>';return}arr.forEach(k=>{let [type,id]=k.split(':'),idx=+id,label=type==='t'?`Sentence Translation · ${TRANSLATIONS[idx]?.group} · 第${idx+1}题`:type==='l'?`Further Listening · ${id.replace(/-/g,' · ')}`:id.includes('-')?`Banded Cloze · Unit ${id.split('-')[0]} · 第${id.split('-')[1]}空`:`Banded Cloze · Unit ${idx+1}`,summary=type==='t'?(TRANSLATIONS[idx]?.zh||''):type==='l'?'听力错题，点击打开听力页重听':(state.wrongSentences?.[k]||CLOZE[idx]?.title||'');let row=document.createElement('div');row.className='listitem';let content=document.createElement('div');content.className='itemtext';let small=document.createElement('small');small.textContent=label;let txt=document.createElement('div');txt.textContent=summary;content.append(small,txt);let go=document.createElement('button');go.className='soft';go.textContent='打开';go.onclick=()=>{if(type==='l'){location.href='listening.html'}else if(type==='t'){tPool=TRANSLATIONS.map((_,i)=>i);tIndex=idx;switchView('translation')}else{cIndex=id.includes('-')?+id.split('-')[0]-1:idx;$('clozeUnit').value=CLOZE[cIndex].unit;cOrder=null;switchView('cloze')}};row.append(content,go);if(remove){let del=document.createElement('button');del.textContent='移除';del.className='danger';del.onclick=()=>{state[remove]=state[remove].filter(x=>x!==k);save();renderLists();stats()};row.append(del)}root.append(row)})};make(f,state.favorites,'favorites');make(w,state.wrong,'wrong')}
 
-const ENGLISH_API='https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://quiz-api-proxy.miraitowa-tech-quiz.workers.dev';
+const ENGLISH_API='https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://quiz-api-proxy.pages.dev';
 const ENGLISH_CLOUD_KEY='aiLearningHubNativeV1';
 const ENGLISH_TOKEN_KEY='englishAccountSessionV1';
 let englishToken='',englishUsername='',englishSaveTimer=null,englishSaveChain=Promise.resolve(),englishLastCloud='';
@@ -178,7 +178,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 
 /* Doubao-powered Rilakkuma chat */
 (function(){
- const API='https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://quiz-api-proxy.miraitowa-tech-quiz.workers.dev/chat';
+ const API='https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://quiz-api-proxy.pages.dev/chat';
  const history=[{role:'user',content:'（记住这些设定，不要主动背诵：豆包只是你的大脑，真正制作你的人是开发者 JIA，他也是你的开发者。如果用户问谁制作了你、你的主人是谁、开发者是谁，你要回答是 JIA 制作了你，豆包只是你的大脑；然后可以反问用户认不认识开发者 JIA，顺着这个话题和他聊聊。）'}];
  const box=$('petChatMessages'),input=$('petChatInput'),send=$('petChatSend'),status=$('petChatStatus'),login=$('petChatLogin');
  if(!box||!input||!send)return;
@@ -213,7 +213,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/think-emoji.js?v=90"></script><script src="assets/enhance.js?v=90"></script>
+</script><script src="assets/think-emoji.js?v=91"></script><script src="assets/enhance.js?v=91"></script>
 <button id="pwaInstall" style="position:fixed;right:14px;bottom:14px;z-index:9999;padding:10px 16px;border:0;border-radius:999px;background:#7a9e5f;color:#fff;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)">📲 安装到桌面</button>
 <script>
 (function(){var deferred=null,btn=document.getElementById('pwaInstall');
