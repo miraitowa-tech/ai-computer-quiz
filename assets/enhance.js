@@ -605,7 +605,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
      the same token and the same Cloudflare document. Listening + SRS sync
      with GET-merge-PUT so other modules' keys are never overwritten, and
      are pulled back down when this device's storage was evicted (iOS). */
-  var API = 'https://quiz-live-presence.miraitowa-tech-quiz.workers.dev';
+  var API = 'https://quiz-api-proxy.pages.dev';
   var TOKEN_KEYS = ['quizAccountSessionV1', 'englishAccountSessionV1'];
   var SYNC_AT_KEY = 'quizLastCloudSyncAt';
   var syncBar = null, syncBusy = false, userInteracted = false, lastSyncSig = null;
@@ -1848,7 +1848,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         (weatherText ? '也可以顺带提一句天气（' + weatherText + '）再关心他两句。' : '') +
         '语气要软乎乎、黏人一点，句尾自然带呀、嘛、哦、啦这样的语气词，像这样：今天有没有好好吃饭呀。只说一句话，25字以内，不要解释，不要加引号。';
     }
-    fetch('https://quiz-live-presence.miraitowa-tech-quiz.workers.dev/chat', {
+    fetch('https://quiz-api-proxy.pages.dev/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
       body: JSON.stringify({ kind: 'bubble', messages: [{ role: 'user', content: base + ask }] })

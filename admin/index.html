@@ -18,7 +18,7 @@ button{border:0;border-radius:11px;padding:11px 15px;background:var(--blue);colo
 .secret{background:#fff8e8;border:1px solid #f2dfb4;border-radius:12px;padding:14px;margin-top:12px}.secret code{display:block;word-break:break-all;font-size:14px;padding:8px 0}.secretline{margin:10px 0}.secretline strong{font-size:13px}.notice{background:#f1f5ff;border-radius:12px;padding:12px;color:#425575;font-size:13px}
 @media(max-width:520px){main{padding:20px 12px 44px}.card{padding:15px}.top{align-items:flex-start}h1{font-size:20px}.row{align-items:stretch}.row button{white-space:nowrap}}
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://raw.githubusercontent.com https://unpkg.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: https://quiz-api-proxy.pages.dev https://raw.githubusercontent.com https://unpkg.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="互动题库：计算机与英语答题复习，含听力训练与间隔复习。">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="管理后台"><meta name="theme-color" content="#7a9e5f">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -56,7 +56,7 @@ button{border:0;border-radius:11px;padding:11px 15px;background:var(--blue);colo
  </section>
 </main>
 <script>
-const API='https://quiz-live-presence.miraitowa-tech-quiz.workers.dev';
+const API='https://quiz-api-proxy.pages.dev';
 const $=id=>document.getElementById(id);let key=sessionStorage.getItem('quiz_admin_key')||'';let loadedUsers=[];
 function status(id,msg,kind=''){const el=$(id);el.textContent=msg;el.className='status '+kind}
 const ERRORS={unauthorized:'管理员密钥不正确或未配置',not_found:'找不到该用户或备份',invalid_input:'请求参数不正确'};
