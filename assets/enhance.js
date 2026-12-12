@@ -1,3 +1,5 @@
+window.__petGreetLock = { allow: false };
+setTimeout(function () { window.__petGreetLock = null; }, 14000);
 /* Shared enhancements for ai-computer-quiz.
    Dark-mode toggle, PWA, spaced repetition (SRS), mastery panel,
    shuffle, listening wrong-question sync, lazy self-hosted buddy model.
@@ -1734,8 +1736,6 @@
 
 
 /* ---- AI proactive idle bubble ---- */
-window.__petGreetLock = { allow: false };
-setTimeout(function () { window.__petGreetLock = null; }, 14000);
 (function () {
   var weatherText = '';
   function fetchWeather() {
