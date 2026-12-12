@@ -574,8 +574,10 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       }).then(function (r) { return r && r.ok ? r.text() : null; })
       .then(function (b64) {
         if (!b64) { if (!mv.getAttribute('src')) setSrc(fallbackSrc); return null; }
-        return fetch('data:model/gltf-binary;base64,' + b64.replace(/\s+/g, ''))
-          .then(function (r) { return r.blob(); });
+        var bin = atob(b64.replace(/\s+/g, ''));
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Blob([bytes], { type: 'model/gltf-binary' });
       }).then(function (blob) {
         if (blob) setSrc(URL.createObjectURL(blob));
       }).catch(function () { if (!mv.getAttribute('src')) setSrc(fallbackSrc); });
