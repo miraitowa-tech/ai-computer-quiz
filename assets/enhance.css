@@ -331,3 +331,8 @@ html.dark .pet-chat-compose input{background:#211910;border-color:#59442b;color:
 .ph-plate-img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 6px 10px rgba(90,60,30,.25))}
 .ph-plate-food{position:absolute;left:50%;top:46%;width:52%;height:52%;transform:translate(-50%,-50%);background-repeat:no-repeat;display:none}
 .ph-food-locked{opacity:.45;filter:grayscale(.6);pointer-events:none}
+
+.ph-plate{background:transparent!important;border:none!important;box-shadow:none!important;outline:none!important}
+.ph-plate-dish{background:transparent!important;border:none!important;box-shadow:none!important;outline:none!important}
+.ph-plate-img{border:none!important;outline:none!important;background:transparent!important}
+.ph-food-locked{opacity:1;filter:none;pointer-events:auto}

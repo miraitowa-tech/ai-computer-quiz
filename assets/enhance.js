@@ -1624,7 +1624,7 @@
       if (eatingNow) { var mins2 = Math.max(1, Math.round((pet.eating.endAt - Date.now()) / 60000)); document.getElementById('phFeedTip').textContent = pet.name + '正在吃' + pet.eating.food + '，还剩约' + (mins2 >= 60 ? (Math.floor(mins2 / 60) + '小时' + (mins2 % 60) + '分') : (mins2 + '分钟')) + '，吃完才能再喂哦'; }
       FOODS.forEach(function (f, i) {
         var card = document.createElement('button');
-        card.type = 'button'; card.className = 'pet-food' + (eatingNow ? ' ph-food-locked' : ''); card.disabled = !!eatingNow;
+        card.type = 'button'; card.className = 'pet-food';
         var col = i % 4, row = Math.floor(i / 4);
         var icon = window.__FOOD_SPRITE
           ? '<span class="pet-food-icon" style="background-image:url(' + window.__FOOD_SPRITE + ');background-position:' + (col * 33.333) + '% ' + (row * 50) + '%"></span>'
@@ -1634,7 +1634,7 @@
           '<span class="pet-food-cost">⭐ ' + f[1] + '</span>';
         card.onclick = function () {
           var tip = document.getElementById('phFeedTip');
-          if (pet.eating && pet.eating.endAt > Date.now()) { tip.textContent = pet.name + '还在吃' + pet.eating.food + '呢，吃完再喂吧 🍽️'; return; }
+          if (pet.eating && pet.eating.endAt > Date.now()) { var mins3 = Math.max(1, Math.round((pet.eating.endAt - Date.now()) / 60000)); tip.textContent = '嘘——' + pet.name + '正抱着' + pet.eating.food + '慢慢吃呢，还剩约' + (mins3 >= 60 ? (Math.floor(mins3 / 60) + '小时' + (mins3 % 60) + '分钟') : (mins3 + '分钟')) + '，等他吃完再喂下一份吧 🍽️'; return; }
           if (pet.stars < f[1]) { tip.textContent = '火星不够啦，去下面赚火星做任务吧 ⭐'; act('Sad'); return; }
           var hours = [0, 1, 3, 6, 12][f[1]] || 1;
           pet.stars -= f[1]; pet.day.fed++;
