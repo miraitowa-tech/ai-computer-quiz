@@ -283,7 +283,8 @@
     mv.setAttribute('field-of-view', '28deg');
     mv.setAttribute('interaction-prompt', 'none');
     mv.setAttribute('shadow-intensity', '0');
-    mv.setAttribute('exposure', '1.15');
+    mv.setAttribute('exposure', '0.8');
+    mv.setAttribute('environment-intensity', '0.6');
     mv.setAttribute('loading', 'lazy');
     mv.setAttribute('animation-crossfade-duration', '0.28');
     dock.appendChild(mv);
