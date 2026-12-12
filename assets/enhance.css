@@ -389,3 +389,5 @@ body.kb-open .bottom-nav{visibility:hidden!important}
 
 #petDock.stage #petBubble{position:absolute!important;left:50%!important;right:auto!important;top:-64px!important;transform:translateX(-50%)!important}
 #petDock:not(.stage) #petBubble{max-width:min(62vw,230px)}
+
+#petDock.stage #petBubble{left:56%!important;top:-52px!important;transform:none!important}
