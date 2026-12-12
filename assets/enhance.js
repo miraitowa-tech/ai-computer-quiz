@@ -414,10 +414,22 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       var vw = window.innerWidth, vh = window.innerHeight;
       if (view === 'pet') {
         var stage = document.getElementById('petStage');
+        if (stage && stage.getBoundingClientRect().bottom <= 0) {
+          dock.classList.remove('stage'); dock.classList.add('peek-right');
+          mv.setAttribute('camera-orbit', '0deg 84deg 52m');
+          if (dock.parentNode !== document.body) document.body.appendChild(dock);
+          dock.style.left = Math.round(vw - 56) + 'px';
+          dock.style.top = Math.round(vh * 0.34) + 'px';
+          dock.style.transform = '';
+          return;
+        }
+        dock.classList.add('stage');
+        mv.setAttribute('camera-orbit', '0deg 84deg 17.5m');
         dock.classList.remove('peek-right'); dock.classList.remove('peek-left');
         if (stage && dock.parentNode !== stage) stage.appendChild(dock);
         dock.style.left = '50%';
         dock.style.top = '54%';
+        dock.style.transform = 'translate(-50%,-50%)';
         return;
       }
       if (dock.parentNode !== document.body) document.body.appendChild(dock);
