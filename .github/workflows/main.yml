@@ -5,17 +5,45 @@ jobs:
     runs-on: macos-15
     steps:
       - run: |
+          npm i -g appium@2
+          appium driver install xcuitest@7
+          appium --log appium.log &
+          sleep 10
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin); print([dev['udid'] for rt,devs in d['devices'].items() if 'iOS' in rt for dev in devs if dev.get('isAvailable') and 'iPhone' in dev['name']][0])")
+          echo $UDID > udid.txt
           xcrun simctl boot $UDID || true
           xcrun simctl bootstatus $UDID -b
-          xcrun simctl openurl $UDID "https://miraitowa-tech.github.io/ai-computer-quiz/english.html?guest=1#pet"
-          sleep 25
-          xcrun simctl io $UDID screenshot pet.png
-          brew install facebook/fb/idb-companion || true
-          pip3 install fb-idb -q || true
-          idb ui tap --udid $UDID 196 820 || true
-          sleep 3
-          xcrun simctl io $UDID screenshot share.png
+          pip3 install Appium-Python-Client -q
+          python3 - << 'PY' || true
+          from appium import webdriver
+          from appium.options.ios import XCUITestOptions
+          from selenium.webdriver.common.by import By
+          import time
+          udid=open('udid.txt').read().strip()
+          o=XCUITestOptions(); o.platform_name='iOS'; o.automation_name='XCUITest'; o.browser_name='Safari'; o.udid=udid; o.no_reset=True; o.set_capability('appium:showXcodeLog',True)
+          d=webdriver.Remote('http://127.0.0.1:4723', options=o)
+          d.get('https://miraitowa-tech.github.io/ai-computer-quiz/english.html?guest=1#pet')
+          time.sleep(20); d.save_screenshot('pet.png')
+          d.switch_to.context('NATIVE_APP')
+          print(d.page_source[:3000])
+          els=d.find_elements(By.XPATH, "//XCUIElementTypeButton[contains(@name,'Share')]")
+          print('share',len(els))
+          if els: els[0].click()
+          time.sleep(3); d.save_screenshot('share.png'); print(d.page_source[:3000])
+          els=d.find_elements(By.XPATH, "//*[contains(@name,'Add to Home Screen')]")
+          print('addhome',len(els))
+          if els: els[0].click()
+          time.sleep(3); d.save_screenshot('add.png')
+          els=d.find_elements(By.XPATH, "//XCUIElementTypeButton[@name='Add']")
+          if els: els[-1].click()
+          time.sleep(3); d.save_screenshot('home.png')
+          els=d.find_elements(By.XPATH, "//*[contains(@name,'英语题库')]")
+          print('icon',len(els))
+          if els: els[0].click()
+          time.sleep(15); d.save_screenshot('pwa.png')
+          d.quit()
+          PY
+          cat appium.log | tail -50
       - uses: actions/upload-artifact@v4
         if: always()
         with:
