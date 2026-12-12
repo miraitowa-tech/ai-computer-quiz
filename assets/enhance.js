@@ -744,15 +744,20 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       } else { body.password = q('password').value; }
       q('submit').disabled = true;
       q('error').textContent = '正在连接账号服务…';
-      Promise.race([
-        fetch(API + '/auth/' + mode, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          credentials: 'omit', body: JSON.stringify(body)
-        }),
-        new Promise(function (_, reject) {
-          setTimeout(function () { reject(new Error('连接超时：微信里可能连不上账号服务，请点右上角在 Safari/浏览器中打开再注册')); }, 12000);
-        })
-      ]).then(function (r) {
+      (function attempt(n) {
+        return Promise.race([
+          fetch(API + '/auth/' + mode, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            credentials: 'omit', cache: 'no-store', body: JSON.stringify(body)
+          }),
+          new Promise(function (_, reject) {
+            setTimeout(function () { reject(new Error('timeout')); }, 15000);
+          })
+        ]).catch(function (e) {
+          if (n < 3) return new Promise(function (res) { setTimeout(res, 800 * n); }).then(function () { return attempt(n + 1); });
+          throw new Error('连接账号服务失败，已重试3次。请换个网络（WiFi/流量切换）或用 Safari 打开再试');
+        });
+      })(1).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
           if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
           return d;
