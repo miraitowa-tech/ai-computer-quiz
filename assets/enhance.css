@@ -373,3 +373,6 @@ html.dark .ph-feed-sheet{background:linear-gradient(180deg,#2b3a52,#1d2738)}
 
 body.kb-open .bottom-nav{transform:translateY(130%);opacity:0;pointer-events:none}
 .bottom-nav{transition:transform .25s,opacity .25s}
+
+*{-webkit-tap-highlight-color:transparent!important}
+button:focus,button:active,a:focus,input:focus,textarea:focus,select:focus,model-viewer:focus{outline:none!important;box-shadow:none}
