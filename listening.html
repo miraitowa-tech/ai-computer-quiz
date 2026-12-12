@@ -12,7 +12,7 @@
 <meta name="description" content="英语听力训练：Unit 1–6，含间隔复习与云端同步。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=21">
+<link rel="stylesheet" href="assets/enhance.css?v=22">
 </head><body><main class="wrap"><header class="topbar"><div class="topbar-title">🎧 Further Listening</div><span class="muted">Unit 1–6</span><div class="topbar-actions"></div></header>
 <section id="home" class="card"><div class="row"><label>内容</label><select id="listenScope" class="speed"><option value="all">全部内容</option></select><span class="grow"></span><button type="button" id="listenShuffle" class="enhance-btn">🔀 打乱顺序</button><button type="button" id="listenRestart" class="enhance-btn">重新开始</button></div><div id="unitGrid" class="unitgrid" style="margin-top:13px"></div></section>
 <section id="work" class="hidden"><div class="row" style="margin:10px 2px"><button class="back" id="backHome">← 所有单元</button><span class="grow"></span><span class="locked" id="stateLabel">答题中</span></div>
@@ -92,5 +92,5 @@ $("seek").addEventListener("change",()=>{const a=$("audio");if(a.duration)a.curr
 window.addEventListener("pointerup",()=>{if(seeking&&document.activeElement!==$("seek"))seeking=false});
 $("speed").onchange=()=>$("audio").playbackRate=Number($("speed").value);
 renderHome();
-</script><script src="assets/enhance.js?v=21"></script>
+</script><script src="assets/enhance.js?v=22"></script>
 </body></html>

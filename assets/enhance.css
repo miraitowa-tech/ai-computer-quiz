@@ -218,3 +218,4 @@ html.dark #petStage{background:linear-gradient(180deg,#241b12,#1d150d);border-co
 .ach-tap{position:absolute;bottom:34px;left:0;right:0;text-align:center;color:rgba(255,255,255,.75);font-size:12px}
 .ach-shake{animation:achShake .45s ease both}
 @keyframes achShake{0%,100%{transform:none}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(3px,1px)}}
+.ach-cat{font-weight:800;font-size:15px;margin:16px 0 8px}

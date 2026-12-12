@@ -975,10 +975,6 @@
     ['night','moon','夜猫子','晚上 10 点后答题',1,function(d){return [S.night===1,'']}],
     ['xp500','starbadge','经验新星','累计获得 500 XP',2,function(d){return num(d.xp,500)}],
     ['xp1500','gem','经验达人','累计获得 1500 XP',3,function(d){return num(d.xp,1500)}],
-    ['pet1','bear','初次见面','点一次轻松熊',1,function(d){return num(S.petClicks,1)}],
-    ['pet30','hearthands','亲密伙伴','累计点他 30 次',2,function(d){return num(S.petClicks,30)}],
-    ['pet100','bear','形影不离','累计点他 100 次',3,function(d){return num(S.petClicks,100)}],
-    ['dango5','dango','糖葫芦之约','触发他递糖葫芦 5 次',2,function(d){return num(S.offers,5)}],
     ['game3','masks','模仿秀新手','小游戏通关 3 关',1,function(d){return num(S.gameBest,3)}],
     ['game5','tent','模仿秀高手','小游戏通关 5 关',2,function(d){return num(S.gameBest,5)}],
     ['game8','trophy','模仿秀冠军','小游戏通关 8 关',3,function(d){return num(S.gameBest,8)}],
@@ -997,9 +993,6 @@
     ['submit300','rocket','题海遨游','累计答题 300 题',3,function(d){return num(S.submits,300)}],
     ['submit600','rocket','题海无涯','累计答题 600 题',4,function(d){return num(S.submits,600)}],
     ['returned','sun','新的一天','隔天回来继续学习',1,function(d){return [S.returned===1,'']}],
-    ['hug','hugbear','熊的拥抱','长按轻松熊触发害羞',1,function(d){return num(S.longPress,1)}],
-    ['peekSnap','eyes','偷瞄被抓','把熊拖到屏幕边缘吸附偷瞄',1,function(d){return num(S.snap,1)}],
-    ['sendHome','house','送熊回家','双击熊让他回原位',1,function(d){return num(S.dblHome,1)}],
     ['lateNight','moon','深夜陪伴','晚上 11 点后还在学习',2,function(d){return [S.lateNight===1,'']}],
     ['noon','coffee','午间小憩','中午 12–14 点答题',1,function(d){return [S.noon===1,'']}],
     ['weekend','tent','周末不躺平','周六或周日学习',1,function(d){return [S.weekend===1,'']}],
@@ -1205,8 +1198,19 @@
     var d = derived();
     var count = Object.keys(ach.unlocked).length;
     host.innerHTML = '<div class="ach-wall-head">🏆 成就墙 <span>' + count + ' / ' + ACH.length + '</span></div>';
-    var grid = document.createElement('div'); grid.className = 'ach-grid';
-    ACH.forEach(function (a) {
+    var CATS = [
+      ['📚 答题成就', ['first','trans6','trans12','transAll','cloze1','cloze3','clozeAll','listen1','listen6','listenAll','perfect1','perfect3','streak5','streak10','streak20','submit100','allSubjects']],
+      ['🔁 重复练习', ['repeat2','repeat3','sameKey3','memory10','counterKill','repeatPerfect','listen30','trans50','cloze15','submit300','submit600']],
+      ['📅 复习与坚持', ['fav5','fav15','wrongFix10','wrongZero','review1','review3','days3','days7','days10','early','night','xp500','xp1500','returned','lateNight','noon','weekend','favLetter','dual','xpDay100','correctDay30','lucky']],
+      ['🎭 小游戏与收藏', ['game3','game5','game8','gameScore50','ach20','ach30']]
+    ];
+    var byId = {};
+    ACH.forEach(function (a) { byId[a[0]] = a; });
+    CATS.forEach(function (cat) {
+      var h = document.createElement('div'); h.className = 'ach-cat'; h.textContent = cat[0];
+      host.appendChild(h);
+      var grid = document.createElement('div'); grid.className = 'ach-grid';
+      cat[1].forEach(function (id) { var a = byId[id]; if (!a) return;
       var un = !!ach.unlocked[a[0]];
       var prog = '';
       if (!un) { try { prog = a[5](d)[1] || ''; } catch (e) {} }
@@ -1219,8 +1223,9 @@
       var tg = document.createElement('span'); tg.className = 'ach-tier t' + a[4]; tg.textContent = TIER[a[4]];
       card.appendChild(tg); card.appendChild(nm); card.appendChild(ds);
       grid.appendChild(card);
+      });
+      host.appendChild(grid);
     });
-    host.appendChild(grid);
   }
   function initWall() {
     var pv = document.getElementById('profileView');
