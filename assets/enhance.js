@@ -277,7 +277,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     dock.setAttribute('role', 'button');
     dock.setAttribute('aria-label', '学习伙伴小熊，可拖动，点击互动');
     dock.innerHTML = '<div id="petBubble" aria-live="polite"></div>' +
-      '<div id="petFallback"><img src="' + prefix + 'icon.svg" alt="轻松熊" style="width:78%;height:78%;object-fit:contain;border-radius:24%"></div><div id="petHit"></div>';
+      '<div id="petFallback">🐻</div><div id="petHit"></div>';
     var mv = document.createElement('model-viewer');
     mv.id = 'petModel';
     mv.setAttribute('alt', 'Rilakkuma 学习伙伴');
