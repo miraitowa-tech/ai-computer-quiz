@@ -8,7 +8,7 @@
 .player{border-radius:18px}
 .player .enhance-btn{padding:7px 12px;font-size:13px}
 @media(max-width:520px){.wrap{padding:10px 10px 205px}}
-</style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://raw.githubusercontent.com https://unpkg.com https://api.open-meteo.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+.eye-btn{border:none;background:none;font-size:19px;cursor:pointer;padding:2px 6px;vertical-align:middle}.eye-hint{color:var(--muted);font-size:14px;font-weight:600}</style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://raw.githubusercontent.com https://unpkg.com https://api.open-meteo.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="英语听力训练：Unit 1–6，含间隔复习与云端同步。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -59,7 +59,13 @@ function renderQuestions(){
  const root=$("questions");root.innerHTML="";
  current.questions.forEach((q,i)=>{
  const chosen=answers[i];const block=document.createElement("div");block.className="question";
- const h=document.createElement("div");h.className="qtitle";h.textContent=(i+1)+". "+q.q;block.appendChild(h);
+ const h=document.createElement("div");h.className="qtitle";
+ const qspan=document.createElement("span");qspan.textContent=(i+1)+". "+q.q;qspan.style.display="none";
+ const eye=document.createElement("button");eye.type="button";eye.className="eye-btn";eye.textContent="👁️";eye.title="显示/隐藏题目";eye.setAttribute("aria-label","显示或隐藏题目");
+ eye.onclick=()=>{const show=qspan.style.display==="none";qspan.style.display=show?"":"none";eye.textContent=show?"🙈":"👁️"};
+ const hint=document.createElement("span");hint.className="eye-hint";hint.textContent=(i+1)+". 听音频答题，点眼睛看题目";
+ eye.addEventListener("click",()=>{hint.style.display=qspan.style.display==="none"?"":"none"});
+ h.append(eye,hint,qspan);block.appendChild(h);
  q.options.forEach((opt,j)=>{const b=document.createElement("button");b.className="choice";if(chosen===j)b.classList.add("selected");if(submitted){b.disabled=true;if(j===q.answer)b.classList.add("correct");if(chosen===j&&chosen!==q.answer)b.classList.add("wrong")}
  const l=document.createElement("span");l.className="letter";l.textContent="ABCD"[j];const t=document.createElement("span");t.textContent=opt;b.append(l,t);b.onclick=()=>{if(submitted)return;answers[i]=j;renderQuestions()};block.appendChild(b)});
  if(submitted){const line=document.createElement("div");line.className="answerline";line.textContent="我的答案："+(chosen===undefined?"未作答":"ABCD"[chosen])+"　正确答案："+"ABCD"[q.answer];block.appendChild(line)}
@@ -67,7 +73,10 @@ function renderQuestions(){
  });
  const n=Object.keys(answers).length;$("progressLabel").textContent="已作答 "+n+" / "+current.questions.length;$("submitBtn").disabled=submitted||n!==current.questions.length;
 }
-function finish(){if(submitted||Object.keys(answers).length!==current.questions.length)return;const total=current.questions.length;const score=current.questions.reduce((n,q,i)=>n+(answers[i]===q.answer?1:0),0);const record={answers:{...answers},score,total,completedAt:new Date().toISOString()};state[key(current)]=record;save();try{window.__petReact&&window.__petReact(total?score/total:0,score===total?3:0)}catch(e){}submitted=true;$("stateLabel").textContent="已提交 · 答案已锁定";$("submitBtn").classList.add("hidden");renderQuestions();$("questionCard").classList.add("hidden");renderResult();renderHome()}
+function finish(){if(submitted||Object.keys(answers).length!==current.questions.length)return;const total=current.questions.length;const score=current.questions.reduce((n,q,i)=>n+(answers[i]===q.answer?1:0),0);const record={answers:{...answers},score,total,completedAt:new Date().toISOString()};state[key(current)]=record;save();
+ try{const es=JSON.parse(localStorage.getItem("englishQuizStateV1")||"{}");es.wrong=es.wrong||[];
+ current.questions.forEach((q,i)=>{if(answers[i]!==q.answer){const wk="l:"+current.unit+"-"+current.part+"-Q"+(i+1);if(!es.wrong.includes(wk))es.wrong.push(wk)}});
+ localStorage.setItem("englishQuizStateV1",JSON.stringify(es))}catch(e){}try{window.__petReact&&window.__petReact(total?score/total:0,score===total?3:0)}catch(e){}submitted=true;$("stateLabel").textContent="已提交 · 答案已锁定";$("submitBtn").classList.add("hidden");renderQuestions();$("questionCard").classList.add("hidden");renderResult();renderHome()}
 function renderResult(){
  const r=state[key(current)];if(!r)return;const box=$("result");box.classList.remove("hidden");
  let review='<div class="row"><strong>逐题核对</strong><span class="grow"></span><span class="locked">答案已锁定</span></div>';

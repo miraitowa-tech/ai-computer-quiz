@@ -1693,8 +1693,7 @@
     var avaEl2 = document.getElementById('phUserAva');
     var avaInput = document.getElementById('phAvaInput');
     if (avaEl2 && avaInput) {
-      avaEl2.style.cursor = 'pointer';
-      avaEl2.onclick = function () { avaInput.click(); };
+      avaEl2.style.cursor = 'default'; avaEl2.onclick = null;
       avaInput.onchange = function () {
         var file = avaInput.files && avaInput.files[0];
         if (!file) return;
@@ -1775,4 +1774,48 @@
     setTimeout(proactive, 150000 + Math.random() * 90000);
   }
   setTimeout(proactive, 45000);
+})();
+
+
+/* ---- avatar setting in profile ---- */
+(function () {
+  function init() {
+    var profile = document.getElementById('profileView');
+    if (!profile || document.getElementById('avatarSetting')) return;
+    var box = document.createElement('section');
+    box.id = 'avatarSetting'; box.className = 'avatar-setting';
+    box.innerHTML = '<div class="avatar-setting-row"><span class="avatar-preview" id="avatarPreview">我</span>' +
+      '<span class="avatar-setting-main"><b>用户头像</b><small>从相册选择一张图片作为头像</small></span>' +
+      '<button type="button" id="avatarPick">更换头像</button></div>' +
+      '<input type="file" id="avatarFile" accept="image/*" class="hidden">';
+    profile.insertBefore(box, profile.firstChild);
+    function renderAva() {
+      var ava = '';
+      try { ava = localStorage.getItem('quizAvatarV1') || ''; } catch (e) {}
+      var el = document.getElementById('avatarPreview');
+      if (ava) { el.style.backgroundImage = 'url(' + ava + ')'; el.style.backgroundSize = 'cover'; el.textContent = ''; }
+    }
+    renderAva();
+    var file = document.getElementById('avatarFile');
+    document.getElementById('avatarPick').onclick = function () { file.click(); };
+    file.onchange = function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas'); c.width = c.height = 160;
+        var ctx = c.getContext('2d');
+        var side = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 160, 160);
+        try { localStorage.setItem('quizAvatarV1', c.toDataURL('image/jpeg', 0.82)); } catch (e) {}
+        renderAva();
+        var pill = document.getElementById('phUserAva');
+        if (pill) { pill.style.backgroundImage = 'url(' + c.toDataURL('image/jpeg', 0.82) + ')'; pill.style.backgroundSize = 'cover'; pill.textContent = ''; }
+      };
+      img.src = URL.createObjectURL(f);
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  setTimeout(init, 900);
 })();
