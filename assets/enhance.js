@@ -1931,7 +1931,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     dock.dataset.scrollWatch = '1';
     var homeParent = dock.parentNode;
     var io = new IntersectionObserver(function (entries) {
-      var visible = entries[0].isIntersecting;
+      var visible = entries[0].isIntersecting && stage.getBoundingClientRect().bottom > 0;
       var inPetView = (location.hash || '').indexOf('pet') >= 0;
       if (!visible && inPetView && dock.classList.contains('stage')) {
         document.body.appendChild(dock);
@@ -1972,4 +1972,27 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       setTimeout(function () { clearInterval(check); window.__petThinking(false); }, 30000);
     }
   });
+})();
+
+(function () {
+  setInterval(function () {
+    var stage = document.getElementById('petStage');
+    var dock = document.getElementById('petDock');
+    var petView = document.getElementById('petView');
+    if (!stage || !dock || !petView || petView.classList.contains('hidden')) return;
+    var out = stage.getBoundingClientRect().bottom <= 0;
+    if (out && dock.classList.contains('stage')) {
+      document.body.appendChild(dock);
+      dock.classList.remove('stage'); dock.classList.add('peek-right');
+      dock.style.left = (window.innerWidth - 56) + 'px'; dock.style.top = '34%'; dock.style.transform = '';
+    } else if (!out && !dock.classList.contains('stage') && dock.parentNode === document.body) {
+      stage.appendChild(dock);
+      dock.classList.add('stage'); dock.classList.remove('peek-right');
+      dock.style.left = '50%'; dock.style.top = '52%'; dock.style.transform = 'translate(-50%,-50%)';
+    }
+  }, 350);
+  document.addEventListener('focusin', function (e) {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) document.body.classList.add('kb-open');
+  });
+  document.addEventListener('focusout', function () { setTimeout(function () { document.body.classList.remove('kb-open'); }, 150); });
 })();
