@@ -81,5 +81,13 @@ $('loginBtn').onclick=authenticate;$('key').addEventListener('keydown',e=>{if(e.
 $('loginLogBtn').onclick=loadLoginLogs;$('loginLogSearch').onclick=loadLoginLogs;$('loginLogQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadLoginLogs()});
 if(key){$('key').value=key;authenticate()}
 </script>
+<button id="pwaInstall" style="position:fixed;right:14px;bottom:14px;z-index:9999;padding:10px 16px;border:0;border-radius:999px;background:#7a9e5f;color:#fff;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)">📲 安装到桌面</button>
+<script>
+(function(){var deferred=null,btn=document.getElementById('pwaInstall');
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;});
+btn.onclick=function(){if(deferred){deferred.prompt();deferred=null;}
+else{alert('当前浏览器没有安装菜单。\n请复制本页链接，用 Chrome 浏览器打开，点右上角三个点 → 添加到主屏幕。\niPhone 请用 Safari 打开，点分享按钮 → 添加到主屏幕。');}};
+if(window.matchMedia('(display-mode: standalone)').matches)btn.style.display='none';})();
+</script>
 </body>
 </html>
