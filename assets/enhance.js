@@ -468,7 +468,7 @@
       longFired = false;
       hit.setPointerCapture(e.pointerId);
       longTimer = setTimeout(function () {
-        if (drag && !drag.moved) { longFired = true; act(pick(['Shy', 'HeadTilt', 'FaceRub'], 20000)); }
+        if (drag && !drag.moved) { longFired = true; act(pick(['Shy', 'HeadTilt', 'FaceRub'], 20000)); if (window.__petAISpeak) window.__petAISpeak('longpress'); }
       }, 550);
       e.preventDefault();
     });
@@ -513,6 +513,7 @@
       else if (!longFired) {
         var next = pick(CLICK_ACTIONS, 25000);
         if (next) act(next);
+        if (window.__petAISpeak) window.__petAISpeak('poke');
       }
     }
     hit.addEventListener('pointerup', endDrag);
@@ -1671,7 +1672,7 @@
         pet.name = name.trim().slice(0, 8); pet.renamed = 1; save(); render(); act('Shy');
       }
     };
-    document.getElementById('phPoke').onclick = function () { act('EarWiggle'); };
+    document.getElementById('phPoke').onclick = function () { act('EarWiggle'); if (window.__petAISpeak) window.__petAISpeak('poke'); };
     document.getElementById('phPlate').onclick = function () { renderFoods();
       modal.classList.remove('hidden'); renderFoods(); render();
     };
@@ -1753,10 +1754,18 @@
     }).catch(function () {});
   }
   fetchWeather();
-  function proactive() {
+  var pokeCount = 0, pokeWindow = 0, lastAI = 0;
+  function speak(kind) {
     var token = '';
     try { token = localStorage.getItem('englishAccountSessionV1') || ''; } catch (e) {}
-    if (!token || document.hidden || !window.__petSay) return schedule();
+    if (!token || document.hidden || !window.__petSay) return;
+    var nowMs = Date.now();
+    if (kind === 'poke' || kind === 'longpress') {
+      if (nowMs - pokeWindow > 120000) { pokeWindow = nowMs; pokeCount = 0; }
+      pokeCount++;
+      if (nowMs - lastAI < 6000) return;
+    }
+    lastAI = nowMs;
     var pet = {}, ach = {};
     try { pet = JSON.parse(localStorage.getItem('quizPetV1') || '{}'); } catch (e) {}
     try { ach = (JSON.parse(localStorage.getItem('quizAchV1') || '{}').stats) || {}; } catch (e) {}
@@ -1764,28 +1773,36 @@
     var hour = now.getHours();
     var part = hour < 6 ? '深夜' : hour < 9 ? '早上' : hour < 12 ? '上午' : hour < 14 ? '中午' :
       hour < 18 ? '下午' : hour < 22 ? '晚上' : '夜里';
-    var ctx = '现在是' + part + '（' + hour + '点），星期' + '日一二三四五六'[now.getDay()] + '。' +
+    var base = '现在是' + part + '（' + hour + '点），星期' + '日一二三四五六'[now.getDay()] + '。' +
       (weatherText ? weatherText + '。' : '') +
       '你的名字叫' + (pet.name || '轻松熊') + '，和用户的好感度是' + (pet.favor || 0) + '。' +
       '用户今天答对了' + (ach.correctToday || 0) + '道题。' +
-      (pet.eating ? '你正在慢慢吃' + pet.eating.food + '。' : '') +
-      '请你主动对用户说一句话：可以聊聊时间、天气、日常生活、刷题状态，或者问用户一个小问题（比如吃了没、累不累、今天心情怎么样）。只说一句话，20字以内，软乎乎的，不要解释，不要加引号。';
+      (pet.eating ? '你正在慢慢吃' + pet.eating.food + '。' : '');
+    var ask;
+    if (kind === 'poke') {
+      ask = '用户刚刚用手指戳了你一下' + (pokeCount > 1 ? '，这是两分钟内第' + pokeCount + '次戳你了' : '') +
+        '。你要明确感知到自己被戳了，有自己的想法和情绪地回应他：可以撒娇、假装被戳扁、好奇他想干嘛、问他是不是想你了，次数多可以软乎乎地抗议。不要说自己是AI。只说一句话，25字以内，不要解释，不要加引号。';
+    } else if (kind === 'longpress') {
+      ask = '用户正用手指一直按着你不放，像在揉你。你要感知到被揉了，害羞又舒服地回应他。只说一句话，25字以内，不要解释，不要加引号。';
+    } else {
+      ask = '请你主动对用户说一句话：可以聊聊时间、天气、日常生活、刷题状态，或者问用户一个小问题（比如吃了没、累不累、今天心情怎么样）。只说一句话，20字以内，软乎乎的，不要解释，不要加引号。';
+    }
     fetch('https://quiz-live-presence.miraitowa-tech-quiz.workers.dev/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ messages: [{ role: 'user', content: ctx }] })
+      body: JSON.stringify({ messages: [{ role: 'user', content: base + ask }] })
     }).then(function (r) { return r.json(); }).then(function (d) {
       if (d && d.reply) {
-        window.__petSay(String(d.reply).replace(/^["「]|["」]$/g, '').slice(0, 60), 7000);
-        if (window.__petAct) window.__petAct(['HeadTilt', 'EarWiggle', 'Wave', 'LookAround'][Math.floor(Math.random() * 4)]);
+        window.__petSay(String(d.reply).replace(/^["「]|["」]$/g, '').slice(0, 70), 8000);
       }
     }).catch(function () {});
-    schedule();
   }
+  window.__petAISpeak = speak;
+  function proactive() { speak('idle'); schedule(); }
   function schedule() {
-    setTimeout(proactive, 150000 + Math.random() * 90000);
+    setTimeout(proactive, 90000 + Math.random() * 60000);
   }
-  setTimeout(proactive, 45000);
+  setTimeout(proactive, 20000);
 })();
 
 
