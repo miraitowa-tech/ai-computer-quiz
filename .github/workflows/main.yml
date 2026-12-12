@@ -5,42 +5,17 @@ jobs:
     runs-on: macos-15
     steps:
       - run: |
-          npm i -g appium
-          appium driver install xcuitest
-          appium --log appium.log &
-          sleep 8
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin); print([dev['udid'] for rt,devs in d['devices'].items() if 'iOS' in rt for dev in devs if dev.get('isAvailable') and 'iPhone' in dev['name']][0])")
-          echo $UDID > udid.txt
           xcrun simctl boot $UDID || true
           xcrun simctl bootstatus $UDID -b
-          pip3 install Appium-Python-Client -q
-          python3 - << 'PY'
-          from appium import webdriver
-          from appium.options.ios import XCUITestOptions
-          from selenium.webdriver.common.by import By
-          import time
-          udid=open('udid.txt').read().strip()
-          o=XCUITestOptions(); o.platform_name='iOS'; o.automation_name='XCUITest'; o.browser_name='Safari'; o.udid=udid; o.no_reset=True
-          d=webdriver.Remote('http://127.0.0.1:4723', options=o)
-          d.get('https://miraitowa-tech.github.io/ai-computer-quiz/english.html?guest=1#pet')
-          time.sleep(20); d.save_screenshot('pet.png')
-          # tap share via native context
-          d.switch_to.context('NATIVE_APP')
-          els=d.find_elements(By.XPATH, "//XCUIElementTypeButton[contains(@name,'Share') or contains(@label,'Share')]")
-          print('share els', len(els))
-          if els: els[0].click()
-          time.sleep(3); d.save_screenshot('share.png')
-          for name in ['Add to Home Screen','添加到主屏幕']:
-              els=d.find_elements(By.XPATH, f"//*[contains(@name,'{name}') or contains(@label,'{name}')]")
-              print(name, len(els))
-              if els: els[0].click(); break
-          time.sleep(3); d.save_screenshot('add.png')
-          for name in ['Add','添加']:
-              els=d.find_elements(By.XPATH, f"//XCUIElementTypeButton[@name='{name}']")
-              if els: els[-1].click(); break
-          time.sleep(3); d.save_screenshot('home.png')
-          d.quit()
-          PY
+          xcrun simctl openurl $UDID "https://miraitowa-tech.github.io/ai-computer-quiz/english.html?guest=1#pet"
+          sleep 25
+          xcrun simctl io $UDID screenshot pet.png
+          brew install facebook/fb/idb-companion || true
+          pip3 install fb-idb -q || true
+          idb ui tap --udid $UDID 196 820 || true
+          sleep 3
+          xcrun simctl io $UDID screenshot share.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
