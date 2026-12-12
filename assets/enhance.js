@@ -287,7 +287,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     mv.setAttribute('shadow-intensity', '0');
     mv.setAttribute('exposure', '0.8');
     mv.setAttribute('environment-intensity', '0.6');
-    mv.setAttribute('loading', 'lazy');
+    mv.setAttribute('loading', 'eager');
     mv.setAttribute('animation-crossfade-duration', '0.28');
     dock.appendChild(mv);
     document.body.appendChild(dock);
@@ -565,8 +565,6 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       else toIdle();
     });
     function load() {
-      var conn = navigator.connection;
-      if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
       loadLibrary().then(function () {
         return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb', { method: 'HEAD' });
       }).then(function (r) {
@@ -584,8 +582,9 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       }).catch(function () { if (!mv.getAttribute('src')) setSrc(fallbackSrc); });
     }
     place();
-    if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 3000 });
-    else setTimeout(load, 1200);
+    load();
+    setTimeout(function () { if (!ready) load(); }, 8000);
+    setTimeout(function () { if (!ready) load(); }, 20000);
   }
 
   /* ---------- accessibility touch-ups ---------- */
