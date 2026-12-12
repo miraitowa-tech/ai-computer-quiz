@@ -1207,9 +1207,20 @@
     var byId = {};
     ACH.forEach(function (a) { byId[a[0]] = a; });
     CATS.forEach(function (cat) {
-      var h = document.createElement('div'); h.className = 'ach-cat'; h.textContent = cat[0];
-      host.appendChild(h);
+      var got = cat[1].filter(function (id) { return ach.unlocked[id]; }).length;
+      var h = document.createElement('button'); h.type = 'button'; h.className = 'ach-cat';
+      h.innerHTML = '<span class="ach-cat-name">' + cat[0] + '</span>' +
+        '<span class="ach-cat-count">' + got + '/' + cat[1].length + '</span>' +
+        '<span class="ach-cat-arrow">▾</span>';
+      var wrap = document.createElement('div'); wrap.className = 'ach-cat-wrap';
       var grid = document.createElement('div'); grid.className = 'ach-grid';
+      h.onclick = function () {
+        var open = wrap.classList.toggle('open');
+        h.classList.toggle('open', open);
+      };
+      host.appendChild(h);
+      wrap.appendChild(grid);
+      host.appendChild(wrap);
       cat[1].forEach(function (id) { var a = byId[id]; if (!a) return;
       var un = !!ach.unlocked[a[0]];
       var prog = '';
@@ -1224,7 +1235,6 @@
       card.appendChild(tg); card.appendChild(nm); card.appendChild(ds);
       grid.appendChild(card);
       });
-      host.appendChild(grid);
     });
   }
   function initWall() {

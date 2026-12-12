@@ -218,4 +218,11 @@ html.dark #petStage{background:linear-gradient(180deg,#241b12,#1d150d);border-co
 .ach-tap{position:absolute;bottom:34px;left:0;right:0;text-align:center;color:rgba(255,255,255,.75);font-size:12px}
 .ach-shake{animation:achShake .45s ease both}
 @keyframes achShake{0%,100%{transform:none}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(3px,1px)}}
-.ach-cat{font-weight:800;font-size:15px;margin:16px 0 8px}
+.ach-cat{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-weight:800;font-size:15px;margin:12px 0 0;padding:13px 16px;border:1px solid #f0ddc0;border-radius:16px;background:linear-gradient(135deg,#fff8ec,#ffeef4);cursor:pointer;color:inherit;font-family:inherit}
+.ach-cat-name{flex:1}
+.ach-cat-count{color:#b07a3f;font-size:13px}
+.ach-cat-arrow{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#ffd9a8;color:#8a5a1f;font-size:13px;transition:transform .3s ease}
+.ach-cat.open .ach-cat-arrow{transform:rotate(180deg)}
+.ach-cat-wrap{max-height:0;overflow:hidden;opacity:0;transition:max-height .45s ease,opacity .3s ease}
+.ach-cat-wrap.open{max-height:2400px;opacity:1}
+.ach-cat-wrap .ach-grid{padding-top:10px}
