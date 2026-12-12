@@ -426,7 +426,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         dock.classList.add('stage');
         mv.setAttribute('camera-orbit', '0deg 84deg 17.5m');
         dock.classList.remove('peek-right'); dock.classList.remove('peek-left');
-        if (stage && dock.parentNode !== stage) stage.appendChild(dock);
+        if (stage && dock.parentNode !== stage) { stage.appendChild(dock); dock.removeAttribute('style'); }
         dock.style.left = '50%';
         dock.style.top = '54%';
         dock.style.transform = 'translate(-50%,-50%)';
@@ -1998,7 +1998,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       dock.classList.remove('stage'); dock.classList.add('peek-right');
       dock.style.left = (window.innerWidth - 88) + 'px'; dock.style.top = '34%'; dock.style.transform = '';
     } else if (!out && !dock.classList.contains('stage') && dock.parentNode === document.body) {
-      stage.appendChild(dock);
+      stage.appendChild(dock); dock.removeAttribute('style');
       dock.classList.add('stage'); dock.classList.remove('peek-right');
       dock.style.left = '50%'; dock.style.top = '52%'; dock.style.transform = 'translate(-50%,-50%)';
     }
