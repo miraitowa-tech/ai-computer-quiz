@@ -393,6 +393,7 @@
       else act(pick(['Comfort', 'Think', 'Sad'], 15000));
     };
     window.__petAct = function (name) { act(name); };
+    window.__petSay = function (text, ms) { say(text, ms || 6000); };
 
     /* ---------- positioning ---------- */
     function place() {
@@ -1716,4 +1717,62 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
   setTimeout(init, 900);
+})();
+
+
+/* ---- AI proactive idle bubble ---- */
+(function () {
+  var weatherText = '';
+  function fetchWeather() {
+    if (!navigator.geolocation || !navigator.permissions) return;
+    navigator.permissions.query({ name: 'geolocation' }).then(function (st) {
+      if (st.state !== 'granted') return;
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + pos.coords.latitude +
+          '&longitude=' + pos.coords.longitude + '&current=temperature_2m,weather_code';
+        fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+          if (d && d.current) {
+            var code = d.current.weather_code;
+            var desc = code === 0 ? '晴天' : code <= 3 ? '多云' : code <= 48 ? '有雾' :
+              code <= 67 ? '下雨' : code <= 77 ? '下雪' : code <= 82 ? '阵雨' : '雷雨';
+            weatherText = '外面' + desc + '，气温约' + Math.round(d.current.temperature_2m) + '度';
+          }
+        }).catch(function () {});
+      }, function () {}, { timeout: 5000 });
+    }).catch(function () {});
+  }
+  fetchWeather();
+  function proactive() {
+    var token = '';
+    try { token = localStorage.getItem('englishAccountSessionV1') || ''; } catch (e) {}
+    if (!token || document.hidden || !window.__petSay) return schedule();
+    var pet = {}, ach = {};
+    try { pet = JSON.parse(localStorage.getItem('quizPetV1') || '{}'); } catch (e) {}
+    try { ach = (JSON.parse(localStorage.getItem('quizAchV1') || '{}').stats) || {}; } catch (e) {}
+    var now = new Date();
+    var hour = now.getHours();
+    var part = hour < 6 ? '深夜' : hour < 9 ? '早上' : hour < 12 ? '上午' : hour < 14 ? '中午' :
+      hour < 18 ? '下午' : hour < 22 ? '晚上' : '夜里';
+    var ctx = '现在是' + part + '（' + hour + '点），星期' + '日一二三四五六'[now.getDay()] + '。' +
+      (weatherText ? weatherText + '。' : '') +
+      '你的名字叫' + (pet.name || '轻松熊') + '，和用户的好感度是' + (pet.favor || 0) + '。' +
+      '用户今天答对了' + (ach.correctToday || 0) + '道题。' +
+      (pet.eating ? '你正在慢慢吃' + pet.eating.food + '。' : '') +
+      '请你主动对用户说一句话：可以聊聊时间、天气、日常生活、刷题状态，或者问用户一个小问题（比如吃了没、累不累、今天心情怎么样）。只说一句话，20字以内，软乎乎的，不要解释，不要加引号。';
+    fetch('https://quiz-live-presence.miraitowa-tech-quiz.workers.dev/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ messages: [{ role: 'user', content: ctx }] })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.reply) {
+        window.__petSay(String(d.reply).replace(/^["「]|["」]$/g, '').slice(0, 60), 7000);
+        if (window.__petAct) window.__petAct(['HeadTilt', 'EarWiggle', 'Wave', 'LookAround'][Math.floor(Math.random() * 4)]);
+      }
+    }).catch(function () {});
+    schedule();
+  }
+  function schedule() {
+    setTimeout(proactive, 150000 + Math.random() * 90000);
+  }
+  setTimeout(proactive, 45000);
 })();
