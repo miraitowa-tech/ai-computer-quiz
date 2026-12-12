@@ -324,7 +324,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       if (!dock.classList.contains('stage')) {
         var r = dock.getBoundingClientRect();
         bubble.style.position = 'fixed';
-        bubble.style.top = Math.max(8, r.top - 46) + 'px';
+        bubble.style.top = Math.max(8, Math.min(window.innerHeight - 90, r.top - 46)) + 'px';
         if (r.left > window.innerWidth / 2) { bubble.style.right = Math.max(8, window.innerWidth - r.left + 6) + 'px'; bubble.style.left = 'auto'; }
         else { bubble.style.left = Math.min(window.innerWidth - 190, r.right + 6) + 'px'; bubble.style.right = 'auto'; }
       }
@@ -2003,7 +2003,10 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       dock.style.left = '50%'; dock.style.top = '52%'; dock.style.transform = 'translate(-50%,-50%)';
     }
   }, 350);
-  /* Keyboard does not alter the fixed bottom navigation. */
+  document.addEventListener('focusin', function (e) {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) document.body.classList.add('kb-open');
+  });
+  document.addEventListener('focusout', function () { setTimeout(function () { document.body.classList.remove('kb-open'); }, 150); });
 })();
 
 
