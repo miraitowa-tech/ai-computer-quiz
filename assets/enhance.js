@@ -479,7 +479,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     var hit = dock.querySelector('#petHit');
     hit.addEventListener('pointerdown', function (e) {
       lastInteract = Date.now();
-      if (view === 'pet') { /* display page: centered, no dragging */
+      if (view === 'pet' && dock.classList.contains('stage')) { /* in box: no dragging; side mode draggable */
         drag = { x: e.clientX, y: e.clientY, left: dock.offsetLeft, top: dock.offsetTop, moved: false, locked: true };
         longFired = false;
         hit.setPointerCapture(e.pointerId);
