@@ -1,0 +1,25 @@
+name: iOS Safari Test
+on:
+  workflow_dispatch:
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - name: Boot iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin); print([dev['udid'] for rt,devs in d['devices'].items() if 'iOS' in rt for dev in devs if dev.get('isAvailable') and 'iPhone' in dev['name']][0])")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Open quiz in Safari and screenshot
+        run: |
+          xcrun simctl openurl "$UDID" "https://miraitowa-tech.github.io/ai-computer-quiz/english.html#pet"
+          sleep 25
+          xcrun simctl io "$UDID" screenshot pet.png
+          xcrun simctl openurl "$UDID" "https://miraitowa-tech.github.io/ai-computer-quiz/english.html"
+          sleep 15
+          xcrun simctl io "$UDID" screenshot home.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: "*.png"
