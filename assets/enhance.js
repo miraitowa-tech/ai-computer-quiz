@@ -1501,7 +1501,7 @@
       '<div class="ph-level"><span class="ph-lv" id="phLv">1级</span>' +
       '<span class="ph-bar"><i id="phBarFill"></i><em id="phBarText">0 / 200</em></span></div></div>' +
       '<button type="button" class="ph-plate" id="phPlate" aria-label="投喂食物">' +
-      '<span class="ph-plate-dish" id="phPlateDish"></span><small id="phPlateLabel">投喂</small></button>';
+      '<span class="ph-plate-dish" id="phPlateDish"><img class="ph-plate-img" id="phPlateImg" alt=""><span class="ph-plate-food" id="phPlateFood"></span></span><small id="phPlateLabel">投喂</small></button>';
     stage.appendChild(ui);
 
     var earn = document.createElement('section');
@@ -1548,19 +1548,22 @@
         setTimeout(function () { act('Heart'); }, 600);
         document.getElementById('phFavor').textContent = pet.favor;
       }
-      var dish = document.getElementById('phPlateDish');
+      var plateImg = document.getElementById('phPlateImg');
+      var foodLayer = document.getElementById('phPlateFood');
       var label = document.getElementById('phPlateLabel');
-      if (dish && label) {
+      if (plateImg && window.__PLATE_ICON && plateImg.src !== window.__PLATE_ICON) plateImg.src = window.__PLATE_ICON;
+      if (foodLayer && label) {
         if (pet.eating) {
           var col = pet.eating.icon % 4, row = Math.floor(pet.eating.icon / 4);
-          dish.style.backgroundImage = window.__FOOD_SPRITE ? 'url(' + window.__FOOD_SPRITE + ')' : '';
-          dish.style.backgroundSize = '400% 300%';
-          dish.style.backgroundPosition = (col * 33.333) + '% ' + (row * 50) + '%';
-          dish.style.backgroundColor = '#fff8ec';
+          foodLayer.style.backgroundImage = window.__FOOD_SPRITE ? 'url(' + window.__FOOD_SPRITE + ')' : '';
+          foodLayer.style.backgroundSize = '400% 300%';
+          foodLayer.style.backgroundPosition = (col * 33.333) + '% ' + (row * 50) + '%';
+          foodLayer.style.display = 'block';
           var mins = Math.max(1, Math.round((pet.eating.endAt - Date.now()) / 60000));
-          label.textContent = mins >= 60 ? ('还剩' + Math.floor(mins / 60) + '时' + (mins % 60) + '分') : ('还剩' + mins + '分');
+          label.textContent = pet.eating.food + ' · 还剩' + (mins >= 60 ? (Math.floor(mins / 60) + '时' + (mins % 60) + '分') : (mins + '分'));
         } else {
-          dish.style.backgroundImage = ''; dish.textContent = '🍽️'; label.textContent = '投喂';
+          foodLayer.style.display = 'none';
+          label.textContent = '投喂';
         }
       }
       applyName();
@@ -1611,6 +1614,8 @@
       var grid = document.getElementById('phFeedGrid');
       if (!grid) return;
       grid.innerHTML = '';
+      var eatingNow = pet.eating && pet.eating.endAt > Date.now();
+      if (eatingNow) { var mins2 = Math.max(1, Math.round((pet.eating.endAt - Date.now()) / 60000)); document.getElementById('phFeedTip').textContent = pet.name + '正在吃' + pet.eating.food + '，还剩约' + (mins2 >= 60 ? (Math.floor(mins2 / 60) + '小时' + (mins2 % 60) + '分') : (mins2 + '分钟')) + '，吃完才能再喂哦'; }
       FOODS.forEach(function (f, i) {
         var card = document.createElement('button');
         card.type = 'button'; card.className = 'pet-food';
@@ -1661,7 +1666,7 @@
       }
     };
     document.getElementById('phPoke').onclick = function () { act('EarWiggle'); };
-    document.getElementById('phPlate').onclick = function () {
+    document.getElementById('phPlate').onclick = function () { renderFoods();
       modal.classList.remove('hidden'); renderFoods(); render();
     };
     document.getElementById('phFeedClose').onclick = function () { modal.classList.add('hidden'); };
