@@ -384,3 +384,5 @@ body.kb-open .bottom-nav{transform:none;opacity:1;pointer-events:auto}
 .bottom-nav{position:fixed!important;bottom:10px!important;transform:none!important}
 
 .bottom-nav{left:12px!important;right:12px!important;width:auto!important;transform:none!important}
+
+body.kb-open .bottom-nav{visibility:hidden!important}
