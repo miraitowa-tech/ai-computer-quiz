@@ -400,7 +400,7 @@
     function place() {
       if (manual) return;
       dock.classList.toggle('stage', view === 'pet');
-      mv.setAttribute('camera-orbit', view === 'pet' ? '0deg 84deg 13m' : '0deg 84deg 52m');
+      mv.setAttribute('camera-orbit', view === 'pet' ? '0deg 84deg 17.5m' : '0deg 84deg 52m');
       var vw = window.innerWidth, vh = window.innerHeight;
       if (view === 'pet') {
         var stage = document.getElementById('petStage');

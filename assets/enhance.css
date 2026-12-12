@@ -336,3 +336,8 @@ html.dark .pet-chat-compose input{background:#211910;border-color:#59442b;color:
 .ph-plate-dish{background:transparent!important;border:none!important;box-shadow:none!important;outline:none!important}
 .ph-plate-img{border:none!important;outline:none!important;background:transparent!important}
 .ph-food-locked{opacity:1;filter:none;pointer-events:auto}
+
+#petDock.stage{top:52%!important}
+.ph-plate-img{opacity:1;filter:saturate(1.25) contrast(1.08)}
+.ph-plate-food{opacity:1;filter:saturate(1.3) contrast(1.1)}
+.pet-food{opacity:1!important;filter:none!important}
