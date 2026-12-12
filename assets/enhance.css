@@ -251,3 +251,5 @@ html.dark .pet-chat-msg.assistant{background:#302519;color:#ead7b8;border-color:
 html.dark .pet-chat-msg.user{background:#62482b;color:#fff0d7}
 html.dark .pet-chat-compose input{background:#211910;border-color:#59442b;color:#f0dfc5}
 @media(max-width:520px){.pet-chat{padding:12px}.pet-chat-messages{max-height:260px}}
+#petDock.stage #petBubble{right:auto;left:50%;top:-34px;transform:translate(-50%,4px);z-index:3}
+#petDock.stage #petBubble.show{transform:translate(-50%,0)}
