@@ -1459,7 +1459,7 @@
     try {
       var p = JSON.parse(localStorage.getItem('quizPetV1') || '{}');
       if (!p || typeof p !== 'object') p = {};
-      p.name = p.name || '轻松熊'; p.stars = +p.stars || 0; p.favor = +p.favor || 0;
+      if (!p.renamed && (!p.name || p.name === '棉花糖')) p.name = '轻松熊'; p.stars = +p.stars || 0; p.favor = +p.favor || 0;
       p.claimed = p.claimed || {}; p.day = p.day || {};
       if (p.day.date !== today()) p.day = { date: today(), chat: 0, fed: 0, game: 0, baseSubmits: null, baseCorrect: null };
       return p;
@@ -1655,7 +1655,7 @@
     document.getElementById('phRename').onclick = function () {
       var name = prompt('给小熊起个新名字吧（最多 8 个字）', pet.name);
       if (name && name.trim()) {
-        pet.name = name.trim().slice(0, 8); save(); render(); act('Shy');
+        pet.name = name.trim().slice(0, 8); pet.renamed = 1; save(); render(); act('Shy');
       }
     };
     document.getElementById('phPoke').onclick = function () { act('EarWiggle'); };
