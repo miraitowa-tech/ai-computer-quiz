@@ -1683,7 +1683,7 @@
         if (el && el.dataset.orig == null) el.dataset.orig = el.textContent;
         if (el) el.textContent = el.dataset.orig.replace(/棉花糖/g, pet.name).replace(/轻松熊/g, pet.name);
       });
-      document.querySelectorAll('.pet-chat-title,.pet-game-title,#petGame h3,.pet-chat-empty').forEach(function (el) {
+      document.querySelectorAll('.pet-chat-title,.pet-game-title,#petGame h3,.pet-chat-empty,#petChatStatus').forEach(function (el) {
         if (el.dataset.orig == null) el.dataset.orig = el.textContent;
         el.textContent = el.dataset.orig.replace(/棉花糖/g, pet.name).replace(/轻松熊/g, pet.name);
       });
