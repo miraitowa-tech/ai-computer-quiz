@@ -418,7 +418,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
           dock.classList.remove('stage'); dock.classList.add('peek-right');
           mv.setAttribute('camera-orbit', '0deg 84deg 52m');
           if (dock.parentNode !== document.body) document.body.appendChild(dock);
-          dock.style.cssText += ';position:fixed;width:112px;height:140px;z-index:58;display:block;visibility:visible;opacity:1;transition:none'; dock.style.left = Math.round(vw - 56) + 'px';
+          dock.style.cssText += ';position:fixed;width:112px;height:140px;z-index:58;display:block;visibility:visible;opacity:1;transition:none'; dock.style.left = Math.round(vw - 88) + 'px';
           dock.style.top = Math.round(vh * 0.34) + 'px';
           dock.style.transform = '';
           return;
@@ -1949,7 +1949,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         document.body.appendChild(dock);
         dock.classList.remove('stage');
         dock.classList.add('peek-right');
-        dock.style.left = (window.innerWidth - 56) + 'px';
+        dock.style.left = (window.innerWidth - 88) + 'px';
         dock.style.top = '34%';
         dock.style.transform = '';
       } else if (visible && !dock.classList.contains('stage') && homeParent) {
@@ -1996,7 +1996,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     if (out && dock.classList.contains('stage')) {
       document.body.appendChild(dock);
       dock.classList.remove('stage'); dock.classList.add('peek-right');
-      dock.style.left = (window.innerWidth - 56) + 'px'; dock.style.top = '34%'; dock.style.transform = '';
+      dock.style.left = (window.innerWidth - 88) + 'px'; dock.style.top = '34%'; dock.style.transform = '';
     } else if (!out && !dock.classList.contains('stage') && dock.parentNode === document.body) {
       stage.appendChild(dock);
       dock.classList.add('stage'); dock.classList.remove('peek-right');
