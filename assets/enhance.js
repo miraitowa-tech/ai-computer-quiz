@@ -317,6 +317,7 @@
 
     function say(text, ms) {
       if (!text) return;
+      if (window.__petGreetLock && !window.__petGreetLock.allow) return;
       bubble.textContent = text;
       bubble.classList.add('show');
       clearTimeout(bubbleTimer);
@@ -394,7 +395,7 @@
       else act(pick(['Comfort', 'Think', 'Sad'], 15000));
     };
     window.__petAct = function (name) { act(name); };
-    window.__petSay = function (text, ms) { say(text, ms || 6000); };
+    window.__petSay = function (text, ms, isGreet) { if (isGreet && window.__petGreetLock) window.__petGreetLock.allow = true; say(text, ms || 6000); if (isGreet && window.__petGreetLock) window.__petGreetLock.allow = false; };
 
     /* ---------- positioning ---------- */
     function place() {
@@ -1733,6 +1734,8 @@
 
 
 /* ---- AI proactive idle bubble ---- */
+window.__petGreetLock = { allow: false };
+setTimeout(function () { window.__petGreetLock = null; }, 14000);
 (function () {
   var weatherText = '';
   function fetchWeather() {
@@ -1862,9 +1865,9 @@
       ];
       greet = again[Math.floor(Math.random() * again.length)];
     }
-    window.__petSay(greet, 7000);
+    window.__petSay(greet, 8000, true);
     if (window.__petAct) window.__petAct('Wave');
-  }, 6000);
+  }, 1500);
   schedule();
 })();
 
