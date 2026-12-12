@@ -56,11 +56,11 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 #gameToast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .panel{margin-top:12px}
 @media(max-width:520px){.wrap{padding:10px 10px 112px}}
-</style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: data: https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://raw.githubusercontent.com https://unpkg.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+</style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: data: https://quiz-live-presence.miraitowa-tech-quiz.workers.dev https://raw.githubusercontent.com https://unpkg.com https://api.open-meteo.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="英语互动题库：句子翻译、选词填空与听力训练，含间隔复习。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=32">
+<link rel="stylesheet" href="assets/enhance.css?v=33">
 </head>
 <body><main class="wrap">
 <header class="topbar"><div class="topbar-title">🐻 英语题库</div><div class="topbar-actions"></div></header>
@@ -213,5 +213,5 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/enhance.js?v=32"></script>
+</script><script src="assets/enhance.js?v=33"></script>
 </body></html>
