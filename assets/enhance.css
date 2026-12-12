@@ -380,3 +380,5 @@ button:focus,button:active,a:focus,input:focus,textarea:focus,select:focus,model
 #petStage{height:64vh;min-height:430px}
 
 body.kb-open .bottom-nav{transform:none;opacity:1;pointer-events:auto}
+
+.bottom-nav{position:fixed!important;bottom:10px!important;transform:none!important}
