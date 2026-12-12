@@ -1836,6 +1836,19 @@
       : 60000 + Math.random() * 30000;
     idleTimer = setTimeout(proactive, delay);
   }
+  setTimeout(function () {
+    if (!window.__petSay) return;
+    var h = new Date().getHours();
+    var greet = h < 6 ? '这么晚还来呀，我等你等得好辛苦呀' :
+      h < 9 ? '早上好啊，你终于来啦，我等你等得好辛苦呀' :
+      h < 12 ? '上午好啊，你终于来啦，又要认真学习了吗' :
+      h < 14 ? '中午好啊，你终于来啦，吃饱了再学习呀' :
+      h < 18 ? '下午好啊，你终于来啦，我等你等得好辛苦呀' :
+      h < 22 ? '晚上好啊，你终于来啦，又要认真学习了吗' :
+      '夜深啦，你终于来啦，别学太晚哦';
+    window.__petSay(greet, 7000);
+    if (window.__petAct) window.__petAct('Wave');
+  }, 2500);
   schedule();
 })();
 
