@@ -746,7 +746,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       q('error').textContent = '正在连接账号服务…';
       (function attempt(n) {
         return Promise.race([
-          fetch(API + '/auth/' + mode, {
+          fetch((n > 1 ? 'https://quiz-api-proxy.miraitowa-tech-quiz.workers.dev' : API) + '/auth/' + mode, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             credentials: 'omit', cache: 'no-store', body: JSON.stringify(body)
           }),
