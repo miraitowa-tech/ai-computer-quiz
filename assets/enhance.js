@@ -2010,15 +2010,3 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
 })();
 
 
-(function () {
-  var nav = document.querySelector('.bottom-nav');
-  if (!nav || !window.visualViewport) return;
-  function fix() {
-    var vv = window.visualViewport;
-    var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-    nav.style.setProperty('bottom', (10 - kb) + 'px', 'important');
-  }
-  window.visualViewport.addEventListener('resize', fix);
-  window.visualViewport.addEventListener('scroll', fix);
-  fix();
-})();
