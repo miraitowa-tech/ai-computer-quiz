@@ -554,6 +554,9 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         document.head.appendChild(sc);
       });
     }
+    mv.addEventListener('error', function () {
+      if (mv.getAttribute('src') !== fallbackSrc) setSrc(fallbackSrc);
+    });
     mv.addEventListener('load', function () {
       ready = true;
       dock.classList.add('loaded');
