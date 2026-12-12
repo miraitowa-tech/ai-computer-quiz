@@ -1754,6 +1754,20 @@
     }).catch(function () {});
   }
   fetchWeather();
+  setTimeout(function () {
+    if (weatherText) return;
+    fetch('https://ipapi.co/json/').then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.latitude) return;
+      return fetch('https://api.open-meteo.com/v1/forecast?latitude=' + d.latitude + '&longitude=' + d.longitude + '&current=temperature_2m,weather_code')
+        .then(function (r) { return r.json(); }).then(function (w) {
+          if (w && w.current) {
+            var code = w.current.weather_code;
+            var desc = code === 0 ? '晴天' : code <= 3 ? '多云' : code <= 48 ? '有雾' : code <= 67 ? '下雨' : code <= 77 ? '下雪' : code <= 82 ? '阵雨' : '雷雨';
+            weatherText = (d.city ? d.city : '外面') + desc + '，气温约' + Math.round(w.current.temperature_2m) + '度';
+          }
+        });
+    }).catch(function () {});
+  }, 1500);
   var pokeCount = 0, pokeWindow = 0, lastAI = 0;
   function speak(kind) {
     var token = '';
@@ -1785,7 +1799,11 @@
     } else if (kind === 'longpress') {
       ask = '用户正用手指一直按着你不放，像在揉你。你要感知到被揉了，害羞又舒服地回应他。只说一句话，25字以内，不要解释，不要加引号。';
     } else {
-      ask = '请你主动对用户说一句话：可以聊聊时间、天气、日常生活、刷题状态，或者问用户一个小问题（比如吃了没、累不累、今天心情怎么样）。只说一句话，20字以内，软乎乎的，不要解释，不要加引号。';
+      var topics = ['问问他今天做了什么','问问他今天有没有发生什么好玩的事','问问他最近过得怎么样','问问他最近开心吗','问问他最近压力大吗','问问他有没有好好吃饭','问问他有没有好好睡觉','提醒他多喝水','天气凉了提醒他注意保暖','夸夸他认真做题的样子好美','问他我可爱吗','夸他今天的打扮好可爱'];
+      var topic = topics[Math.floor(Math.random() * topics.length)];
+      ask = '请你主动对用户说一句话，这次的主题是：' + topic + '。' +
+        (weatherText ? '也可以顺带提一句天气（' + weatherText + '）再关心他两句。' : '') +
+        '只说一句话，25字以内，软乎乎的，不要解释，不要加引号。';
     }
     fetch('https://quiz-live-presence.miraitowa-tech-quiz.workers.dev/chat', {
       method: 'POST',
@@ -1797,12 +1815,20 @@
       }
     }).catch(function () {});
   }
-  window.__petAISpeak = speak;
-  function proactive() { speak('idle'); schedule(); }
+  window.__petAISpeak = function (kind) {
+    speak(kind);
+    if (kind === 'poke' || kind === 'longpress') { idleCount = 0; schedule(); }
+  };
+  var idleCount = 0, idleTimer = null;
+  function proactive() { idleCount++; speak('idle'); schedule(); }
   function schedule() {
-    setTimeout(proactive, 90000 + Math.random() * 60000);
+    clearTimeout(idleTimer);
+    var delay = idleCount === 0 ? 8000 + Math.random() * 2000
+      : idleCount < 5 ? 10000 + Math.random() * 5000
+      : 60000 + Math.random() * 30000;
+    idleTimer = setTimeout(proactive, delay);
   }
-  setTimeout(proactive, 20000);
+  schedule();
 })();
 
 
