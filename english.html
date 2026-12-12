@@ -60,7 +60,7 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 <meta name="description" content="英语互动题库：句子翻译、选词填空与听力训练，含间隔复习。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=64">
+<link rel="stylesheet" href="assets/enhance.css?v=65">
 </head>
 <body><main class="wrap">
 <header class="topbar"><div class="topbar-title">🐻 英语题库</div><div class="topbar-actions"></div></header>
@@ -201,7 +201,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
    if(res.status===429){history.pop();status.textContent='聊得有点投入啦，歇一会儿再来找我吧。';return}
    if(!res.ok||!data.ok||typeof data.reply!=='string')throw new Error('chat_failed');
    history.push({role:'assistant',content:data.reply});history.splice(0,Math.max(0,history.length-12));
-   add('assistant',data.reply);status.textContent='轻松熊陪你聊着呢。';
+   add('assistant',data.reply);status.textContent='轻松熊陪你聊着呢。聊天记录会保存，用于改进陪伴体验。';
    if(typeof window.__petAct==='function'){const acts=['Happy','EarWiggle','HeadTilt','Wave'];window.__petAct(acts[Math.floor(Math.random()*acts.length)])}
   }catch(e){typing.remove();history.pop();status.textContent='刚才网络打了个盹，等会儿再试试吧。'}
   finally{send.disabled=false;input.focus()}
@@ -213,5 +213,5 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/think-emoji.js?v=64"></script><script src="assets/enhance.js?v=64"></script>
+</script><script src="assets/think-emoji.js?v=65"></script><script src="assets/enhance.js?v=65"></script>
 </body></html>
