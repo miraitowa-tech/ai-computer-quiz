@@ -60,7 +60,7 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 <meta name="description" content="英语互动题库：句子翻译、选词填空与听力训练，含间隔复习。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=27">
+<link rel="stylesheet" href="assets/enhance.css?v=28">
 </head>
 <body><main class="wrap">
 <header class="topbar"><div class="topbar-title">🐻 英语题库</div><div class="topbar-actions"></div></header>
@@ -162,7 +162,7 @@ const ENGLISH_TOKEN_KEY='englishAccountSessionV1';
 let englishToken='',englishUsername='',englishSaveTimer=null,englishSaveChain=Promise.resolve(),englishLastCloud='';
 function englishHeaders(){return {'Content-Type':'application/json','Authorization':'Bearer '+englishToken}}
 async function englishApi(path,method='GET',body=null){const r=await fetch(ENGLISH_API+path,{method,headers:englishHeaders(),cache:'no-store',...(body?{body:JSON.stringify(body)}:{})});let d={};try{d=await r.json()}catch(e){}if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d}
-function englishCloudPayload(){return {[STORE]:JSON.stringify(state),[GAME_STORE]:JSON.stringify(gameState),quizAchV1:localStorage.getItem('quizAchV1')||'{}'}}
+function englishCloudPayload(){return {[STORE]:JSON.stringify(state),[GAME_STORE]:JSON.stringify(gameState),quizAchV1:localStorage.getItem('quizAchV1')||'{}',quizPetV1:localStorage.getItem('quizPetV1')||'{}'}}
 function queueEnglishCloudSave(){if(!englishToken)return;if(englishSaveTimer)clearTimeout(englishSaveTimer);$('cloudState').textContent='本地已保存 · 云端同步中…';englishSaveTimer=setTimeout(()=>{englishSaveTimer=null;saveEnglishCloud()},450)}
 function saveEnglishCloud(){if(!englishToken)return Promise.resolve(false);const snapshot=JSON.stringify(englishCloudPayload());if(snapshot===englishLastCloud)return Promise.resolve(true);const task=englishSaveChain.catch(()=>{}).then(async()=>{try{const remote=await englishApi('/data');const data=remote.data||{};let hub={};try{hub=JSON.parse(data[ENGLISH_CLOUD_KEY]||'{}')}catch(e){}if(!hub||typeof hub!=='object'||Array.isArray(hub))hub={};hub.englishQuizStateV1=JSON.parse(snapshot)[STORE];hub.englishQuizGameStateV1=JSON.parse(snapshot)[GAME_STORE];await englishApi('/data','PUT',{data:{...data,[ENGLISH_CLOUD_KEY]:JSON.stringify(hub)}});englishLastCloud=snapshot;$('cloudState').textContent='已同步到 Cloudflare · '+new Date().toLocaleTimeString();return true}catch(e){$('cloudState').textContent='云端暂未同步，记录仍保存在本机；联网后会重试';console.warn('English cloud sync:',e);return false}});englishSaveChain=task.then(()=>undefined,()=>undefined);return task}
 function mergeEnglishState(local,remote){const out={...local,...remote};out.done={...(local.done||{}),...(remote.done||{})};out.answers={...(local.answers||{}),...(remote.answers||{})};out.translationGraded={...(local.translationGraded||{}),...(remote.translationGraded||{})};out.clozeGraded={...(local.clozeGraded||{}),...(remote.clozeGraded||{})};out.favorites=[...new Set([...(local.favorites||[]),...(remote.favorites||[])])];out.wrong=[...new Set([...(local.wrong||[]),...(remote.wrong||[])])];out.updatedAt=Math.max(Number(local.updatedAt)||0,Number(remote.updatedAt)||0);return out}
@@ -213,5 +213,5 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/enhance.js?v=27"></script>
+</script><script src="assets/enhance.js?v=28"></script>
 </body></html>

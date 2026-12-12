@@ -1443,3 +1443,214 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+/* ---- pet home (Douyin-style): favor, stars, feeding, tasks ---- */
+(function () {
+  var FOODS = [
+    ['布丁', 1, 20, '🍮 布丁滑滑的，好幸福'], ['糖葫芦', 3, 50, '🍡 酸酸甜甜，是我的最爱'],
+    ['蜂蜜', 2, 35, '🍯 蜂蜜甜到心里啦'], ['三明治', 2, 30, '🥪 嗯嗯，吃饱才有力气陪你'],
+    ['汉堡', 3, 50, '🍔 大口大口，好满足'], ['雪花慕斯', 2, 30, '❄️ 凉凉的，像雪花一样化开'],
+    ['辣条', 1, 15, '🌶️ 嘶…好辣好过瘾'], ['爆米花', 1, 15, '🍿 咔嚓咔嚓，停不下来'],
+    ['杨枝甘露', 4, 70, '🥭 这是奖励级别的美味'], ['火鸡面', 4, 65, '🍜 辣得耳朵都热啦'],
+    ['沙拉', 2, 25, '🥗 健康也要吃一点点'], ['苦瓜', 1, 10, '😖 苦…但你喂的我都吃']
+  ];
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function load() {
+    try {
+      var p = JSON.parse(localStorage.getItem('quizPetV1') || '{}');
+      if (!p || typeof p !== 'object') p = {};
+      p.name = p.name || '棉花糖'; p.stars = +p.stars || 0; p.favor = +p.favor || 0;
+      p.claimed = p.claimed || {}; p.day = p.day || {};
+      if (p.day.date !== today()) p.day = { date: today(), chat: 0, fed: 0, game: 0, baseSubmits: null, baseCorrect: null };
+      return p;
+    } catch (e) { return { name: '棉花糖', stars: 0, favor: 0, claimed: {}, day: { date: today(), chat: 0, fed: 0, game: 0 } }; }
+  }
+  var pet = load();
+  function save() { try { localStorage.setItem('quizPetV1', JSON.stringify(pet)); } catch (e) {} }
+  function achStats() {
+    try { var a = JSON.parse(localStorage.getItem('quizAchV1') || '{}'); return a.stats || {}; } catch (e) { return {}; }
+  }
+  function levelInfo() {
+    var lv = 1, need = 200, rest = pet.favor;
+    while (rest >= need) { rest -= need; lv++; need = 200 + (lv - 1) * 100; }
+    return { lv: lv, cur: rest, need: need };
+  }
+  function act(n) { try { if (window.__petAct) window.__petAct(n); } catch (e) {} }
+
+  function init() {
+    var stage = document.getElementById('petStage');
+    if (!stage || document.getElementById('petHomeUI')) return;
+    if (!window.__FOOD_SPRITE) {
+      var sc = document.createElement('script');
+      sc.src = 'assets/food-icons.js?v=28';
+      sc.onload = function () { renderFoods(); };
+      document.head.appendChild(sc);
+    }
+    var ui = document.createElement('div');
+    ui.id = 'petHomeUI';
+    ui.innerHTML =
+      '<div class="ph-top-left"><span class="ph-ava ph-ava-user" id="phUserAva">我</span>' +
+      '<span class="ph-ava ph-ava-bear">🐻</span>' +
+      '<span class="ph-favor"><b>🧡 <span id="phFavor">0</span></b><small>好感度</small></span></div>' +
+      '<button type="button" class="ph-dots" id="phDots" aria-label="更多">···</button>' +
+      '<div class="ph-menu hidden" id="phMenu"><button type="button" id="phRename">✏️ 给小熊改名</button>' +
+      '<button type="button" id="phPoke">👉 戳一戳他</button></div>' +
+      '<div class="ph-bottom"><div class="ph-name" id="phName">棉花糖</div>' +
+      '<div class="ph-level"><span class="ph-lv" id="phLv">1级</span>' +
+      '<span class="ph-bar"><i id="phBarFill"></i><em id="phBarText">0 / 200</em></span></div></div>' +
+      '<button type="button" class="ph-plate" id="phPlate" aria-label="投喂食物">' +
+      '<span class="ph-plate-dish">🍮</span><small>投喂</small></button>';
+    stage.appendChild(ui);
+
+    var earn = document.createElement('section');
+    earn.id = 'petEarn'; earn.className = 'pet-earn';
+    earn.innerHTML = '<button type="button" class="pet-earn-head" id="petEarnHead">' +
+      '<span class="pet-earn-star">⭐</span><span class="pet-earn-title">赚火星</span>' +
+      '<span class="pet-earn-bal">⭐ <b id="phStars">0</b></span><span class="pet-earn-arrow">▾</span></button>' +
+      '<div class="pet-earn-body" id="petEarnBody"></div>' +
+      '<div class="pet-earn-tip">答题、复习、聊天、玩模仿秀都能赚火星，火星用来给小熊买吃的涨好感 🧡</div>';
+    var chat = document.getElementById('petChat');
+    if (chat && chat.parentNode) chat.parentNode.insertBefore(earn, chat);
+    else stage.parentNode.insertBefore(earn, stage.nextSibling);
+
+    var modal = document.createElement('div');
+    modal.id = 'petFeedModal'; modal.className = 'pet-feed-modal hidden';
+    modal.innerHTML = '<div class="pet-feed-sheet"><div class="pet-feed-head">' +
+      '<span>🍽️ 投喂 <b id="phFeedName">棉花糖</b></span>' +
+      '<span class="pet-feed-bal">⭐ <b id="phFeedStars">0</b></span>' +
+      '<button type="button" id="phFeedClose">✕</button></div>' +
+      '<div class="pet-feed-grid" id="phFeedGrid"></div>' +
+      '<div class="pet-feed-tip" id="phFeedTip">选一样好吃的喂给他吧</div></div>';
+    document.body.appendChild(modal);
+
+    function render() {
+      var li = levelInfo();
+      document.getElementById('phFavor').textContent = pet.favor;
+      document.getElementById('phName').textContent = pet.name;
+      document.getElementById('phFeedName').textContent = pet.name;
+      document.getElementById('phLv').textContent = li.lv + '级';
+      document.getElementById('phBarFill').style.width = Math.min(100, li.cur / li.need * 100) + '%';
+      document.getElementById('phBarText').textContent = li.cur + ' / ' + li.need;
+      document.getElementById('phStars').textContent = pet.stars;
+      document.getElementById('phFeedStars').textContent = pet.stars;
+      try {
+        var un = localStorage.getItem('englishUsernameV1') || '';
+        document.getElementById('phUserAva').textContent = un ? un.slice(0, 1).toUpperCase() : '我';
+      } catch (e) {}
+      renderTasks();
+    }
+    function tasks() {
+      var st = achStats();
+      if (pet.day.baseSubmits == null) { pet.day.baseSubmits = st.submits || 0; pet.day.baseCorrect = st.correctTotal || 0; save(); }
+      var submitsToday = Math.max(0, (st.submits || 0) - pet.day.baseSubmits);
+      var correctToday = st.correctToday || 0;
+      return [
+        ['checkin', '⭐', '每日打卡', '来看看小熊，就有火星拿', 5, true],
+        ['correct10', '✍️', '今日答对 10 题', '已答对 ' + correctToday + ' / 10 题', 10, correctToday >= 10],
+        ['submit3', '📚', '今日提交 3 组题', '翻译/完形/听力都算，已提交 ' + submitsToday + ' / 3 组', 8, submitsToday >= 3],
+        ['streak5', '🔥', '连对达到 5', '答题连对 5 次以上', 8, (function(){try{return (JSON.parse(localStorage.getItem('englishQuizGameStateV1')||'{}').bestStreak||0)>=5}catch(e){return false}})()],
+        ['chat3', '💬', '和' + pet.name + '聊 3 句', '已聊 ' + pet.day.chat + ' / 3 句', 5, pet.day.chat >= 3],
+        ['game1', '🎭', '玩一次模仿秀', '在下方小游戏里过一关', 6, pet.day.game >= 1],
+        ['feed1', '🍮', '投喂一次小熊', '点场景右下角的小盘子', 3, pet.day.fed >= 1],
+        ['review', '📅', '清空今日待复习', '去复习本完成今日复习', 10, (st.reviewDays||[]).indexOf(today())>=0]
+      ];
+    }
+    function renderTasks() {
+      var body = document.getElementById('petEarnBody');
+      if (!body) return;
+      body.innerHTML = '';
+      tasks().forEach(function (t) {
+        var claimed = pet.claimed[today() + ':' + t[0]];
+        var row = document.createElement('div');
+        row.className = 'pet-task';
+        row.innerHTML = '<span class="pet-task-icon">' + t[1] + '</span>' +
+          '<span class="pet-task-main"><b>' + t[2] + '</b><small>' + t[3] + '</small></span>' +
+          '<span class="pet-task-reward">⭐+' + t[4] + '</span>';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pet-task-btn' + (claimed ? ' done' : t[5] ? ' ready' : '');
+        btn.textContent = claimed ? '已领取' : t[5] ? '领取' : '未完成';
+        btn.disabled = claimed || !t[5];
+        btn.onclick = function () {
+          pet.claimed[today() + ':' + t[0]] = 1;
+          pet.stars += t[4]; save(); render();
+          act('Happy');
+        };
+        row.appendChild(btn);
+        body.appendChild(row);
+      });
+    }
+    function renderFoods() {
+      var grid = document.getElementById('phFeedGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      FOODS.forEach(function (f, i) {
+        var card = document.createElement('button');
+        card.type = 'button'; card.className = 'pet-food';
+        var col = i % 4, row = Math.floor(i / 4);
+        var icon = window.__FOOD_SPRITE
+          ? '<span class="pet-food-icon" style="background-image:url(' + window.__FOOD_SPRITE + ');background-position:' + (col * 33.333) + '% ' + (row * 50) + '%"></span>'
+          : '<span class="pet-food-icon">🍮</span>';
+        card.innerHTML = '<span class="pet-food-favor">🧡+' + f[2] + '</span>' + icon +
+          '<span class="pet-food-name">' + f[0] + '</span>' +
+          '<span class="pet-food-cost">⭐ ' + f[1] + '</span>';
+        card.onclick = function () {
+          var tip = document.getElementById('phFeedTip');
+          if (pet.stars < f[1]) { tip.textContent = '火星不够啦，去下面赚火星做任务吧 ⭐'; act('Sad'); return; }
+          pet.stars -= f[1]; pet.favor += f[2]; pet.day.fed++;
+          save(); render();
+          tip.textContent = f[3] + '（好感 +' + f[2] + '）';
+          act(f[0] === '苦瓜' ? 'ShakeHead' : 'Heart');
+          hearts();
+        };
+        grid.appendChild(card);
+      });
+    }
+    function hearts() {
+      for (var i = 0; i < 8; i++) {
+        var h = document.createElement('span');
+        h.className = 'ph-heart'; h.textContent = '🧡';
+        h.style.left = (42 + Math.random() * 16) + '%';
+        h.style.animationDelay = (i * 0.09) + 's';
+        stage.appendChild(h);
+        setTimeout(function (el) { el.remove(); }, 1900, h);
+      }
+    }
+    document.getElementById('phDots').onclick = function (e) {
+      e.stopPropagation();
+      document.getElementById('phMenu').classList.toggle('hidden');
+    };
+    document.addEventListener('click', function () {
+      var m = document.getElementById('phMenu');
+      if (m) m.classList.add('hidden');
+    });
+    document.getElementById('phRename').onclick = function () {
+      var name = prompt('给小熊起个新名字吧（最多 8 个字）', pet.name);
+      if (name && name.trim()) {
+        pet.name = name.trim().slice(0, 8); save(); render(); act('Shy');
+      }
+    };
+    document.getElementById('phPoke').onclick = function () { act('EarWiggle'); };
+    document.getElementById('phPlate').onclick = function () {
+      modal.classList.remove('hidden'); renderFoods(); render();
+    };
+    document.getElementById('phFeedClose').onclick = function () { modal.classList.add('hidden'); };
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.add('hidden'); });
+    document.getElementById('petEarnHead').onclick = function () {
+      earn.classList.toggle('open');
+    };
+    var sendBtn = document.getElementById('petChatSend');
+    if (sendBtn) sendBtn.addEventListener('click', function () {
+      var inp = document.getElementById('petChatInput');
+      if (inp && inp.value.trim()) { pet.day.chat++; save(); renderTasks(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'petGameStart') { pet.day.game = Math.max(pet.day.game, 1); save(); renderTasks(); }
+    });
+    setInterval(renderTasks, 5000);
+    render(); renderFoods();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  setTimeout(init, 900);
+})();

@@ -253,3 +253,62 @@ html.dark .pet-chat-compose input{background:#211910;border-color:#59442b;color:
 @media(max-width:520px){.pet-chat{padding:12px}.pet-chat-messages{max-height:260px}}
 #petDock.stage #petBubble{right:auto;left:50%;top:-34px;transform:translate(-50%,4px);z-index:3}
 #petDock.stage #petBubble.show{transform:translate(-50%,0)}
+#petHomeUI{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:inherit}
+.ph-top-left{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:0;background:rgba(255,255,255,.55);backdrop-filter:blur(6px);border-radius:999px;padding:5px 14px 5px 5px;pointer-events:auto}
+.ph-ava{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:19px;background:#ffe3c2;border:2px solid #fff;margin-right:-8px}
+.ph-ava-user{background:linear-gradient(135deg,#f4a259,#e76f51);color:#fff;font-weight:800;font-size:16px}
+.ph-ava-bear{background:#fff3e0}
+.ph-favor{margin-left:14px;display:flex;flex-direction:column;line-height:1.15;color:#7a4a21}
+.ph-favor b{font-size:16px}.ph-favor small{font-size:11px;opacity:.75}
+.ph-dots{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.55);backdrop-filter:blur(6px);font-size:18px;font-weight:800;color:#7a4a21;cursor:pointer;pointer-events:auto}
+.ph-menu{position:absolute;top:58px;right:12px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(90,60,20,.2);padding:6px;display:flex;flex-direction:column;pointer-events:auto;z-index:5}
+.ph-menu.hidden{display:none}
+.ph-menu button{border:none;background:none;padding:10px 16px;font-size:14px;text-align:left;cursor:pointer;border-radius:10px;color:#6b4f2a}
+.ph-menu button:hover{background:#fff3e0}
+.ph-bottom{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;text-align:center;pointer-events:none;width:min(78%,340px)}
+.ph-name{font-size:19px;font-weight:800;color:#5b4636;text-shadow:0 1px 0 #fff;margin-bottom:6px}
+.ph-level{display:flex;align-items:center;gap:8px}
+.ph-lv{background:linear-gradient(135deg,#ffb35c,#f4842c);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.ph-bar{position:relative;flex:1;height:20px;background:rgba(255,255,255,.65);border-radius:999px;overflow:hidden}
+.ph-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ffc46b,#f4842c);border-radius:999px;transition:width .5s ease}
+.ph-bar em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:#7a4a21}
+.ph-plate{position:absolute;right:14px;bottom:64px;border:none;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:auto;color:#7a4a21;font-size:12px;font-weight:700}
+.ph-plate-dish{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#fff 0 52%,#ffe9cf 53% 68%,#f7c98b 69% 100%);box-shadow:0 6px 16px rgba(150,100,40,.3),inset 0 -4px 8px rgba(200,140,60,.35);display:flex;align-items:center;justify-content:center;font-size:28px;transition:transform .2s}
+.ph-plate:hover .ph-plate-dish{transform:scale(1.08) rotate(-4deg)}
+.ph-heart{position:absolute;bottom:38%;font-size:20px;animation:phFloat 1.8s ease-out forwards;pointer-events:none;z-index:4}
+@keyframes phFloat{to{transform:translateY(-130px) scale(1.3);opacity:0}}
+.pet-earn{margin:14px 0;border:1px solid #d7e6f5;border-radius:20px;background:linear-gradient(180deg,#eef6fe,#e2eefb);overflow:hidden}
+.pet-earn-head{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;padding:15px 16px;cursor:pointer;font-family:inherit}
+.pet-earn-star{font-size:26px}
+.pet-earn-title{flex:1;text-align:left;font-size:17px;font-weight:800;color:#33506e}
+.pet-earn-bal{background:rgba(255,255,255,.75);border-radius:999px;padding:5px 13px;font-weight:800;color:#b07a1f}
+.pet-earn-arrow{transition:transform .3s;color:#33506e}
+.pet-earn.open .pet-earn-arrow{transform:rotate(180deg)}
+.pet-earn-body{max-height:0;overflow:hidden;transition:max-height .45s ease;padding:0 12px}
+.pet-earn.open .pet-earn-body{max-height:900px;padding-bottom:6px}
+.pet-task{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.72);border-radius:16px;padding:11px 13px;margin-bottom:9px}
+.pet-task-icon{font-size:22px}
+.pet-task-main{flex:1;display:flex;flex-direction:column}
+.pet-task-main b{font-size:14.5px;color:#33506e}
+.pet-task-main small{font-size:12px;color:#7d94ab;margin-top:2px}
+.pet-task-reward{font-weight:800;color:#e08a1e;font-size:13.5px}
+.pet-task-btn{border:none;border-radius:999px;padding:8px 15px;font-weight:700;font-size:13px;background:#dbe7f2;color:#8aa3ba;cursor:default}
+.pet-task-btn.ready{background:linear-gradient(135deg,#ffc46b,#f4842c);color:#fff;cursor:pointer}
+.pet-task-btn.done{background:#e6f4ea;color:#4c9a63}
+.pet-earn-tip{padding:0 16px 13px;font-size:12.5px;color:#7d94ab}
+.pet-feed-modal{position:fixed;inset:0;background:rgba(60,45,30,.45);z-index:90;display:flex;align-items:flex-end;justify-content:center}
+.pet-feed-modal.hidden{display:none}
+.pet-feed-sheet{background:linear-gradient(180deg,#8fb0d4,#7ba3cc);width:min(560px,100%);max-height:82vh;overflow-y:auto;border-radius:26px 26px 0 0;padding:18px 16px 22px;color:#fff}
+.pet-feed-head{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:800;margin-bottom:14px}
+.pet-feed-head span:first-child{flex:1}
+.pet-feed-bal{background:rgba(255,255,255,.25);border-radius:999px;padding:5px 13px;font-size:14px}
+#phFeedClose{border:none;background:rgba(255,255,255,.25);color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:15px}
+.pet-feed-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:430px){.pet-feed-grid{grid-template-columns:repeat(3,1fr)}}
+.pet-food{border:none;background:rgba(255,255,255,.16);border-radius:18px;padding:10px 6px 12px;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;transition:transform .15s,background .15s}
+.pet-food:hover{background:rgba(255,255,255,.28);transform:translateY(-2px)}
+.pet-food-favor{align-self:flex-start;background:rgba(0,0,0,.18);border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700}
+.pet-food-icon{width:64px;height:64px;background-size:400% 300%;background-repeat:no-repeat;display:flex;align-items:center;justify-content:center;font-size:40px}
+.pet-food-name{font-size:13.5px;font-weight:700}
+.pet-food-cost{font-size:13px;font-weight:800;color:#ffe08a}
+.pet-feed-tip{text-align:center;margin-top:14px;font-size:13.5px;opacity:.92;min-height:20px}
