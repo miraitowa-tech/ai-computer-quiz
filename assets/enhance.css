@@ -122,7 +122,7 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
 .profile-note{margin:12px 2px 0;line-height:1.7}
 
 /* ---- desktop pet ---- */
-#petDock{position:fixed;z-index:58;width:220px;height:272px;pointer-events:none;left:auto;top:34%;
+#petDock{position:fixed;z-index:58;width:150px;height:186px;pointer-events:none;left:auto;top:34%;
   cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-tap-highlight-color:transparent;transition:left .45s ease,top .45s ease}
 #petDock.dragging{cursor:grabbing;transition:none}
@@ -137,17 +137,17 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
   box-shadow:0 8px 22px rgba(120,90,40,.18);opacity:0;transform:translateY(4px);
   transition:opacity .25s,transform .25s;pointer-events:none;z-index:2}
 #petBubble.show{opacity:1;transform:none}
-@media(min-width:760px){#petDock{width:220px;height:272px}}
+@media(min-width:760px){#petDock{width:150px;height:186px}}
 @media(prefers-reduced-motion:reduce){#petDock{transition:none}}
 
 #petDock.peek-left model-viewer{transform:scaleX(-1)}
 #petDock.peek-left #petBubble{right:auto;left:82%}
 
-#petHit{position:absolute;left:50%;top:50%;width:124px;height:164px;
+#petHit{position:absolute;left:50%;top:50%;width:86px;height:112px;
   transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;touch-action:none}
 #petDock.dragging #petHit{cursor:grabbing}
-#petDock.stage{width:340px;height:420px}
-#petDock.stage #petHit{width:150px;height:190px}
+#petDock.stage{position:absolute;width:250px;height:310px;transform:translate(-50%,-50%);z-index:2}
+#petDock.stage #petHit{width:140px;height:180px}
 #petBubble{right:calc(50% + 36px);top:calc(50% - 86px)}
 #petDock.peek-left #petBubble{right:auto;left:calc(50% + 36px)}
 /* ---- review book tabs + pet stage ---- */
@@ -157,8 +157,10 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
 .review-tabs button.active{background:#f3e3c8;border-color:#dfc294}
 html.dark .review-tabs button{background:#2a2118;color:#e8d5b5;border-color:#4a3a26}
 html.dark .review-tabs button.active{background:#453520}
-#petStage{position:relative;height:46vh;min-height:300px;margin-top:14px;border-radius:22px;
-  border:1.5px dashed #e3cfa8;background:linear-gradient(180deg,#fffaf0,#fdf3e0)}
+#petStage{position:relative;height:52vh;min-height:340px;margin-top:14px;border-radius:26px;overflow:hidden;
+  border:1px solid #cfe4f7;background:linear-gradient(180deg,#bfe0f7 0%,#e3f2fd 55%,#ffffff 78%,#f4faff 100%)}
+#petStage::before{content:'';position:absolute;left:-10%;right:-10%;bottom:-46px;height:130px;border-radius:50%;background:#ffffff;opacity:.95}
+#petStage::after{content:'';position:absolute;left:8%;bottom:26px;width:54px;height:54px;border-radius:50%;background:#fff;box-shadow:calc(100vw - 190px) 8px 0 -8px #fff,70px 18px 0 -18px #fff;opacity:.9}
 html.dark #petStage{background:linear-gradient(180deg,#241b12,#1d150d);border-color:#4a3a26}
 .pet-stage-hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;
   color:#a98a5f;font-size:13px;font-weight:650}

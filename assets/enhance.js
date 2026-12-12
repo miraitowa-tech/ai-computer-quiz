@@ -279,7 +279,7 @@
     var mv = document.createElement('model-viewer');
     mv.id = 'petModel';
     mv.setAttribute('alt', 'Rilakkuma 学习伙伴');
-    mv.setAttribute('camera-orbit', '0deg 84deg 30m');
+    mv.setAttribute('camera-orbit', '0deg 84deg 34m');
     mv.setAttribute('field-of-view', '28deg');
     mv.setAttribute('interaction-prompt', 'none');
     mv.setAttribute('shadow-intensity', '0');
@@ -398,20 +398,18 @@
     function place() {
       if (manual) return;
       dock.classList.toggle('stage', view === 'pet');
-      mv.setAttribute('camera-orbit', view === 'pet' ? '0deg 84deg 11m' : '0deg 84deg 30m');
-      var w = dock.offsetWidth || 220, h = dock.offsetHeight || 272;
+      mv.setAttribute('camera-orbit', view === 'pet' ? '0deg 84deg 13m' : '0deg 84deg 34m');
       var vw = window.innerWidth, vh = window.innerHeight;
       if (view === 'pet') {
         var stage = document.getElementById('petStage');
         dock.classList.remove('peek-right'); dock.classList.remove('peek-left');
-        if (stage) {
-          var sr = stage.getBoundingClientRect();
-          if (!sr.width) { setTimeout(place, 120); return; }
-          dock.style.left = Math.round(sr.left + sr.width / 2 - w / 2) + 'px';
-          dock.style.top = Math.round(sr.top + sr.height / 2 - h / 2) + 'px';
-        }
+        if (stage && dock.parentNode !== stage) stage.appendChild(dock);
+        dock.style.left = '50%';
+        dock.style.top = '54%';
         return;
       }
+      if (dock.parentNode !== document.body) document.body.appendChild(dock);
+      var w = dock.offsetWidth || 150, h = dock.offsetHeight || 186;
       dock.classList.toggle('peek-right', view === 'home');
       if (view === 'home') dock.classList.remove('peek-left');
       if (view === 'home') {
