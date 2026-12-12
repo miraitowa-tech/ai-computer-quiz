@@ -1552,7 +1552,7 @@
         ['chat3', '💬', '和' + pet.name + '聊 3 句', '已聊 ' + pet.day.chat + ' / 3 句', 5, pet.day.chat >= 3],
         ['game1', '🎭', '玩一次模仿秀', '在下方小游戏里过一关', 6, pet.day.game >= 1],
         ['feed1', '🍮', '投喂一次小熊', '点场景右下角的小盘子', 3, pet.day.fed >= 1],
-        ['review', '📅', '清空今日待复习', '去复习本完成今日复习', 10, (st.reviewDays||[]).indexOf(today())>=0]
+        ['review', '📅', '清空今日待复习', '去复习本完成今日复习', 10, (st.reviewDays||[]).indexOf(today())>=0 && (st.submits||0)>0]
       ];
     }
     function renderTasks() {
