@@ -1618,7 +1618,7 @@
       if (eatingNow) { var mins2 = Math.max(1, Math.round((pet.eating.endAt - Date.now()) / 60000)); document.getElementById('phFeedTip').textContent = pet.name + '正在吃' + pet.eating.food + '，还剩约' + (mins2 >= 60 ? (Math.floor(mins2 / 60) + '小时' + (mins2 % 60) + '分') : (mins2 + '分钟')) + '，吃完才能再喂哦'; }
       FOODS.forEach(function (f, i) {
         var card = document.createElement('button');
-        card.type = 'button'; card.className = 'pet-food';
+        card.type = 'button'; card.className = 'pet-food' + (eatingNow ? ' ph-food-locked' : ''); card.disabled = !!eatingNow;
         var col = i % 4, row = Math.floor(i / 4);
         var icon = window.__FOOD_SPRITE
           ? '<span class="pet-food-icon" style="background-image:url(' + window.__FOOD_SPRITE + ');background-position:' + (col * 33.333) + '% ' + (row * 50) + '%"></span>'
