@@ -1838,7 +1838,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     fetch('https://quiz-live-presence.miraitowa-tech-quiz.workers.dev/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ messages: [{ role: 'user', content: base + ask }] })
+      body: JSON.stringify({ kind: 'bubble', messages: [{ role: 'user', content: base + ask }] })
     }).then(function (r) { return r.json(); }).then(function (d) {
       if (d && d.reply) {
         window.__petSay(String(d.reply).replace(/^["「]|["」]$/g, '').slice(0, 70), 8000);
