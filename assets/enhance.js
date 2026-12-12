@@ -1259,7 +1259,8 @@
       '<div class="game-meta"><span id="gameLevel">第 1 关</span><span id="gameScore">得分 0</span></div>' +
       '<div class="game-btns"></div>' +
       '<button type="button" class="game-start" id="gameStart">▶ 开始表演</button>';
-    stage.parentNode.insertBefore(box, stage.nextSibling);
+    var chat = document.getElementById('petChat');
+    stage.parentNode.insertBefore(box, chat ? chat.nextSibling : stage.nextSibling);
     var btns = box.querySelector('.game-btns');
     var seq = [], input = [], level = 1, score = 0, playing = false, accepting = false;
     MOVES.forEach(function (m) {
