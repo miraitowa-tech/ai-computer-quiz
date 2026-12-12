@@ -1,1 +1,1 @@
-{"background_color":"#fffaf0","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"name":"互动题库 · 计算机与英语","short_name":"互动题库","start_url":"index.html","theme_color":"#7a9e5f"}
+{"name": "英语互动题库", "short_name": "英语题库", "start_url": "english.html", "scope": "./", "display": "standalone", "background_color": "#fffaf0", "theme_color": "#b98a4a", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}
