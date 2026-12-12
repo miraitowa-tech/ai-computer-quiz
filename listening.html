@@ -32,7 +32,7 @@
 const BASE="https://github.com/miraitowa-tech/ai-computer-quiz/releases/download/listening-audio-v1/";
 const STORE="englishListeningStateV1";
 const state=(()=>{try{return JSON.parse(localStorage.getItem(STORE)||"{}")}catch(e){return {}}})();
-const $=id=>document.getElementById(id);let current=null,answers={},submitted=false;
+const $=id=>document.getElementById(id);let current=null,answers={},submitted=false,qIndex=0,showAns={};
 function save(){localStorage.setItem(STORE,JSON.stringify(state))}
 function key(s){return "unit"+s.unit+"_"+s.part.toLowerCase()}
 function audioUrl(s){return BASE+key(s)+".mp3"}
@@ -48,7 +48,7 @@ function renderHome(){
  $("listenShuffle").onclick=()=>{listenOrder=DATA.map((_,i)=>i);for(let i=listenOrder.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[listenOrder[i],listenOrder[j]]=[listenOrder[j],listenOrder[i]]}renderHome()};
  $("listenRestart").onclick=()=>{if(!confirm('重新开始全部听力？这将清除 12 个部分的答题记录。'))return;Object.keys(state).forEach(k=>delete state[k]);save();renderHome()};})();
 function openSection(s){
- current=s;const k=key(s);submitted=!!state[k];answers=submitted?(state[k].answers||{}):{};
+ current=s;qIndex=0;showAns={};const k=key(s);submitted=!!state[k];answers=submitted?(state[k].answers||{}):{};
  $("home").classList.add("hidden");$("work").classList.remove("hidden");$("result").classList.add("hidden");
  $("sectionTitle").textContent="Unit "+s.unit+" · "+s.part;$("countLabel").textContent=s.questions.length+" 题";
  $("stateLabel").textContent=submitted?"已提交 · 答案已锁定":"答题中";
@@ -57,20 +57,28 @@ function openSection(s){
 }
 function renderQuestions(){
  const root=$("questions");root.innerHTML="";
- current.questions.forEach((q,i)=>{
+ const i=Math.min(qIndex,current.questions.length-1),q=current.questions[i];
  const chosen=answers[i];const block=document.createElement("div");block.className="question";
  const h=document.createElement("div");h.className="qtitle";
  const qspan=document.createElement("span");qspan.textContent=(i+1)+". "+q.q;qspan.style.display="none";
  const eye=document.createElement("button");eye.type="button";eye.className="eye-btn";eye.textContent="👁️";eye.title="显示/隐藏题目";eye.setAttribute("aria-label","显示或隐藏题目");
- eye.onclick=()=>{const show=qspan.style.display==="none";qspan.style.display=show?"":"none";eye.textContent=show?"🙈":"👁️"};
  const hint=document.createElement("span");hint.className="eye-hint";hint.textContent=(i+1)+". 听音频答题，点眼睛看题目";
- eye.addEventListener("click",()=>{hint.style.display=qspan.style.display==="none"?"":"none"});
+ eye.onclick=()=>{const show=qspan.style.display==="none";qspan.style.display=show?"":"none";hint.style.display=show?"none":"";eye.textContent=show?"🙈":"👁️"};
  h.append(eye,hint,qspan);block.appendChild(h);
  q.options.forEach((opt,j)=>{const b=document.createElement("button");b.className="choice";if(chosen===j)b.classList.add("selected");if(submitted){b.disabled=true;if(j===q.answer)b.classList.add("correct");if(chosen===j&&chosen!==q.answer)b.classList.add("wrong")}
- const l=document.createElement("span");l.className="letter";l.textContent="ABCD"[j];const t=document.createElement("span");t.textContent=opt;b.append(l,t);b.onclick=()=>{if(submitted)return;answers[i]=j;renderQuestions()};block.appendChild(b)});
+ const l=document.createElement("span");l.className="letter";l.textContent="ABCD"[j];const tt=document.createElement("span");tt.textContent=opt;b.append(l,tt);b.onclick=()=>{if(submitted)return;answers[i]=j;renderQuestions()};block.appendChild(b)});
+ const ansBtn=document.createElement("button");ansBtn.type="button";ansBtn.className="back";ansBtn.style.marginTop="10px";
+ ansBtn.textContent=showAns[i]?"收起答案":"显示答案";
+ ansBtn.onclick=()=>{showAns[i]=!showAns[i];renderQuestions()};
+ block.appendChild(ansBtn);
+ if(showAns[i]){const line=document.createElement("div");line.className="answerline";line.style.marginTop="8px";line.textContent="正确答案："+"ABCD"[q.answer]+". "+q.options[q.answer];block.appendChild(line)}
  if(submitted){const line=document.createElement("div");line.className="answerline";line.textContent="我的答案："+(chosen===undefined?"未作答":"ABCD"[chosen])+"　正确答案："+"ABCD"[q.answer];block.appendChild(line)}
- root.appendChild(block)
- });
+ const nav=document.createElement("div");nav.className="row";nav.style.marginTop="14px";
+ const prev=document.createElement("button");prev.className="back";prev.textContent="上一题";prev.disabled=i===0;prev.onclick=()=>{qIndex=Math.max(0,i-1);renderQuestions()};
+ const pos=document.createElement("span");pos.className="muted grow";pos.style.textAlign="center";pos.textContent="第 "+(i+1)+" / "+current.questions.length+" 题";
+ const next=document.createElement("button");next.className="back";next.textContent="下一题 →";next.disabled=i===current.questions.length-1;next.onclick=()=>{qIndex=Math.min(current.questions.length-1,i+1);renderQuestions()};
+ nav.append(prev,pos,next);block.appendChild(nav);
+ root.appendChild(block);
  const n=Object.keys(answers).length;$("progressLabel").textContent="已作答 "+n+" / "+current.questions.length;$("submitBtn").disabled=submitted||n!==current.questions.length;
 }
 function finish(){if(submitted||Object.keys(answers).length!==current.questions.length)return;const total=current.questions.length;const score=current.questions.reduce((n,q,i)=>n+(answers[i]===q.answer?1:0),0);const record={answers:{...answers},score,total,completedAt:new Date().toISOString()};state[key(current)]=record;save();
