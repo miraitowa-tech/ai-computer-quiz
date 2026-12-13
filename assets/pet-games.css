@@ -265,3 +265,18 @@ html.dark .pg-card.peek{background:#3a2c18;border-color:#6b5226}
 .pg-card.swap{outline:3px solid #ffb340;outline-offset:-3px;animation:pgCardSwap .45s ease}
 @keyframes pgCardSwap{0%,100%{transform:translateY(0)}30%{transform:translateY(-8px) rotate(-3deg)}65%{transform:translateY(-8px) rotate(3deg)}}
 .pg-mem-time{color:#d97706;font-weight:700}
+
+/* v123 藏糖葫芦三关卡：杯子落下盖住糖葫芦（弹跳+尘土）/揭晓抬杯 */
+.pg-shell-wrap{position:absolute;inset:0}
+.pg-cup{top:38%;z-index:2;transition:left .45s ease,transform .55s cubic-bezier(.25,1.35,.4,1)}
+.pg-cup .pg-ico3d{width:100%;height:100%}
+.pg-cup.raised{transform:translateY(-195px)}
+.pg-cup.lifted{transform:translateY(-84%)}
+.pg-cup.guessable{cursor:pointer}
+.pg-cup.guessable:hover{filter:drop-shadow(0 6px 8px rgba(150,90,30,.45))}
+.pg-shell-treat{position:absolute;width:62px;height:62px;margin-left:-31px;z-index:1;opacity:0;transition:opacity .18s ease;pointer-events:none}
+.pg-shell-treat .pg-ico3d{width:100%;height:100%}
+.pg-shell-treat.show{opacity:1;animation:pgTreatBob .8s ease-in-out infinite}
+@keyframes pgTreatBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.pg-shell-dust{position:absolute;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:rgba(196,152,96,.8);z-index:4;pointer-events:none;animation:pgShellDust .65s ease-out forwards}
+@keyframes pgShellDust{0%{transform:translate(0,0) scale(.6);opacity:.9}100%{transform:translate(var(--dx,0),-16px) scale(1.9);opacity:0}}

@@ -350,60 +350,166 @@
     };
   }
 
-  /* ---------- 3 三杯藏糖葫芦 ---------- */
+  /* ---------- 3 藏糖葫芦（三关卡：3/4/5 个杯子） ----------
+     开局糖葫芦先亮出来，杯子从上方落下盖住它（弹跳+尘土），
+     停顿后洗牌；关卡越后杯子越多、洗牌越快。猜错重试本关，
+     整局只结算一次：通关5星、过2关4星、过1关3星、玩过1星。 */
   function gameShell(panel) {
-    var head = bar('猜中 <b>0</b> 次　玩了 <b>0</b> 局', '开始藏');
-    var winEl = head.bar.querySelectorAll('b')[0], roundEl = head.bar.querySelectorAll('b')[1];
-    var stage = el('div', 'pg-stage');
-    var msg = el('div', 'pg-msg', '盯住藏糖葫芦的杯子');
+    var LEVELS = [
+      { cups: 3, swaps: 7, interval: 480 },
+      { cups: 4, swaps: 10, interval: 400 },
+      { cups: 5, swaps: 14, interval: 320 }
+    ];
+    var SLOTS = { 3: [18, 50, 82], 4: [14, 38, 62, 86], 5: [11, 30.5, 50, 69.5, 88] };
+    var SIZES = { 3: 110, 4: 94, 5: 78 };
+    var head = bar('第 <b>1</b> 关　杯子 <b>3</b> 个　猜错 <b>0</b> 次', '重开本关');
+    var bs = head.bar.querySelectorAll('b');
+    var lvEl = bs[0], cupEl = bs[1], missEl = bs[2];
+    var stage = el('div', 'pg-stage', '<div class="pg-shell-wrap"></div>');
+    var wrap = stage.firstChild;
+    var msg = el('div', 'pg-msg', '共 3 关：3 个杯子 → 4 个 → 5 个，洗牌越来越快，盯住糖葫芦！');
     panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
-    var pos = [18, 50, 82], ballAt = 1, shuffling = false, wins = 0, rounds = 0, cups = [], timers = [];
-    for (var i = 0; i < 3; i++) {
-      var c = el('div', 'pg-cup', ico3d('i', 0, 'pg-ico-cup'));
-      c.style.left = pos[i] + '%';
-      c.onclick = (function (idx) {
-        return function () {
-          if (shuffling || cups[idx].dataset.r !== '1') return;
-          cups.forEach(function (x) { x.dataset.r = ''; });
-          rounds++; roundEl.textContent = rounds;
-          cups[ballAt].innerHTML = ico3d('g', 0, 'pg-ico-cup');
-          if (idx === ballAt) {
-            wins++; winEl.textContent = wins;
-            var r = award('shell', 3);
-            msg.textContent = '猜中啦！糖葫芦归你 🎉' + (r.awarded ? ' 火星 +' + r.awarded + ' ⭐' : (r.note ? '（' + r.note + '）' : '')) + bonusTxt(r);
-            act('Happy');
-          } else {
-            var r2 = award('shell', 1);
-            msg.textContent = '不在这个杯子里，再来一局' + (r2.awarded ? '（参与火星 +' + r2.awarded + ' ⭐）' : '') + bonusTxt(r2);
-            act('Comfort');
-          }
-        };
-      })(i);
-      stage.appendChild(c); cups.push(c);
+    var level = 1, cleared = 0, misses = 0, ballAt = 1, pos = [], cups = [], treat = null;
+    var state = 'idle'; /* idle|show|cover|shuffle|guess|between|done */
+    var settled = true, played = false, timers = [];
+    function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+    function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+    function cfg() { return LEVELS[level - 1]; }
+    function build(raised) {
+      var c = cfg(), n = c.cups, size = SIZES[n];
+      pos = SLOTS[n].slice(); cups = []; wrap.innerHTML = '';
+      treat = el('div', 'pg-shell-treat', ico3d('g', 0, 'pg-ico-treat'));
+      treat.style.left = pos[ballAt] + '%';
+      treat.style.top = 'calc(38% + ' + (size - 60) + 'px)';
+      wrap.appendChild(treat);
+      for (var i = 0; i < n; i++) {
+        var cup = el('div', 'pg-cup' + (raised ? ' raised' : ''), ico3d('i', 0, 'pg-ico-cup'));
+        cup.style.left = pos[i] + '%';
+        cup.style.width = size + 'px'; cup.style.height = size + 'px';
+        cup.style.marginLeft = (-size / 2) + 'px';
+        cup.style.transition = 'left ' + c.interval + 'ms ease, transform .55s cubic-bezier(.25,1.35,.4,1)';
+        cup.onclick = (function (idx) { return function () { guess(idx); }; })(i);
+        wrap.appendChild(cup); cups.push(cup);
+      }
+      lvEl.textContent = level; cupEl.textContent = n; missEl.textContent = misses;
     }
-    onStop(function () { timers.forEach(clearTimeout); timers.forEach(clearInterval); shuffling = false; });
-    head.btn.onclick = function () {
-      if (shuffling) return;
-      shuffling = true; ballAt = (Math.random() * 3) | 0;
-      cups.forEach(function (cup, idx) { cup.innerHTML = idx === ballAt ? ico3d('g', 0, 'pg-ico-cup') : ico3d('i', 0, 'pg-ico-cup'); cup.dataset.r = ''; });
-      msg.textContent = '看好啦，糖葫芦藏在这个杯子下面…';
-      timers.push(setTimeout(function () {
-        cups.forEach(function (cup) { cup.innerHTML = ico3d('i', 0, 'pg-ico-cup'); });
-        var swaps = 0;
-        var iv = setInterval(function () {
-          var a = (Math.random() * 3) | 0, b = (Math.random() * 3) | 0;
-          if (a === b) b = (b + 1) % 3;
-          var tmp = pos[a]; pos[a] = pos[b]; pos[b] = tmp;
-          cups.forEach(function (cup, idx) { cup.style.left = pos[idx] + '%'; });
-          if (++swaps >= 7) {
-            clearInterval(iv); shuffling = false;
-            cups.forEach(function (cup) { cup.dataset.r = '1'; });
+    function dust(xPct) {
+      var size = SIZES[cfg().cups];
+      for (var i = 0; i < 7; i++) {
+        var d = el('span', 'pg-shell-dust');
+        d.style.left = xPct + '%';
+        d.style.top = 'calc(38% + ' + (size - 6) + 'px)';
+        d.style.setProperty('--dx', ((i - 3) * 17) + 'px');
+        wrap.appendChild(d);
+        (function (node) { later(function () { node.remove(); }, 700); })(d);
+      }
+    }
+    function startLevel() {
+      clearTimers();
+      ballAt = (Math.random() * cfg().cups) | 0;
+      build(true);
+      state = 'show'; played = true;
+      treat.classList.add('show');
+      msg.textContent = '第 ' + level + ' 关：看好啦，糖葫芦在这里…';
+      later(cover, 1150);
+    }
+    function cover() {
+      if (state !== 'show') return;
+      state = 'cover';
+      msg.textContent = '杯子盖住啦，盯紧它！';
+      cups.forEach(function (cup) { cup.classList.remove('raised'); });
+      later(function () {
+        if (state !== 'cover') return;
+        dust(pos[ballAt]);
+        treat.classList.remove('show');
+      }, 500);
+      later(shuffle, 1000);
+    }
+    function shuffle() {
+      if (state !== 'cover') return;
+      state = 'shuffle';
+      var c = cfg(), swaps = 0;
+      msg.textContent = '洗牌中…眼睛别眨 👀';
+      (function step() {
+        if (state !== 'shuffle') return;
+        var a = (Math.random() * c.cups) | 0, b = a;
+        while (b === a) b = (Math.random() * c.cups) | 0;
+        var tmp = pos[a]; pos[a] = pos[b]; pos[b] = tmp;
+        cups[a].style.left = pos[a] + '%';
+        cups[b].style.left = pos[b] + '%';
+        cups[a].style.zIndex = 3; cups[b].style.zIndex = 2;
+        if (++swaps >= c.swaps) {
+          later(function () {
+            if (state !== 'shuffle') return;
+            state = 'guess';
+            cups.forEach(function (cup) { cup.classList.add('guessable'); });
             msg.textContent = '糖葫芦在哪个杯子下面？点它！';
-          }
-        }, 480);
-        timers.push(iv);
-      }, 1100));
+          }, c.interval + 60);
+          return;
+        }
+        later(step, c.interval);
+      })();
+    }
+    function reveal() {
+      treat.style.left = pos[ballAt] + '%';
+      treat.classList.add('show');
+      cups[ballAt].classList.add('lifted');
+    }
+    function guess(idx) {
+      if (state !== 'guess') return;
+      state = 'between';
+      cups.forEach(function (cup) { cup.classList.remove('guessable'); });
+      reveal();
+      if (idx === ballAt) {
+        if (level > cleared) cleared = level;
+        act(level >= LEVELS.length ? 'Trophy' : 'Happy');
+        if (level >= LEVELS.length) {
+          state = 'done';
+          var s = settle();
+          msg.textContent = '🎉 三关全部通关！糖葫芦全归你 🍡 ' + settleTxt(s);
+          return;
+        }
+        msg.textContent = '猜中啦！🎉 马上进入第 ' + (level + 1) + ' 关（' + LEVELS[level].cups + ' 个杯子）…';
+        later(function () { level++; startLevel(); }, 1500);
+      } else {
+        misses++; missEl.textContent = misses;
+        act('Comfort');
+        msg.textContent = '不在这个杯子里，它在这里！再试一次本关 💪';
+        later(startLevel, 1600);
+      }
+    }
+    function settle() {
+      if (settled) return null;
+      settled = true;
+      var stars = cleared >= 3 ? 5 : cleared === 2 ? 4 : cleared === 1 ? 3 : played ? 1 : 0;
+      var r = award('shell', stars);
+      return { stars: stars, r: r };
+    }
+    function settleTxt(s) {
+      if (!s) return '';
+      var t = '本局过 ' + cleared + ' 关';
+      if (s.r.awarded > 0) t += '，奖励火星 +' + s.r.awarded + ' ⭐';
+      else if (s.r.note) t += '（' + s.r.note + '）';
+      return t + bonusTxt(s.r);
+    }
+    /* 开始门/🔄 都走这里：没在玩或已通关就新开一局从第1关；
+       正在玩就重开本关（已过关卡保留）；刚过关的间隙直接进下一关 */
+    head.btn.onclick = function () {
+      if (state === 'idle' || state === 'done') {
+        level = 1; cleared = 0; misses = 0; settled = false; played = false;
+      } else if (state === 'between' && cleared === level && level < LEVELS.length) {
+        level++;
+      }
+      startLevel();
     };
+    /* 退出/返回/切换游戏时停表并结算整局（只结算一次） */
+    onStop(function () {
+      clearTimers();
+      if (!settled && played) settle();
+      else settled = true;
+      if (state !== 'done') state = 'idle';
+    });
+    build(false); /* 开始门后面先摆第1关杯子，不计时不结算 */
   }
 
   /* ---------- 4 给熊洗澡（挖土引水） ----------
