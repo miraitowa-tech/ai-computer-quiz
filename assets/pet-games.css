@@ -232,3 +232,28 @@ html.dark .pg-bear3d,html.dark .pg-ico3d{filter:invert(1) hue-rotate(180deg)}
 
 /* v120 深色模式 canvas 反反色，画真实颜色（夜钓月亮星星/洗澡泥土） */
 html.dark .pg-bath{filter:invert(1) hue-rotate(180deg)}
+
+/* v121 戳熊真出洞：坑在熊后、土堆在熊前，裁切窗只露上半身，脚腿永不露出 */
+.pg-hole{z-index:auto}
+.pg-pit{z-index:0;bottom:12%;height:34%}
+.pg-bearpool{z-index:2}
+.pg-mound{z-index:3;height:36%;bottom:0}
+.pg-bearpool .pg-bear3d-whack{left:0;bottom:-61%;width:100%;height:161%;transform:translateY(66%);transform-origin:50% 62%}
+.pg-bearpool.up .pg-bear3d-whack{transform:translateY(0)}
+.pg-bearpool.bonked .pg-bear3d-whack{transform:translateY(4%) scaleY(.68)}
+.pg-bearpool .pg-dizzy-eye{top:46%}
+.pg-bearpool .pg-mole-zzz{top:0;right:2%}
+/* v121 翻牌布局：行高不再拉满卡片（旧版 aspect-ratio 按行高反推宽度溢出裁切） */
+.pg-cards{box-sizing:border-box;width:100%;max-width:560px;margin:0 auto;height:100%;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto;align-content:center;justify-content:center;gap:10px;padding:18px}
+.pg-card{box-sizing:border-box;width:100%;min-width:0;height:auto;aspect-ratio:3/4;max-height:calc((100dvh - 260px)/2);margin:0 auto;font-size:44px;overflow:hidden}
+.pg-card .pg-ico-card{width:min(72px,78%);height:auto;aspect-ratio:1/1}
+/* v121 全屏游戏防溢出扫查：网格列可收缩、舞台不超宽 */
+.pg-full{overflow:hidden;box-sizing:border-box}
+.pg-panels,.pg-panel,.pg-stage,.pg-holes{box-sizing:border-box;max-width:100%;min-width:0}
+.pg-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pg-grid button{min-width:0}
+.pg-holes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pg-dex-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pg-dex-cell{min-width:0}
+.pg-cup{max-width:32%}
+.pg-fortune{box-sizing:border-box;max-width:calc(100% - 40px)}

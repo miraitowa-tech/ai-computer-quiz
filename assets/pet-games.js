@@ -214,12 +214,15 @@
     }
     holes.appendChild(hammer);
     function placePool(item, cell) {
-      var w = Math.max(104, Math.min(150, cell.el.offsetWidth * 1.18));
-      var hgt = w * 1.22;
+      /* v121 出洞感：wrap 是裁切窗，只露模型上半身。模型框高为
+         裁切窗的 161%，下部 38%（腰以下/腿脚）沉在窗外被裁掉，
+         窗底压进土堆后面，熊像从洞里长出来而非站在洞口。 */
+      var w = Math.max(96, Math.min(150, cell.el.offsetWidth * 1.12));
+      var hgt = w * 0.76;
       item.wrap.style.width = w + 'px';
       item.wrap.style.height = hgt + 'px';
       item.wrap.style.left = (cell.el.offsetLeft + (cell.el.offsetWidth - w) / 2) + 'px';
-      item.wrap.style.top = (cell.el.offsetTop + cell.el.offsetHeight - hgt + 4) + 'px';
+      item.wrap.style.top = (cell.el.offsetTop + cell.el.offsetHeight * 0.84 - hgt) + 'px';
     }
     function elapsed() { return (performance.now() - startedAt) / 1000; }
     function difficulty() {
