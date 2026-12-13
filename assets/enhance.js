@@ -1640,7 +1640,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '<span class="pet-earn-star">⭐</span><span class="pet-earn-title">赚火星</span>' +
       '<span class="pet-earn-bal">⭐ <b id="phStars">0</b></span><span class="pet-earn-arrow">▾</span></button>' +
       '<div class="pet-earn-body" id="petEarnBody"></div>' +
-      '<div class="pet-earn-tip">答题、复习、聊天、玩模仿秀都能赚火星，火星用来给小熊买吃的涨好感 🧡</div>';
+      '<div class="pet-earn-tip">答题、复习、聊天、玩小游戏都能赚火星，火星用来给小熊买吃的涨好感 🧡</div>';
     var chat = document.getElementById('petChat');
     if (chat && chat.parentNode) chat.parentNode.insertBefore(earn, chat);
     else stage.parentNode.insertBefore(earn, stage.nextSibling);
@@ -1740,6 +1740,22 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         body.appendChild(row);
       });
     }
+    /* 小游戏乐园奖励：每游戏每天前3局、单局上限5星、抽签每天1次；游客不发火星 */
+    window.__petGameAward = function (id, stars) {
+      if (!pet.day.games) pet.day.games = {};
+      var limit = id === 'fortune' ? 1 : 3;
+      var count = pet.day.games[id] || 0;
+      if (count >= limit) return { awarded: 0, note: id === 'fortune' ? '今天已经抽过签啦' : '今日该游戏火星已领满，明天再来' };
+      var token = '';
+      try { token = localStorage.getItem('englishAccountSessionV1') || ''; } catch (e) {}
+      if (!token) return { awarded: 0, note: '登录后玩游戏有火星奖励' };
+      pet.day.games[id] = count + 1;
+      var give = Math.max(0, Math.min(5, stars | 0));
+      pet.stars += give; save(); render();
+      return { awarded: give, note: give ? '' : '这局没有火星，再接再厉' };
+    };
+    window.__petGameFortuneToday = function () { return pet.day.fortuneText || ''; };
+    window.__petGameSaveFortune = function (text) { pet.day.fortuneText = text; save(); };
     function renderFoods() {
       var grid = document.getElementById('phFeedGrid');
       if (!grid) return;

@@ -1,0 +1,488 @@
+/* 小游戏乐园：8 个轻松熊小游戏 v102
+   奖励走 enhance.js 暴露的 __petGameAward（每游戏每天前3局、单局上限5星、抽签每天1次3星、游客不发） */
+(function () {
+  'use strict';
+  var GAMES = [
+    ['catch', '🍡', '接糖葫芦'], ['whack', '🐻', '戳熊大作战'],
+    ['shell', '🥤', '三杯藏糖葫芦'], ['bubble', '🫧', '泡泡戳戳'],
+    ['slice', '🍓', '切团子'], ['fish', '🎣', '钓鱼'],
+    ['memory', '🃏', '熊熊翻牌'], ['fortune', '🔮', '每日抽签']
+  ];
+  function act(n) { try { if (window.__petAct) window.__petAct(n); } catch (e) {} }
+  function award(id, stars) {
+    try {
+      if (window.__petGameAward) return window.__petGameAward(id, stars);
+    } catch (e) {}
+    return { awarded: 0, note: '' };
+  }
+  function starsFor(score) {
+    if (score >= 30) return 5; if (score >= 20) return 4;
+    if (score >= 12) return 3; if (score >= 6) return 2;
+    return score > 0 ? 1 : 0;
+  }
+  function finish(id, score, msgEl, label) {
+    var r = award(id, starsFor(score));
+    var txt = label + '得分 ' + score;
+    if (r.awarded > 0) txt += '，奖励火星 +' + r.awarded + ' ⭐';
+    else if (r.note) txt += '（' + r.note + '）';
+    if (msgEl) msgEl.textContent = txt;
+    act(score >= 20 ? 'Trophy' : score >= 12 ? 'Spin' : score >= 6 ? 'Happy' : score > 0 ? 'Clap' : 'Comfort');
+    return txt;
+  }
+  var stoppers = [];
+  function onStop(fn) { stoppers.push(fn); }
+  function stopAll() { stoppers.forEach(function (f) { try { f(); } catch (e) {} }); }
+
+  function el(tag, cls, html) {
+    var d = document.createElement(tag);
+    if (cls) d.className = cls;
+    if (html != null) d.innerHTML = html;
+    return d;
+  }
+  function bar(label, btnText) {
+    var b = el('div', 'pg-bar');
+    b.innerHTML = '<span>' + label + '</span>';
+    var btn = el('button', 'pg-start', btnText || '开始');
+    btn.type = 'button';
+    b.appendChild(btn);
+    return { bar: b, btn: btn };
+  }
+  function countdown(span, done) {
+    var t = 30; span.textContent = t;
+    var iv = setInterval(function () {
+      t--; span.textContent = Math.max(0, t);
+      if (t <= 0) { clearInterval(iv); done(); }
+    }, 1000);
+    return function () { clearInterval(iv); };
+  }
+
+  /* ---------- 1 接糖葫芦 ---------- */
+  function gameCatch(panel) {
+    var head = bar('分数 <b>0</b>　时间 <b>30</b>s');
+    var scoreEl = head.bar.querySelectorAll('b')[0], timeEl = head.bar.querySelectorAll('b')[1];
+    var stage = el('div', 'pg-stage', '<div class="pg-plate">🍽️</div>');
+    var plate = stage.firstChild; plate.style.left = '50%';
+    var msg = el('div', 'pg-msg', '拖动盘子接食物，接苦瓜🥒扣分');
+    panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
+    var plateX = 50, foods = [], run = false, score = 0, last = 0, spawn = 0, stopTimer = null;
+    function move(e) {
+      var r = stage.getBoundingClientRect();
+      plateX = Math.max(8, Math.min(92, (e.clientX - r.left) / r.width * 100));
+      plate.style.left = plateX + '%';
+    }
+    stage.addEventListener('pointermove', function (e) { if (e.buttons || e.pointerType === 'touch') move(e); });
+    stage.addEventListener('pointerdown', move);
+    var menu = [['🍡', 3], ['🍮', 2], ['🍯', 2], ['🍔', 2], ['🍦', 2], ['🥒', -3]];
+    function loop(ts) {
+      if (!run) return;
+      var dt = Math.min(50, ts - last); last = ts; spawn -= dt;
+      if (spawn <= 0) {
+        spawn = 620;
+        var m = menu[Math.random() < 0.18 ? 5 : (Math.random() * 5) | 0];
+        var f = el('div', 'pg-food', m[0]); stage.appendChild(f);
+        foods.push({ el: f, x: 6 + Math.random() * 88, y: -40, v: 0.16 + Math.random() * 0.12, p: m[1] });
+      }
+      foods = foods.filter(function (f) {
+        f.y += f.v * dt; f.el.style.left = f.x + '%'; f.el.style.top = f.y + 'px';
+        if (f.y > stage.clientHeight - 64 && f.y < stage.clientHeight - 16 && Math.abs(f.x - plateX) < 11) {
+          score += f.p; scoreEl.textContent = score;
+          if (f.p < 0) act('ShakeHead');
+          f.el.remove(); return false;
+        }
+        if (f.y > stage.clientHeight + 10) { f.el.remove(); return false; }
+        return true;
+      });
+      requestAnimationFrame(loop);
+    }
+    function stop() { run = false; if (stopTimer) stopTimer(); foods.forEach(function (f) { f.el.remove(); }); foods = []; }
+    onStop(stop);
+    head.btn.onclick = function () {
+      stop(); score = 0; scoreEl.textContent = 0; run = true;
+      msg.textContent = '接住好吃的，躲开苦瓜！';
+      last = performance.now(); requestAnimationFrame(loop);
+      stopTimer = countdown(timeEl, function () { var s = score; stop(); finish('catch', s, msg, '时间到！'); });
+    };
+  }
+
+  /* ---------- 2 戳熊大作战 ---------- */
+  function gameWhack(panel) {
+    var head = bar('分数 <b>0</b>　时间 <b>30</b>s');
+    var scoreEl = head.bar.querySelectorAll('b')[0], timeEl = head.bar.querySelectorAll('b')[1];
+    var holes = el('div', 'pg-holes');
+    var msg = el('div', 'pg-msg', '戳探头的熊🐻 +2，别戳睡觉的💤 -3');
+    panel.appendChild(head.bar); panel.appendChild(holes); panel.appendChild(msg);
+    var score = 0, run = false, popT = null, stopTimer = null;
+    for (var i = 0; i < 9; i++) {
+      var h = el('div', 'pg-hole');
+      h.onclick = (function (hole) {
+        return function () {
+          if (!run) return;
+          if (hole.dataset.s === 'bear') { score += 2; hole.textContent = '💫'; hole.dataset.s = ''; }
+          else if (hole.dataset.s === 'sleep') { score -= 3; hole.textContent = '😖'; hole.dataset.s = ''; act('Shy'); }
+          scoreEl.textContent = score;
+        };
+      })(h);
+      holes.appendChild(h);
+    }
+    function pop() {
+      if (!run) return;
+      var hs = holes.children;
+      for (var j = 0; j < hs.length; j++) { hs[j].textContent = ''; hs[j].dataset.s = ''; }
+      var n = 1 + ((Math.random() * 2) | 0);
+      for (var k = 0; k < n; k++) {
+        var hole = hs[(Math.random() * 9) | 0];
+        var sleep = Math.random() < 0.22;
+        hole.textContent = sleep ? '💤' : '🐻';
+        hole.dataset.s = sleep ? 'sleep' : 'bear';
+      }
+      popT = setTimeout(pop, 750);
+    }
+    function stop() {
+      run = false; clearTimeout(popT); if (stopTimer) stopTimer();
+      for (var j = 0; j < holes.children.length; j++) holes.children[j].textContent = '';
+    }
+    onStop(stop);
+    head.btn.onclick = function () {
+      stop(); score = 0; scoreEl.textContent = 0; run = true; pop();
+      stopTimer = countdown(timeEl, function () { var s = score; stop(); finish('whack', s, msg, '时间到！'); });
+    };
+  }
+
+  /* ---------- 3 三杯藏糖葫芦 ---------- */
+  function gameShell(panel) {
+    var head = bar('猜中 <b>0</b> 次　玩了 <b>0</b> 局', '开始藏');
+    var winEl = head.bar.querySelectorAll('b')[0], roundEl = head.bar.querySelectorAll('b')[1];
+    var stage = el('div', 'pg-stage');
+    var msg = el('div', 'pg-msg', '盯住藏糖葫芦的杯子');
+    panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
+    var pos = [18, 50, 82], ballAt = 1, shuffling = false, wins = 0, rounds = 0, cups = [], timers = [];
+    for (var i = 0; i < 3; i++) {
+      var c = el('div', 'pg-cup', '🥤');
+      c.style.left = pos[i] + '%';
+      c.onclick = (function (idx) {
+        return function () {
+          if (shuffling || cups[idx].dataset.r !== '1') return;
+          cups.forEach(function (x) { x.dataset.r = ''; });
+          rounds++; roundEl.textContent = rounds;
+          cups[ballAt].textContent = '🍡';
+          if (idx === ballAt) {
+            wins++; winEl.textContent = wins;
+            var r = award('shell', 3);
+            msg.textContent = '猜中啦！糖葫芦归你 🎉' + (r.awarded ? ' 火星 +' + r.awarded + ' ⭐' : (r.note ? '（' + r.note + '）' : ''));
+            act('Happy');
+          } else {
+            var r2 = award('shell', 1);
+            msg.textContent = '不在这个杯子里，再来一局' + (r2.awarded ? '（参与火星 +' + r2.awarded + ' ⭐）' : '');
+            act('Comfort');
+          }
+        };
+      })(i);
+      stage.appendChild(c); cups.push(c);
+    }
+    onStop(function () { timers.forEach(clearTimeout); timers.forEach(clearInterval); shuffling = false; });
+    head.btn.onclick = function () {
+      if (shuffling) return;
+      shuffling = true; ballAt = (Math.random() * 3) | 0;
+      cups.forEach(function (cup, idx) { cup.textContent = idx === ballAt ? '🍡' : '🥤'; cup.dataset.r = ''; });
+      msg.textContent = '看好啦，糖葫芦藏在这个杯子下面…';
+      timers.push(setTimeout(function () {
+        cups.forEach(function (cup) { cup.textContent = '🥤'; });
+        var swaps = 0;
+        var iv = setInterval(function () {
+          var a = (Math.random() * 3) | 0, b = (Math.random() * 3) | 0;
+          if (a === b) b = (b + 1) % 3;
+          var tmp = pos[a]; pos[a] = pos[b]; pos[b] = tmp;
+          cups.forEach(function (cup, idx) { cup.style.left = pos[idx] + '%'; });
+          if (++swaps >= 7) {
+            clearInterval(iv); shuffling = false;
+            cups.forEach(function (cup) { cup.dataset.r = '1'; });
+            msg.textContent = '糖葫芦在哪个杯子下面？点它！';
+          }
+        }, 480);
+        timers.push(iv);
+      }, 1100));
+    };
+  }
+
+  /* ---------- 4 泡泡戳戳 ---------- */
+  function gameBubble(panel) {
+    var head = bar('分数 <b>0</b>　时间 <b>30</b>s');
+    var scoreEl = head.bar.querySelectorAll('b')[0], timeEl = head.bar.querySelectorAll('b')[1];
+    var stage = el('div', 'pg-stage');
+    var msg = el('div', 'pg-msg', '点破上升的泡泡，带星星⭐的 3 分');
+    panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
+    var bubs = [], run = false, score = 0, last = 0, spawn = 0, stopTimer = null;
+    function loop(ts) {
+      if (!run) return;
+      var dt = Math.min(50, ts - last); last = ts; spawn -= dt;
+      if (spawn <= 0) {
+        spawn = 520;
+        var star = Math.random() < 0.2;
+        var b = el('div', 'pg-bubble', star ? '⭐' : '');
+        var o = { el: b, x: 8 + Math.random() * 84, y: stage.clientHeight + 10, v: 0.11 + Math.random() * 0.1, p: star ? 3 : 1 };
+        b.onclick = function () {
+          score += o.p; scoreEl.textContent = score;
+          b.remove(); bubs = bubs.filter(function (x) { return x !== o; });
+        };
+        stage.appendChild(b); bubs.push(o);
+      }
+      bubs = bubs.filter(function (o) {
+        o.y -= o.v * dt; o.el.style.left = o.x + '%'; o.el.style.top = o.y + 'px';
+        if (o.y < -60) { o.el.remove(); return false; }
+        return true;
+      });
+      requestAnimationFrame(loop);
+    }
+    function stop() { run = false; if (stopTimer) stopTimer(); bubs.forEach(function (o) { o.el.remove(); }); bubs = []; }
+    onStop(stop);
+    head.btn.onclick = function () {
+      stop(); score = 0; scoreEl.textContent = 0; run = true;
+      last = performance.now(); requestAnimationFrame(loop);
+      stopTimer = countdown(timeEl, function () { var s = score; stop(); finish('bubble', s, msg, '时间到！'); });
+    };
+  }
+
+  /* ---------- 5 切团子 ---------- */
+  function gameSlice(panel) {
+    var head = bar('分数 <b>0</b>　时间 <b>30</b>s');
+    var scoreEl = head.bar.querySelectorAll('b')[0], timeEl = head.bar.querySelectorAll('b')[1];
+    var stage = el('div', 'pg-stage');
+    var msg = el('div', 'pg-msg', '手指滑动切飞起来的团子，别切苦瓜🥒');
+    panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
+    var items = [], run = false, score = 0, last = 0, spawn = 0, stopTimer = null;
+    function loop(ts) {
+      if (!run) return;
+      var dt = Math.min(50, ts - last); last = ts; spawn -= dt;
+      if (spawn <= 0) {
+        spawn = 650;
+        var bad = Math.random() < 0.2;
+        var it = el('div', 'pg-slice', bad ? '🥒' : ['🍡', '🍮', '🍓', '🍊'][(Math.random() * 4) | 0]);
+        var o = { el: it, x: 10 + Math.random() * 80, y: stage.clientHeight + 10, vy: -(0.42 + Math.random() * 0.15), p: bad ? -3 : 2, cut: false };
+        stage.appendChild(it); items.push(o);
+      }
+      items = items.filter(function (o) {
+        o.vy += 0.0009 * dt; o.y += o.vy * dt;
+        o.el.style.left = o.x + '%'; o.el.style.top = o.y + 'px';
+        if (o.y > stage.clientHeight + 50) { o.el.remove(); return false; }
+        return true;
+      });
+      requestAnimationFrame(loop);
+    }
+    stage.addEventListener('pointermove', function (e) {
+      if (!run) return;
+      var r = stage.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width * 100, y = e.clientY - r.top;
+      items.forEach(function (o) {
+        if (!o.cut && Math.abs(o.x - x) < 9 && Math.abs(o.y - y) < 42) {
+          o.cut = true; score += o.p; scoreEl.textContent = score;
+          o.el.textContent = o.p > 0 ? '💥' : '😖';
+          if (o.p < 0) act('ShakeHead');
+          setTimeout(function () { o.el.remove(); }, 180);
+        }
+      });
+    });
+    function stop() { run = false; if (stopTimer) stopTimer(); items.forEach(function (o) { o.el.remove(); }); items = []; }
+    onStop(stop);
+    head.btn.onclick = function () {
+      stop(); score = 0; scoreEl.textContent = 0; run = true;
+      last = performance.now(); requestAnimationFrame(loop);
+      stopTimer = countdown(timeEl, function () { var s = score; stop(); finish('slice', s, msg, '时间到！'); });
+    };
+  }
+
+  /* ---------- 6 钓鱼 ---------- */
+  function gameFish(panel) {
+    var head = bar('钓到 <b>0</b> 条', '抛竿');
+    var countEl = head.bar.querySelector('b');
+    var stage = el('div', 'pg-stage',
+      '<div class="pg-big">🐻🎣</div><div class="pg-fishbar"><div class="pg-needle"></div></div>');
+    var big = stage.querySelector('.pg-big'), needle = stage.querySelector('.pg-needle');
+    var msg = el('div', 'pg-msg', '抛竿后，指针到绿色区时点收杆');
+    panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
+    var running = false, pos = 0, dir = 1, count = 0, iv = null;
+    onStop(function () { running = false; clearInterval(iv); head.btn.textContent = '抛竿'; });
+    head.btn.onclick = function () {
+      if (!running) {
+        running = true; head.btn.textContent = '收杆！';
+        big.textContent = '🐻🎣🌊'; msg.textContent = '等指针到绿色区…';
+        iv = setInterval(function () {
+          pos += dir * 2.2;
+          if (pos > 98 || pos < 0) dir *= -1;
+          needle.style.left = pos + '%';
+        }, 16);
+      } else {
+        running = false; clearInterval(iv); head.btn.textContent = '抛竿';
+        if (pos >= 45 && pos <= 60) {
+          count++; countEl.textContent = count;
+          big.textContent = '🐻🐟';
+          var r = award('fish', 3);
+          msg.textContent = '钓到了！熊开心得转圈 🎉' + (r.awarded ? ' 火星 +' + r.awarded + ' ⭐' : (r.note ? '（' + r.note + '）' : ''));
+          act('Spin');
+        } else if (pos >= 35 && pos <= 70) {
+          big.textContent = '🐻💦';
+          var r2 = award('fish', 1);
+          msg.textContent = '鱼跑了，就差一点…' + (r2.awarded ? '（参与火星 +' + r2.awarded + ' ⭐）' : '');
+          act('Comfort');
+        } else {
+          big.textContent = '🐻🥒';
+          award('fish', 0);
+          msg.textContent = '钓上来一根苦瓜，熊摇头了';
+          act('ShakeHead');
+        }
+      }
+    };
+  }
+
+  /* ---------- 7 熊熊翻牌 ---------- */
+  function gameMemory(panel) {
+    var head = bar('配对 <b>0</b>/4　步数 <b>0</b>', '洗牌');
+    var matchEl = head.bar.querySelectorAll('b')[0], stepEl = head.bar.querySelectorAll('b')[1];
+    var stage = el('div', 'pg-stage', '<div class="pg-cards"></div>');
+    stage.style.height = 'auto'; stage.style.minHeight = '262px'; stage.style.touchAction = 'manipulation';
+    var cards = stage.firstChild;
+    var msg = el('div', 'pg-msg', '翻出两张一样的熊表情');
+    panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
+    var open = [], matched = 0, steps = 0, lock = false;
+    function deal() {
+      var faces = ['😊', '😴', '😋', '🤔', '😊', '😴', '😋', '🤔']
+        .sort(function () { return Math.random() - 0.5; });
+      cards.innerHTML = ''; open = []; matched = 0; steps = 0; lock = false;
+      matchEl.textContent = 0; stepEl.textContent = 0;
+      msg.textContent = '翻出两张一样的熊表情';
+      faces.forEach(function (f) {
+        var c = el('div', 'pg-card', '🐾');
+        c.dataset.f = f;
+        c.onclick = function () {
+          if (lock || c.classList.contains('done') || open.indexOf(c) >= 0) return;
+          c.textContent = f; open.push(c);
+          if (open.length === 2) {
+            steps++; stepEl.textContent = steps; lock = true;
+            setTimeout(function () {
+              if (open[0].dataset.f === open[1].dataset.f) {
+                open.forEach(function (x) { x.classList.add('done'); });
+                matched++; matchEl.textContent = matched;
+                if (matched === 4) {
+                  var stars = steps <= 8 ? 5 : steps <= 11 ? 4 : steps <= 14 ? 3 : 2;
+                  var r = award('memory', stars);
+                  msg.textContent = '全部配对成功！用了 ' + steps + ' 步，熊举奖杯啦 🏆' +
+                    (r.awarded ? ' 火星 +' + r.awarded + ' ⭐' : (r.note ? '（' + r.note + '）' : ''));
+                  act('Trophy');
+                } else { msg.textContent = '配对成功！'; act('Clap'); }
+              } else {
+                open.forEach(function (x) { x.textContent = '🐾'; });
+              }
+              open = []; lock = false;
+            }, 650);
+          }
+        };
+        cards.appendChild(c);
+      });
+    }
+    head.btn.onclick = deal;
+    deal();
+  }
+
+  /* ---------- 8 每日抽签 ---------- */
+  var FORTUNES = [
+    '🌟 大吉<br>宜：刷题、吃糖葫芦<br>忌：熬夜<br>熊说：今天的你闪闪发光',
+    '🍀 吉<br>宜：复习错题、早睡<br>忌：空腹刷题<br>熊说：慢慢来，比较快',
+    '🍮 中吉<br>宜：吃布丁、听听力<br>忌：纠结一道题太久<br>熊说：甜一下再继续',
+    '🌙 小吉<br>宜：散步、喝热水<br>忌：和自己较劲<br>熊说：休息也是努力的一部分',
+    '🎁 惊喜签<br>宜：投喂小熊<br>忌：忘记夸自己<br>熊说：你已经很棒啦'
+  ];
+  function gameFortune(panel) {
+    var head = bar('今日运势', '抽一签');
+    var stage = el('div', 'pg-stage', '<div class="pg-fortune">🐻<br>点右上角抽一签<br>看看熊今天说什么</div>');
+    var box = stage.firstChild;
+    var msg = el('div', 'pg-msg', '每天抽一次，奖励火星 +3 ⭐');
+    panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
+    /* 已抽过则直接显示今日签 */
+    try {
+      if (window.__petGameFortuneToday) {
+        var prev = window.__petGameFortuneToday();
+        if (prev) { box.innerHTML = prev; msg.textContent = '这是你今天的签，明天再来抽哦'; head.btn.disabled = true; head.btn.textContent = '已抽过'; }
+      }
+    } catch (e) {}
+    head.btn.onclick = function () {
+      head.btn.disabled = true;
+      box.innerHTML = '🐻💭<br>熊正在摇签筒…';
+      act('Offer');
+      setTimeout(function () {
+        var text = FORTUNES[(Math.random() * FORTUNES.length) | 0];
+        box.innerHTML = text;
+        var r = award('fortune', 3);
+        try { if (window.__petGameSaveFortune) window.__petGameSaveFortune(text); } catch (e) {}
+        msg.textContent = r.awarded ? '奖励火星 +' + r.awarded + ' ⭐，明天再来抽哦'
+          : (r.note ? r.note + '，明天再来抽哦' : '明天再来抽哦');
+        head.btn.textContent = '已抽过';
+        act('Heart');
+      }, 700);
+    };
+  }
+
+  var BUILDERS = [gameCatch, gameWhack, gameShell, gameBubble, gameSlice, gameFish, gameMemory, gameFortune];
+
+  function init() {
+    if (document.getElementById('petGames')) return true;
+    var stage = document.getElementById('petStage');
+    if (!stage) return false;
+    /* 舞台左下角手柄按钮，与右下投喂盘子对称 */
+    var pad = el('button', 'pg-pad',
+      '<span class="pg-pad-dish">🎮</span><small>小游戏</small>');
+    pad.type = 'button';
+    pad.setAttribute('aria-label', '打开小游戏乐园');
+    stage.appendChild(pad);
+    /* 底部抽屉面板 */
+    var backdrop = el('div', 'pg-backdrop');
+    var box = el('section', '', '');
+    box.id = 'petGames';
+    box.setAttribute('aria-label', '轻松熊小游戏乐园');
+    box.innerHTML = '<div class="pg-handle"></div>' +
+      '<div class="pg-head"><span class="pg-title">🎮 小游戏乐园</span>' +
+      '<button type="button" class="pg-close" aria-label="关闭小游戏">✕</button></div>' +
+      '<div class="pg-sub">陪小熊玩一会儿 · 每游戏每天前3局有火星奖励，单局最高5星</div>';
+    var grid = el('div', 'pg-grid');
+    var panels = [];
+    GAMES.forEach(function (g, i) {
+      var b = el('button', i === 0 ? 'on' : '',
+        '<span class="pg-ico">' + g[1] + '</span><span class="pg-name">' + g[2] + '</span>');
+      b.type = 'button';
+      b.onclick = function () {
+        stopAll();
+        grid.querySelectorAll('button').forEach(function (x, j) { x.classList.toggle('on', i === j); });
+        panels.forEach(function (p, j) { p.style.display = i === j ? '' : 'none'; });
+      };
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+    GAMES.forEach(function (g, i) {
+      var p = el('div', 'pg-panel');
+      if (i !== 0) p.style.display = 'none';
+      box.appendChild(p);
+      panels.push(p);
+      BUILDERS[i](p);
+    });
+    document.body.appendChild(backdrop);
+    document.body.appendChild(box);
+    function openDrawer() {
+      backdrop.classList.add('open');
+      box.classList.add('open');
+      act('Wave');
+    }
+    function closeDrawer() {
+      stopAll();
+      backdrop.classList.remove('open');
+      box.classList.remove('open');
+    }
+    pad.onclick = openDrawer;
+    backdrop.onclick = closeDrawer;
+    box.querySelector('.pg-close').onclick = closeDrawer;
+    return true;
+  }
+  if (!init()) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      if (init() || ++tries > 40) clearInterval(iv);
+    }, 300);
+  }
+})();
