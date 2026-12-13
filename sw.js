@@ -1,8 +1,8 @@
 /* Offline cache: precache app shell, stale-while-revalidate same-origin GETs. */
-var CACHE = 'quiz-v99';
+var CACHE = 'quiz-v100';
 var SHELL = [
   './', 'english.html', 'listening.html',
-  'assets/enhance.css?v=99', 'assets/enhance.js?v=99',
+  'assets/enhance.css?v=100', 'assets/enhance.js?v=100',
   'assets/ach-icons.js', 'assets/food-icons.js', 'assets/plate-icon.js',
   'assets/data/english-data.js', 'assets/data/listening-data.js',
   'manifest.webmanifest', 'icon.svg'
@@ -24,6 +24,25 @@ self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   var url = new URL(e.request.url);
   if (url.origin !== location.origin) return; /* audio/model CDN: network only */
+  /* virtual binary GLB: decode the .b64 text file here so the page
+     loads a normal .glb URL instead of a Blob (old iOS Safari) */
+  if (/rilakkuma\.glb$/.test(url.pathname)) {
+    e.respondWith(caches.open(CACHE).then(function (cache) {
+      return cache.match(e.request).then(function (hit) {
+        if (hit) return hit;
+        return fetch(url.pathname + '.b64?v=100').then(function (r) { return r.text(); })
+          .then(function (b64) {
+            var bin = atob(b64.replace(/\s+/g, ''));
+            var bytes = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            var res = new Response(bytes, { headers: { 'Content-Type': 'model/gltf-binary' } });
+            cache.put(e.request, res.clone());
+            return res;
+          });
+      });
+    }));
+    return;
+  }
   /* HTML: network-first so account/sync fixes reach iOS immediately,
      cache only as offline fallback. Assets: stale-while-revalidate. */
   var isPage = e.request.mode === 'navigate' || /\.html$/.test(url.pathname) ||

@@ -48,7 +48,18 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
   /* ---------- PWA ---------- */
   function initPWA() {
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      var hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.register(prefix + 'sw.js').catch(function () {});
+      /* when an updated SW takes over, reload once so stale cached
+         assets (old model-viewer lib) cannot stick on iOS */
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) return;
+        try {
+          if (sessionStorage.getItem('quizSwReloaded')) return;
+          sessionStorage.setItem('quizSwReloaded', '1');
+        } catch (e) {}
+        location.reload();
+      });
     }
   }
 
@@ -551,49 +562,94 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     hit.addEventListener('pointercancel', endDrag);
     hit.addEventListener('dblclick', function () { manual = false; place(); act('Peek'); });
 
-    /* ---------- model loading (lazy, self-hosted first) ---------- */
+    /* ---------- model loading: multi-strategy for old iOS Safari ----------
+       Strategy order: SW-served binary .glb -> Blob -> data URI.
+       Each attempt has a timeout; final failure shows a diagnostic
+       bubble so the user can screenshot the reason code. */
     function setSrc(src) { if (src && mv.getAttribute('src') !== src) mv.setAttribute('src', src); }
+    var loadAttempt = 0, loadTimer = null, diagCode = '';
+    function webglOK() {
+      try {
+        var c = document.createElement('canvas');
+        return !!(window.WebGLRenderingContext &&
+          (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')));
+      } catch (e) { return false; }
+    }
     function loadLibrary() {
       if (window.customElements && customElements.get('model-viewer')) return Promise.resolve();
       return new Promise(function (resolve, reject) {
         var sc = document.createElement('script');
         sc.type = 'module';
-        sc.src = prefix + 'assets/model-viewer.min.js';
-        sc.onload = resolve; sc.onerror = reject;
+        sc.src = prefix + 'assets/model-viewer.min.js?v=100';
+        sc.onload = function () {
+          /* module scripts execute async; wait for element definition */
+          var n = 0;
+          (function poll() {
+            if (window.customElements && customElements.get('model-viewer')) resolve();
+            else if (++n > 50) reject(new Error('lib-define'));
+            else setTimeout(poll, 200);
+          })();
+        };
+        sc.onerror = function () { reject(new Error('lib-load')); };
         document.head.appendChild(sc);
       });
     }
+    function fetchB64() {
+      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=100', { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
+    }
+    function tryStrategy(n) {
+      if (ready) return;
+      loadAttempt = n;
+      clearTimeout(loadTimer);
+      loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
+      if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
+        /* SW intercepts this and serves decoded binary GLB (no Blob) */
+        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=100');
+      } else if (n <= 1) {
+        fetchB64().then(function (b64) {
+          var bin = atob(b64.replace(/\s+/g, ''));
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          if (!ready) setSrc(URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' })));
+        }).catch(function (e) { diagCode = String(e && e.message || e); tryStrategy(n + 1); });
+      } else if (n === 2) {
+        fetchB64().then(function (b64) {
+          if (!ready) setSrc('data:model/gltf-binary;base64,' + b64.replace(/\s+/g, ''));
+        }).catch(function (e) { diagCode = String(e && e.message || e); tryStrategy(n + 1); });
+      } else {
+        clearTimeout(loadTimer);
+        if (!ready && typeof say === 'function') {
+          say('小熊没加载出来（' + (diagCode || 'model') + '），截图发给开发者看看', 12000);
+        }
+      }
+    }
     mv.addEventListener('error', function () {
-      if (fallbackSrc && mv.getAttribute('src') !== fallbackSrc) setSrc(fallbackSrc);
+      diagCode = 'model-err' + loadAttempt;
+      if (!ready) tryStrategy(loadAttempt + 1);
     });
     mv.addEventListener('load', function () {
       ready = true;
+      clearTimeout(loadTimer);
       dock.classList.add('loaded');
       place();
       if (view === 'home') act('Peek');
       else toIdle();
     });
     function load() {
-      loadLibrary().then(function () {
-        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb', { method: 'HEAD' });
-      }).then(function (r) {
-        if (r.ok) { setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb'); return null; }
-        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=99', {cache:'no-cache'});
-      }).then(function (r) { return r && r.ok ? r.text() : null; })
-      .then(function (b64) {
-        if (!b64) { if (!mv.getAttribute('src')) setSrc(fallbackSrc); return null; }
-        var bin = atob(b64.replace(/\s+/g, ''));
-        var bytes = new Uint8Array(bin.length);
-        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return new Blob([bytes], { type: 'model/gltf-binary' });
-      }).then(function (blob) {
-        if (blob) setSrc(URL.createObjectURL(blob));
-      }).catch(function () { if (!mv.getAttribute('src')) setSrc(fallbackSrc); });
+      if (!webglOK()) { diagCode = 'webgl'; tryStrategy(99); return; }
+      loadLibrary().then(function () { tryStrategy(0); })
+        .catch(function (e) {
+          diagCode = String(e && e.message || e);
+          /* one retry with cache-bust, old iOS may hold a bad cached lib */
+          setTimeout(function () {
+            loadLibrary().then(function () { tryStrategy(0); })
+              .catch(function () { tryStrategy(99); });
+          }, 3000);
+        });
     }
     place();
     load();
-    setTimeout(function () { if (!ready) load(); }, 8000);
-    setTimeout(function () { if (!ready) load(); }, 20000);
   }
 
   /* ---------- accessibility touch-ups ---------- */
