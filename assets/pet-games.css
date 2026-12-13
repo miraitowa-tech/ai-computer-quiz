@@ -229,3 +229,6 @@ html.dark .pg-bear3d,html.dark .pg-ico3d{filter:invert(1) hue-rotate(180deg)}
 .pg-catch-new{border-radius:999px;padding:4px 12px;font-weight:900;font-size:14px;color:#fff;background:linear-gradient(#f2b33d,#e8873a)}
 .pg-catch-size{font-size:18px;font-weight:800}
 .pg-catch-reward{font-size:14px;opacity:.8;margin-top:5px}
+
+/* v120 深色模式 canvas 反反色，画真实颜色（夜钓月亮星星/洗澡泥土） */
+html.dark .pg-bath{filter:invert(1) hue-rotate(180deg)}
