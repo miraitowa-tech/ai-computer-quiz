@@ -242,50 +242,200 @@
     };
   }
 
-  /* ---------- 5 切团子 ---------- */
+  /* ---------- 5 切团子 ----------
+     Canvas slicing engine adapted from aa-ayushadhikari/fruitninja
+     (MIT License, https://github.com/aa-ayushadhikari/fruitninja):
+     Fruit / FruitSlice / Particle / ComboSplash structure, rethemed to
+     this site's foods; bitter melon acts as the bomb (-3, game continues).
+     Copyright (c) aa-ayushadhikari. MIT: permission is granted, free of
+     charge, to use, copy, modify and distribute this software, provided
+     this copyright and permission notice are included. The software is
+     provided "as is", without warranty of any kind. */
   function gameSlice(panel) {
     var head = bar('分数 <b>0</b>　时间 <b>30</b>s');
     var scoreEl = head.bar.querySelectorAll('b')[0], timeEl = head.bar.querySelectorAll('b')[1];
-    var stage = el('div', 'pg-stage');
+    var stage = el('div', 'pg-stage', '<canvas class="pg-ninja"></canvas>');
+    var canvas = stage.querySelector('.pg-ninja'), ctx = canvas.getContext('2d');
     var msg = el('div', 'pg-msg', '手指滑动切飞起来的团子，别切苦瓜🥒');
     panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
-    var items = [], run = false, score = 0, last = 0, spawn = 0, stopTimer = null;
+    var FOODS = [
+      { emoji: '🍡', juice: ['#f6a8c1', '#ffffff', '#a8d8a8'] },
+      { emoji: '🍮', juice: ['#f7c873', '#fff3d6', '#e8a33d'] },
+      { emoji: '🍓', juice: ['#e84a5f', '#ffb3c1', '#7bc47f'] },
+      { emoji: '🍊', juice: ['#f59e42', '#ffd9a0', '#7bc47f'] },
+      { emoji: '🍯', juice: ['#f2b33d', '#ffe6b0', '#d98a1f'] }
+    ];
+    var BOMB = { emoji: '🥒', juice: ['#5da85f', '#a8d8a8', '#3d7a40'] };
+    var GRAV = 0.0016, run = false, score = 0, last = 0, spawn = 0, stopTimer = null;
+    var fruits = [], slices = [], particles = [], splashes = [], trail = [];
+    var lastCutAt = 0, combo = 0, lastPX = null, lastPY = null;
+    var emojiCache = {};
+    function emojiCanvas(emoji, size) {
+      var key = emoji + size;
+      if (!emojiCache[key]) {
+        var c = document.createElement('canvas'); c.width = c.height = size * 2;
+        var g = c.getContext('2d');
+        g.font = size + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(emoji, size, size + 2);
+        emojiCache[key] = c;
+      }
+      return emojiCache[key];
+    }
+    function Fruit(x, y, vx, vy, food, bad) {
+      this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+      this.food = food; this.bad = bad; this.radius = 34;
+      this.rotation = Math.random() * 0.6 - 0.3;
+      this.rotationSpeed = (Math.random() - 0.5) * 0.004;
+      this.sliced = false;
+    }
+    Fruit.prototype.update = function (dt) {
+      this.vy += GRAV * dt; this.x += this.vx * dt; this.y += this.vy * dt;
+      this.rotation += this.rotationSpeed * dt;
+    };
+    Fruit.prototype.render = function (g) {
+      var size = this.radius * 2, off = emojiCanvas(this.food.emoji, size);
+      g.save(); g.translate(this.x, this.y); g.rotate(this.rotation);
+      g.drawImage(off, -size, -size, size * 2, size * 2); g.restore();
+    };
+    function FruitSlice(fruit, half) {
+      this.x = fruit.x; this.y = fruit.y; this.emoji = fruit.food.emoji;
+      this.half = half; this.size = fruit.radius * 2;
+      this.vx = fruit.vx + (half === 'left' ? -1 : 1) * (0.10 + Math.random() * 0.10);
+      this.vy = fruit.vy * 0.6 - 0.10 - Math.random() * 0.06;
+      this.rotation = fruit.rotation;
+      this.rotationSpeed = fruit.rotationSpeed + (half === 'left' ? -1 : 1) * (0.004 + Math.random() * 0.005);
+      this.life = 1;
+    }
+    FruitSlice.prototype.update = function (dt) {
+      this.vy += GRAV * dt; this.x += this.vx * dt; this.y += this.vy * dt;
+      this.rotation += this.rotationSpeed * dt; this.life -= dt / 1400;
+    };
+    FruitSlice.prototype.render = function (g) {
+      if (this.life <= 0) return;
+      var off = emojiCanvas(this.emoji, this.size), w = off.width, h = off.height;
+      g.save(); g.globalAlpha = Math.min(1, this.life * 1.6);
+      g.translate(this.x, this.y); g.rotate(this.rotation);
+      g.beginPath();
+      if (this.half === 'left') g.rect(-this.size, -this.size, this.size, this.size * 2);
+      else g.rect(0, -this.size, this.size, this.size * 2);
+      g.clip();
+      g.drawImage(off, -this.size, -this.size, this.size * 2, this.size * 2);
+      g.restore();
+    };
+    function Particle(x, y, color) {
+      var a = Math.random() * Math.PI * 2, sp = 0.08 + Math.random() * 0.34;
+      this.x = x; this.y = y; this.vx = Math.cos(a) * sp; this.vy = Math.sin(a) * sp - 0.14;
+      this.r = 2 + Math.random() * 4; this.color = color; this.life = 1;
+    }
+    Particle.prototype.update = function (dt) {
+      this.vy += 0.0013 * dt; this.x += this.vx * dt; this.y += this.vy * dt; this.life -= dt / 700;
+    };
+    Particle.prototype.render = function (g) {
+      if (this.life <= 0) return;
+      g.globalAlpha = Math.max(0, this.life); g.fillStyle = this.color;
+      g.beginPath(); g.arc(this.x, this.y, this.r, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    };
+    function ComboSplash(text, x, y) { this.text = text; this.x = x; this.y = y; this.life = 1; }
+    ComboSplash.prototype.update = function (dt) { this.y -= 0.045 * dt; this.life -= dt / 950; };
+    ComboSplash.prototype.render = function (g) {
+      if (this.life <= 0) return;
+      g.save(); g.globalAlpha = Math.min(1, this.life * 1.8);
+      g.font = '800 30px system-ui, sans-serif'; g.textAlign = 'center';
+      g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.9)';
+      g.strokeText(this.text, this.x, this.y);
+      g.fillStyle = '#e8873a'; g.fillText(this.text, this.x, this.y);
+      g.restore();
+    };
+    function burst(fruit) {
+      var n = fruit.bad ? 22 : 16;
+      for (var i = 0; i < n; i++)
+        particles.push(new Particle(fruit.x, fruit.y, fruit.food.juice[i % fruit.food.juice.length]));
+      if (particles.length > 240) particles.splice(0, particles.length - 240);
+    }
+    function spawnFruit() {
+      var W = canvas.width, H = canvas.height;
+      var bad = Math.random() < 0.18;
+      var x = W * (0.15 + Math.random() * 0.7);
+      var vx = (W / 2 - x) / H * (0.10 + Math.random() * 0.10);
+      var vy = -(0.95 + Math.random() * 0.25) * Math.sqrt(Math.max(0.6, H / 640));
+      fruits.push(new Fruit(x, H + 50, vx, vy, bad ? BOMB : FOODS[(Math.random() * FOODS.length) | 0], bad));
+    }
     function loop(ts) {
       if (!run) return;
       var dt = Math.min(50, ts - last); last = ts; spawn -= dt;
       if (spawn <= 0) {
-        spawn = 650;
-        var bad = Math.random() < 0.2;
-        var it = el('div', 'pg-slice', bad ? '🥒' : ['🍡', '🍮', '🍓', '🍊'][(Math.random() * 4) | 0]);
-        var k = Math.max(1, stage.clientHeight / 262);
-        var o = { el: it, x: 10 + Math.random() * 80, y: stage.clientHeight + 10, vy: -(0.42 + Math.random() * 0.15) * k, g: 0.0009 * k, p: bad ? -3 : 2, cut: false };
-        stage.appendChild(it); items.push(o);
+        spawn = 620 + Math.random() * 350;
+        spawnFruit();
+        if (Math.random() < 0.35) spawnFruit();
       }
-      items = items.filter(function (o) {
-        o.vy += (o.g || 0.0009) * dt; o.y += o.vy * dt;
-        o.el.style.left = o.x + '%'; o.el.style.top = o.y + 'px';
-        if (o.y > stage.clientHeight + 50) { o.el.remove(); return false; }
-        return true;
+      fruits = fruits.filter(function (f) {
+        f.update(dt);
+        return f.y < canvas.height + 90;
       });
+      slices = slices.filter(function (s) { s.update(dt); return s.life > 0 && s.y < canvas.height + 90; });
+      particles = particles.filter(function (p) { p.update(dt); return p.life > 0; });
+      splashes = splashes.filter(function (s) { s.update(dt); return s.life > 0; });
+      var now = performance.now();
+      trail = trail.filter(function (p) { return now - p.t < 130; });
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      fruits.forEach(function (f) { f.render(ctx); });
+      slices.forEach(function (s) { s.render(ctx); });
+      particles.forEach(function (p) { p.render(ctx); });
+      if (trail.length > 1) {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (var i = 1; i < trail.length; i++) {
+          var f = i / trail.length;
+          ctx.strokeStyle = 'rgba(255,255,255,' + (0.15 + 0.8 * f).toFixed(2) + ')';
+          ctx.lineWidth = 1 + 7 * f;
+          ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+          ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke();
+        }
+      }
+      splashes.forEach(function (s) { s.render(ctx); });
       requestAnimationFrame(loop);
     }
     stage.addEventListener('pointermove', function (e) {
       if (!run) return;
       var r = stage.getBoundingClientRect();
-      var x = (e.clientX - r.left) / r.width * 100, y = e.clientY - r.top;
-      items.forEach(function (o) {
-        if (!o.cut && Math.abs(o.x - x) < 9 && Math.abs(o.y - y) < 42) {
-          o.cut = true; score += o.p; scoreEl.textContent = score;
-          o.el.textContent = o.p > 0 ? '💥' : '😖';
-          if (o.p < 0) act('ShakeHead');
-          setTimeout(function () { o.el.remove(); }, 180);
+      var px = (e.clientX - r.left) * canvas.width / r.width;
+      var py = (e.clientY - r.top) * canvas.height / r.height;
+      trail.push({ x: px, y: py, t: performance.now() });
+      if (trail.length > 22) trail.shift();
+      var speed = (lastPX === null) ? 0 : Math.hypot(px - lastPX, py - lastPY);
+      lastPX = px; lastPY = py;
+      if (speed < 3) return;
+      fruits.forEach(function (f) {
+        if (!f.sliced && Math.hypot(f.x - px, f.y - py) < f.radius + 14) {
+          f.sliced = true;
+          var now = performance.now();
+          combo = (now - lastCutAt < 450) ? combo + 1 : 1;
+          lastCutAt = now;
+          var gain = f.bad ? -3 : 2;
+          if (!f.bad && combo >= 3) {
+            gain += combo - 1;
+            splashes.push(new ComboSplash(combo + ' 连切！+' + (combo - 1), f.x, Math.max(46, f.y - 56)));
+          }
+          score += gain; scoreEl.textContent = score;
+          slices.push(new FruitSlice(f, 'left'), new FruitSlice(f, 'right'));
+          burst(f);
+          if (f.bad) { act('ShakeHead'); msg.textContent = '切到苦瓜啦！-3，绿色汁液溅了一身'; }
         }
       });
+      fruits = fruits.filter(function (f) { return !f.sliced; });
     });
-    function stop() { run = false; if (stopTimer) stopTimer(); items.forEach(function (o) { o.el.remove(); }); items = []; }
+    function endPointer() { lastPX = null; lastPY = null; }
+    stage.addEventListener('pointerup', endPointer);
+    stage.addEventListener('pointercancel', endPointer);
+    function stop() {
+      run = false; if (stopTimer) stopTimer();
+      fruits = []; slices = []; particles = []; splashes = []; trail = []; combo = 0;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
     onStop(stop);
     head.btn.onclick = function () {
       stop(); score = 0; scoreEl.textContent = 0; run = true;
+      msg.textContent = '手指滑动切飞起来的团子，别切苦瓜🥒';
+      canvas.width = stage.clientWidth; canvas.height = stage.clientHeight;
       last = performance.now(); requestAnimationFrame(loop);
       stopTimer = countdown(timeEl, function () { var s = score; stop(); finish('slice', s, msg, '时间到！'); });
     };

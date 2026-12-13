@@ -30,7 +30,7 @@ html.dark .pg-stage{background:linear-gradient(#2b3550,#4a3826)}
 .pg-msg{text-align:center;min-height:24px;font-size:14.5px;margin-top:8px}
 .pg-plate{position:absolute;bottom:12px;width:128px;height:64px;margin-left:-64px;text-align:center;font-size:60px;line-height:64px}
 .pg-food{position:absolute;font-size:54px;margin-left:-27px;pointer-events:none}
-.pg-slice{position:absolute;font-size:34px;margin-left:-17px;pointer-events:none}
+.pg-ninja{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .pg-bubble{position:absolute;width:54px;height:54px;margin-left:-27px;border-radius:50%;border:2px solid rgba(90,160,220,.7);background:rgba(170,220,255,.35);display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pg-holes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;height:262px;padding:14px;border-radius:14px;background:linear-gradient(#dff2ff,#fff6e8);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 html.dark .pg-holes{background:linear-gradient(#2b3550,#4a3826)}
