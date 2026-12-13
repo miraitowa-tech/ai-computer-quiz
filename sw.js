@@ -1,9 +1,9 @@
 /* Offline cache: precache app shell, stale-while-revalidate same-origin GETs. */
-var CACHE = 'quiz-v113';
+var CACHE = 'quiz-v114';
 var SHELL = [
   './', 'english.html', 'listening.html',
-  'assets/enhance.css?v=113', 'assets/enhance.js?v=113',
-  'assets/pet-games.css?v=113', 'assets/pet-games.js?v=113',
+  'assets/enhance.css?v=114', 'assets/enhance.js?v=114',
+  'assets/pet-games.css?v=114', 'assets/pet-games.js?v=114',
   'assets/ach-icons.js', 'assets/food-icons.js', 'assets/plate-icon.js',
   'assets/data/english-data.js', 'assets/data/listening-data.js',
   'manifest.webmanifest', 'icon.svg'
@@ -31,7 +31,7 @@ self.addEventListener('fetch', function (e) {
     e.respondWith(caches.open(CACHE).then(function (cache) {
       return cache.match(e.request).then(function (hit) {
         if (hit) return hit;
-        return fetch(url.pathname + '.b64?v=113').then(function (r) { return r.text(); })
+        return fetch(url.pathname + '.b64?v=114').then(function (r) { return r.text(); })
           .then(function (b64) {
             var bin = atob(b64.replace(/\s+/g, ''));
             var bytes = new Uint8Array(bin.length);

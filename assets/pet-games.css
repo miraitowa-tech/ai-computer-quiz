@@ -132,3 +132,10 @@ html.dark .pg-holes{background:linear-gradient(#24344d 0,#2e4030 55%,#24382a 100
 .pg-dex-name{font-weight:800;font-size:14px}
 .pg-dex-sub{font-size:11.5px;opacity:.75}
 .pg-dex-detail{margin-top:14px;text-align:center;font-size:14.5px;min-height:44px;line-height:1.5}
+
+/* v114 戳熊眩晕眼：螺旋眼覆盖模型熊图眼睛位置（29%/72%, 33%） */
+.pg-mole{width:96px}
+.pg-dizzy-eye{position:absolute;top:33%;transform:translate(-50%,-50%);font-size:26px;line-height:1;opacity:0;pointer-events:none;z-index:3}
+.pg-mole.bonked .pg-dizzy-eye{opacity:1;animation:pg-dizzy-spin .5s linear infinite}
+@keyframes pg-dizzy-spin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media(max-width:380px){.pg-mole{width:80px}.pg-dizzy-eye{font-size:22px}}
