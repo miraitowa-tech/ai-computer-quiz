@@ -567,7 +567,29 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
        Each attempt has a timeout; final failure shows a diagnostic
        bubble so the user can screenshot the reason code. */
     function setSrc(src) { if (src && mv.getAttribute('src') !== src) mv.setAttribute('src', src); }
-    var loadAttempt = 0, loadTimer = null, diagCode = '';
+    var loadAttempt = 0, loadTimer = null, diagCode = '', diagReported = false;
+    function reportDiag(result, code) {
+      if (diagReported) return; diagReported = true;
+      try {
+        var today = new Date().toISOString().slice(0, 10), rec = {};
+        try { rec = JSON.parse(localStorage.getItem('quizDiagReportV1') || '{}'); } catch (e) {}
+        if (rec.date !== today) rec = { date: today, count: 0 };
+        if (rec.count >= 8) return;
+        rec.count++; localStorage.setItem('quizDiagReportV1', JSON.stringify(rec));
+        var ua = navigator.userAgent || '';
+        var iosM = ua.match(/OS (\d+)[_.](\d+)(?:[_.](\d+))? like Mac OS X/);
+        var pathName = loadAttempt === 0 ? 'sw-glb' : loadAttempt === 1 ? 'blob' : loadAttempt === 2 ? 'datauri' : 'none';
+        fetch('https://quiz-api-proxy.pages.dev/diag', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+          body: JSON.stringify({
+            username: (function () { try { return localStorage.getItem('englishUsernameV1') || 'guest'; } catch (e) { return 'guest'; } })(),
+            result: result, code: code || '', path: pathName, ua: ua.slice(0, 300),
+            ios: iosM ? iosM[1] + '.' + iosM[2] + (iosM[3] ? '.' + iosM[3] : '') : '',
+            page: location.pathname + location.hash, ver: 101
+          })
+        }).catch(function () {});
+      } catch (e) {}
+    }
     function webglOK() {
       try {
         var c = document.createElement('canvas');
@@ -580,7 +602,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       return new Promise(function (resolve, reject) {
         var sc = document.createElement('script');
         sc.type = 'module';
-        sc.src = prefix + 'assets/model-viewer.min.js?v=100';
+        sc.src = prefix + 'assets/model-viewer.min.js?v=101';
         sc.onload = function () {
           /* module scripts execute async; wait for element definition */
           var n = 0;
@@ -595,7 +617,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       });
     }
     function fetchB64() {
-      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=100', { cache: 'no-cache' })
+      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=101', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
     }
     function tryStrategy(n) {
@@ -605,7 +627,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
       if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
         /* SW intercepts this and serves decoded binary GLB (no Blob) */
-        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=100');
+        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=101');
       } else if (n <= 1) {
         fetchB64().then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -619,8 +641,9 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         }).catch(function (e) { diagCode = String(e && e.message || e); tryStrategy(n + 1); });
       } else {
         clearTimeout(loadTimer);
+        reportDiag('fail', diagCode || 'model');
         if (!ready && typeof say === 'function') {
-          say('小熊没加载出来（' + (diagCode || 'model') + '），截图发给开发者看看', 12000);
+          say('小熊没加载出来，刷新试试（已自动上报）', 12000);
         }
       }
     }
@@ -630,6 +653,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     });
     mv.addEventListener('load', function () {
       ready = true;
+      reportDiag('ok', '');
       clearTimeout(loadTimer);
       dock.classList.add('loaded');
       place();
