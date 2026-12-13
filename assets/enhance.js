@@ -1903,19 +1903,43 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         body.appendChild(row);
       });
     }
-    /* 小游戏乐园奖励：每游戏每天前3局、单局上限5星、抽签每天1次；游客不发火星 */
+    /* 小游戏乐园奖励：火星每游戏每天前3局、单局上限5星、抽签每天1次；
+       好感+5/经验+10 每局结算给，每天最多10局（好感日上限+50、XP日上限+100）；
+       游客不发。好感等级 levelInfo 阈值每级+100 持续递增、无封顶。 */
     window.__petGameAward = function (id, stars) {
       if (!pet.day.games) pet.day.games = {};
-      var limit = id === 'fortune' ? 1 : 3;
-      var count = pet.day.games[id] || 0;
-      if (count >= limit) return { awarded: 0, note: id === 'fortune' ? '今天已经抽过签啦' : '今日该游戏火星已领满，明天再来' };
       var token = '';
       try { token = localStorage.getItem('englishAccountSessionV1') || ''; } catch (e) {}
-      if (!token) return { awarded: 0, note: '登录后玩游戏有火星奖励' };
-      pet.day.games[id] = count + 1;
-      var give = Math.max(0, Math.min(5, stars | 0));
-      pet.stars += give; save(); render();
-      return { awarded: give, note: give ? '' : '这局没有火星，再接再厉' };
+      if (!token) return { awarded: 0, favor: 0, xp: 0, guest: true, note: '登录后玩游戏有火星/好感/经验奖励' };
+      var limit = id === 'fortune' ? 1 : 3;
+      var count = pet.day.games[id] || 0;
+      var give = 0, note = '';
+      if (count >= limit) {
+        note = id === 'fortune' ? '今天已经抽过签啦' : '今日该游戏火星已领满';
+      } else {
+        pet.day.games[id] = count + 1;
+        give = Math.max(0, Math.min(5, stars | 0));
+        pet.stars += give;
+        if (!give) note = '这局没有火星，再接再厉';
+      }
+      var favor = 0, xp = 0;
+      pet.day.gamesFavorDay = pet.day.gamesFavorDay || 0;
+      if (pet.day.gamesFavorDay < 10) {
+        pet.day.gamesFavorDay++;
+        favor = 5; xp = 10;
+        pet.favor += favor;
+        try {
+          if (window.__quizAddXp) window.__quizAddXp(xp);
+          else {
+            var gs = JSON.parse(localStorage.getItem('englishQuizGameStateV1') || '{}');
+            gs.xp = (Number(gs.xp) || 0) + xp;
+            localStorage.setItem('englishQuizGameStateV1', JSON.stringify(gs));
+          }
+        } catch (e) {}
+      }
+      save(); render();
+      try { if (window.__quizCloudSave) window.__quizCloudSave(); } catch (e) {}
+      return { awarded: give, favor: favor, xp: xp, note: note };
     };
     window.__petGameFortuneToday = function () { return pet.day.fortuneText || ''; };
     window.__petGameSaveFortune = function (text) { pet.day.fortuneText = text; save(); };

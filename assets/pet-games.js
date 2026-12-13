@@ -33,11 +33,17 @@
     if (score >= 12) return 3; if (score >= 6) return 2;
     return score > 0 ? 1 : 0;
   }
+  function bonusTxt(r) {
+    if (r.guest) return '';
+    if (r.favor) return '，好感+' + r.favor + ' 经验+' + r.xp;
+    return '（今日好感/经验已满）';
+  }
   function finish(id, score, msgEl, label) {
     var r = award(id, starsFor(score));
     var txt = label + '得分 ' + score;
     if (r.awarded > 0) txt += '，奖励火星 +' + r.awarded + ' ⭐';
     else if (r.note) txt += '（' + r.note + '）';
+    txt += bonusTxt(r);
     if (msgEl) msgEl.textContent = txt;
     act(score >= 20 ? 'Trophy' : score >= 12 ? 'Spin' : score >= 6 ? 'Happy' : score > 0 ? 'Clap' : 'Comfort');
     return txt;
@@ -270,11 +276,11 @@
           if (idx === ballAt) {
             wins++; winEl.textContent = wins;
             var r = award('shell', 3);
-            msg.textContent = '猜中啦！糖葫芦归你 🎉' + (r.awarded ? ' 火星 +' + r.awarded + ' ⭐' : (r.note ? '（' + r.note + '）' : ''));
+            msg.textContent = '猜中啦！糖葫芦归你 🎉' + (r.awarded ? ' 火星 +' + r.awarded + ' ⭐' : (r.note ? '（' + r.note + '）' : '')) + bonusTxt(r);
             act('Happy');
           } else {
             var r2 = award('shell', 1);
-            msg.textContent = '不在这个杯子里，再来一局' + (r2.awarded ? '（参与火星 +' + r2.awarded + ' ⭐）' : '');
+            msg.textContent = '不在这个杯子里，再来一局' + (r2.awarded ? '（参与火星 +' + r2.awarded + ' ⭐）' : '') + bonusTxt(r2);
             act('Comfort');
           }
         };
@@ -1279,7 +1285,7 @@
                   var stars = steps <= 8 ? 5 : steps <= 11 ? 4 : steps <= 14 ? 3 : 2;
                   var r = award('memory', stars);
                   msg.textContent = '全部配对成功！用了 ' + steps + ' 步，熊举奖杯啦 🏆' +
-                    (r.awarded ? ' 火星 +' + r.awarded + ' ⭐' : (r.note ? '（' + r.note + '）' : ''));
+                    (r.awarded ? ' 火星 +' + r.awarded + ' ⭐' : (r.note ? '（' + r.note + '）' : '')) + bonusTxt(r);
                   act('Trophy');
                 } else { msg.textContent = '配对成功！'; act('Clap'); }
               } else {
@@ -1326,8 +1332,7 @@
         box.innerHTML = text;
         var r = award('fortune', 3);
         try { if (window.__petGameSaveFortune) window.__petGameSaveFortune(text); } catch (e) {}
-        msg.textContent = r.awarded ? '奖励火星 +' + r.awarded + ' ⭐，明天再来抽哦'
-          : (r.note ? r.note + '，明天再来抽哦' : '明天再来抽哦');
+        msg.textContent = (r.awarded ? '奖励火星 +' + r.awarded + ' ⭐' : (r.note || '')) + bonusTxt(r) + '，明天再来抽哦';
         head.btn.textContent = '已抽过';
         act('Heart');
       }, 700);
