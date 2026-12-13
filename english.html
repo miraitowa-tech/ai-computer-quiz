@@ -60,7 +60,7 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 <meta name="description" content="英语互动题库：句子翻译、选词填空与听力训练，含间隔复习。">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="英语题库"><meta name="theme-color" content="#b98a4a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=97">
+<link rel="stylesheet" href="assets/enhance.css?v=98">
 </head>
 <body><main class="wrap">
 <header class="topbar"><div class="topbar-title">🐻 英语题库</div><div class="topbar-actions"></div></header>
@@ -106,7 +106,7 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 <div class="footer">题目依据你上传的 Sentence Translation.pdf 和 Banded Cloze.pdf 整理。答题记录保存在本机，并在登录后自动备份到 Cloudflare。</div><div id="cloudState" role="status">本地保存已启用</div>
 </main>
 <nav class="bottom-nav" aria-label="主导航"><button type="button" data-view="home" class="active"><span class="bn-icon">🏠</span>首页</button><button type="button" data-view="pet"><span class="bn-icon">🐻</span>轻松熊</button><button type="button" data-view="review"><span class="bn-icon">📚</span>复习本</button><button type="button" data-view="profile"><span class="bn-icon">👤</span>个人</button></nav>
-<div class="footer" id="modelCredit">3D 角色模型：This work is based on <a href="https://sketchfab.com/3d-models/rilakkuma-8b73649972f446e1a59041861ffa2b0a" target="_blank" rel="noopener">“Rilakkuma”</a> by <a href="https://sketchfab.com/cfxrw" target="_blank" rel="noopener">Ruowen</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</div>
+<div class="footer" id="modelCredit">3D 轻松熊模型由开发者 JIA 提供制作。</div>
 <div id="gameToast" role="status" aria-live="polite"></div>
 <script src="assets/data/english-data.js"></script>
 <script>
@@ -213,7 +213,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/think-emoji.js?v=95"></script><script src="assets/enhance.js?v=97"></script>
+</script><script src="assets/think-emoji.js?v=95"></script><script src="assets/enhance.js?v=98"></script>
 <button id="pwaInstall" style="position:fixed;right:14px;bottom:14px;z-index:9999;padding:10px 16px;border:0;border-radius:999px;background:#7a9e5f;color:#fff;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)">📲 安装到桌面</button>
 <script>
 (function(){var deferred=null,btn=document.getElementById('pwaInstall');
