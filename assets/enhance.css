@@ -393,3 +393,13 @@ body.kb-open .bottom-nav{visibility:hidden!important}
 #petDock.stage #petBubble{left:56%!important;top:-52px!important;transform:none!important}
 
 #petDock.stage #petBubble{left:50%!important;top:-58px!important;transform:translateX(-50%)!important}
+
+/* 💢 anger mark on forehead top-right during Tantrum */
+#petAnger{position:absolute;left:63%;top:9%;font-size:26px;line-height:1;z-index:5;
+  pointer-events:none;opacity:0;transform:scale(.4) rotate(-14deg);
+  transition:opacity .18s ease,transform .18s ease;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+#petAnger.show{opacity:1;transform:scale(1) rotate(0);animation:petAngerPulse .45s ease-in-out infinite alternate}
+@keyframes petAngerPulse{from{transform:scale(1) rotate(-5deg)}to{transform:scale(1.22) rotate(6deg)}}
+#petDock.stage #petAnger{left:64%;top:11%;font-size:44px}
+#petDock.peek-left #petAnger{left:auto;right:63%}
+@media(prefers-reduced-motion:reduce){#petAnger.show{animation:none}}

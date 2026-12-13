@@ -288,6 +288,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     dock.setAttribute('role', 'button');
     dock.setAttribute('aria-label', '学习伙伴小熊，可拖动，点击互动');
     dock.innerHTML = '<div id="petBubble" aria-live="polite"></div>' +
+      '<div id="petAnger" aria-hidden="true">💢</div>' +
       '<div id="petFallback">🐻</div><div id="petHit"></div>';
     var mv = document.createElement('model-viewer');
     mv.id = 'petModel';
@@ -303,6 +304,8 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     dock.appendChild(mv);
     document.body.appendChild(dock);
     var bubble = dock.querySelector('#petBubble');
+    var anger = dock.querySelector('#petAnger');
+    var angerTimer = null;
     var fallbackSrc = null; /* new model is self-hosted only; emoji fallback on error */
 
     var view = page === 'listening.html' ? 'listening'
@@ -356,7 +359,17 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       } catch (e) { return false; }
       return true;
     }
+    function showAnger() {
+      anger.classList.add('show');
+      clearTimeout(angerTimer);
+      angerTimer = setTimeout(hideAnger, 4400);
+    }
+    function hideAnger() {
+      anger.classList.remove('show');
+      clearTimeout(angerTimer);
+    }
     function toIdle() {
+      hideAnger();
       busy = false;
       if (!document.hidden) play('Idle', true);
       scheduleIdle();
@@ -367,6 +380,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       busy = true;
       lastActionAt[name] = Date.now();
       if (play(name, false)) {
+        if (name === 'Tantrum') showAnger(); else hideAnger();
         say(phrase != null ? phrase : PHRASES[name]);
         return true;
       }
@@ -624,7 +638,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       return new Promise(function (resolve, reject) {
         var sc = document.createElement('script');
         sc.type = 'module';
-        sc.src = prefix + 'assets/model-viewer.min.js?v=104';
+        sc.src = prefix + 'assets/model-viewer.min.js?v=105';
         sc.onload = function () {
           /* module scripts execute async; wait for element definition */
           var n = 0;
@@ -639,7 +653,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       });
     }
     function fetchB64() {
-      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=104', { cache: 'no-cache' })
+      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=105', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
     }
     function tryStrategy(n) {
@@ -649,7 +663,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
       if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
         /* SW intercepts this and serves decoded binary GLB (no Blob) */
-        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=104');
+        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=105');
       } else if (n <= 1) {
         fetchB64().then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
