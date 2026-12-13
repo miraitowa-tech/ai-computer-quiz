@@ -1,15 +1,18 @@
 /* Offline cache: precache app shell, stale-while-revalidate same-origin GETs. */
-var CACHE = 'quiz-v98';
+var CACHE = 'quiz-v99';
 var SHELL = [
-  './', 'index.html', 'english.html', 'listening.html',
-  'assets/enhance.css', 'assets/enhance.js',
-  'assets/enhance.css?v=97', 'assets/enhance.js?v=97','assets/ach-icons.js?v=97','assets/food-icons.js","./assets/plate-icon.js?v=97',
+  './', 'english.html', 'listening.html',
+  'assets/enhance.css?v=99', 'assets/enhance.js?v=99',
+  'assets/ach-icons.js', 'assets/food-icons.js', 'assets/plate-icon.js',
   'assets/data/english-data.js', 'assets/data/listening-data.js',
   'manifest.webmanifest', 'icon.svg'
 ];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })
-    .then(function () { return self.skipWaiting(); }));
+  /* cache each shell file independently so one failure cannot
+     abort the whole install (and retry on every visit) */
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {

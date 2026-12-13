@@ -254,13 +254,13 @@ html.dark .pet-chat-compose input{background:#211910;border-color:#59442b;color:
 #petDock.stage #petBubble{right:auto;left:50%;top:-34px;transform:translate(-50%,4px);z-index:3}
 #petDock.stage #petBubble.show{transform:translate(-50%,0)}
 #petHomeUI{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:inherit}
-.ph-top-left{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:0;background:rgba(255,255,255,.55);backdrop-filter:blur(6px);border-radius:999px;padding:5px 14px 5px 5px;pointer-events:auto}
+.ph-top-left{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:0;background:rgba(255,255,255,.85);border-radius:999px;padding:5px 14px 5px 5px;pointer-events:auto}
 .ph-ava{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:19px;background:#ffe3c2;border:2px solid #fff;margin-right:-8px}
 .ph-ava-user{background:linear-gradient(135deg,#f4a259,#e76f51);color:#fff;font-weight:800;font-size:16px}
 .ph-ava-bear{background:#fff3e0}
 .ph-favor{margin-left:14px;display:flex;flex-direction:column;line-height:1.15;color:#7a4a21}
 .ph-favor b{font-size:16px}.ph-favor small{font-size:11px;opacity:.75}
-.ph-dots{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.55);backdrop-filter:blur(6px);font-size:18px;font-weight:800;color:#7a4a21;cursor:pointer;pointer-events:auto}
+.ph-dots{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.85);font-size:18px;font-weight:800;color:#7a4a21;cursor:pointer;pointer-events:auto}
 .ph-menu{position:absolute;top:58px;right:12px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(90,60,20,.2);padding:6px;display:flex;flex-direction:column;pointer-events:auto;z-index:5}
 .ph-menu.hidden{display:none}
 .ph-menu button{border:none;background:none;padding:10px 16px;font-size:14px;text-align:left;cursor:pointer;border-radius:10px;color:#6b4f2a}

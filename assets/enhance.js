@@ -202,7 +202,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
                 (localStorage.getItem(SRS_KEY) || '');
         } catch (e) {}
         if (sig !== panelSig) { panelSig = sig; renderPanel(); }
-      }, 350);
+      }, 700);
     });
   }
 
@@ -281,7 +281,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     var mv = document.createElement('model-viewer');
     mv.id = 'petModel';
     mv.setAttribute('alt', '轻松熊学习伙伴');
-    mv.setAttribute('camera-orbit', '0deg 84deg 17.5m');
+    setOrbit('0deg 84deg 17.5m');
     mv.setAttribute('field-of-view', '28deg');
     mv.setAttribute('interaction-prompt', 'none');
     mv.setAttribute('shadow-intensity', '0');
@@ -407,16 +407,18 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     window.__petSay = function (text, ms, isGreet) { if (isGreet && window.__petGreetLock) window.__petGreetLock.allow = true; say(text, ms || 6000); if (isGreet && window.__petGreetLock) window.__petGreetLock.allow = false; };
 
     /* ---------- positioning ---------- */
+    var lastOrbit = '';
+    function setOrbit(o) { if (o !== lastOrbit) { lastOrbit = o; mv.setAttribute('camera-orbit', o); } }
     function place() {
       if (manual) return;
       dock.classList.toggle('stage', view === 'pet');
-      mv.setAttribute('camera-orbit', view === 'pet' ? '0deg 84deg 5.9m' : '0deg 84deg 17.5m');
+      setOrbit(view === 'pet' ? '0deg 84deg 5.9m' : '0deg 84deg 17.5m');
       var vw = window.innerWidth, vh = window.innerHeight;
       if (view === 'pet') {
         var stage = document.getElementById('petStage');
         if (stage && stage.getBoundingClientRect().bottom <= 0) {
           dock.classList.remove('stage'); dock.classList.add('peek-right');
-          mv.setAttribute('camera-orbit', '0deg 84deg 17.5m');
+          setOrbit('0deg 84deg 17.5m');
           if (dock.parentNode !== document.body) document.body.appendChild(dock);
           dock.style.cssText += ';position:fixed;width:112px;height:140px;z-index:58;display:block;visibility:visible;opacity:1;transition:none'; dock.style.left = Math.round(vw - 88) + 'px';
           dock.style.top = Math.round(vh * 0.34) + 'px';
@@ -424,7 +426,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
           return;
         }
         dock.classList.add('stage');
-        mv.setAttribute('camera-orbit', '0deg 84deg 5.9m');
+        setOrbit('0deg 84deg 5.9m');
         dock.classList.remove('peek-right'); dock.classList.remove('peek-left');
         if (stage && dock.parentNode !== stage) { stage.appendChild(dock); dock.removeAttribute('style'); }
         dock.style.left = '50%';
@@ -458,7 +460,14 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       requestAnimationFrame(function () { placeQueued = false; place(); });
     }
     window.addEventListener('resize', queuePlace);
-    window.addEventListener('scroll', queuePlace, { passive: true });
+    var scrollTransTimer = null;
+    window.addEventListener('scroll', function () {
+      if (view !== 'translation' && view !== 'pet') return;
+      dock.style.transition = 'none';
+      clearTimeout(scrollTransTimer);
+      scrollTransTimer = setTimeout(function () { dock.style.transition = ''; }, 160);
+      queuePlace();
+    }, { passive: true });
     document.addEventListener('quiz-view', function (e) {
       view = e.detail || 'home';
       manual = false;
@@ -569,7 +578,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb', { method: 'HEAD' });
       }).then(function (r) {
         if (r.ok) { setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb'); return null; }
-        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=98', {cache:'no-cache'});
+        return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=99', {cache:'no-cache'});
       }).then(function (r) { return r && r.ok ? r.text() : null; })
       .then(function (b64) {
         if (!b64) { if (!mv.getAttribute('src')) setSrc(fallbackSrc); return null; }
@@ -1475,7 +1484,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     prevGraded = snap.graded; prevWrong = snap.wrong; prevFav = snap.fav;
     /* retroactive unlocks without celebration spam on first run */
     if (!ach.booted) { ach.booted = 1; saveAch(); checkAchievements(true); }
-    setInterval(poll, 3500);
+    setInterval(function () { if (!document.hidden) poll(); }, 8000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
@@ -1756,8 +1765,12 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         img.src = URL.createObjectURL(file);
       };
     }
-    setInterval(render, 60000);
-    setInterval(renderTasks, 5000);
+    function petVisible() {
+      var pv = document.getElementById('petView');
+      return !document.hidden && pv && !pv.classList.contains('hidden');
+    }
+    setInterval(function () { if (petVisible()) render(); }, 60000);
+    setInterval(function () { if (petVisible()) renderTasks(); }, 5000);
     render(); renderFoods();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -1975,7 +1988,12 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     io.observe(stage);
   }
   setTimeout(init, 1200);
-  setInterval(init, 4000);
+  var initTries = 0;
+  var initTimer = setInterval(function () {
+    init();
+    var d = document.getElementById('petDock');
+    if ((d && d.dataset.scrollWatch) || ++initTries > 8) clearInterval(initTimer);
+  }, 4000);
   window.__petThinking = function (on) {
     var bubble = document.getElementById('petBubble');
     if (!bubble) return;
@@ -2000,6 +2018,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
 
 (function () {
   setInterval(function () {
+    if (document.hidden) return;
     var stage = document.getElementById('petStage');
     var dock = document.getElementById('petDock');
     var petView = document.getElementById('petView');
