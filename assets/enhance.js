@@ -1,4 +1,15 @@
 window.__petGreetLock = { allow: false };
+/* 打招呼带用户名：登录用户用账号名，游客叫「朋友」。
+   气泡走 textContent 本就安全，这里再清洗一遍防注入。 */
+window.__petGreetName = function () {
+  try {
+    var tok = localStorage.getItem('englishAccountSessionV1') || localStorage.getItem('quizAccountSessionV1') || '';
+    var un = (localStorage.getItem('englishUsernameV1') || '').trim()
+      .replace(/[<>&"'`「」\r\n]/g, '').slice(0, 20);
+    if (tok && un) return un;
+  } catch (e) {}
+  return '朋友';
+};
 setTimeout(function () { window.__petGreetLock = null; }, 14000);
 /* Shared enhancements for ai-computer-quiz.
    Dark-mode toggle, PWA, spaced repetition (SRS), mastery panel,
@@ -419,7 +430,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       awakeUntil = Date.now() + 120000;
       lastInteract = Date.now();
       if (silent) { busy = false; play('Idle', true); scheduleIdle(); }
-      else act('Yawn', '唔…你来啦');
+      else act('Yawn', '唔…' + window.__petGreetName() + '，你来啦');
     }
     setInterval(function () {
       if (sleeping) { if (inQuiz()) wake(true); return; }
@@ -2151,6 +2162,10 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         (weatherText ? '也可以顺带提一句天气（' + weatherText + '）再关心他两句。' : '') +
         '语气要软乎乎、黏人一点，句尾自然带呀、嘛、哦、啦这样的语气词，像这样：今天有没有好好吃饭呀。只说一句话，25字以内，不要解释，不要加引号。';
     }
+    var greetName = window.__petGreetName();
+    if (greetName !== '朋友' && Math.random() < 0.3) {
+      ask += '可以自然地带上他的名字「' + greetName + '」，像朋友打招呼那样，不要刻意。';
+    }
     fetch('https://quiz-api-proxy.pages.dev/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
@@ -2186,7 +2201,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     try { seen = localStorage.getItem('quizGreetSeg') || ''; } catch (e) {}
     var greet;
     if (seen !== key) {
-      greet = segName + '，你终于来啦，我等你等得好辛苦呀';
+      greet = segName + '，' + window.__petGreetName() + '！你终于来啦，我等你等得好辛苦呀';
       try { localStorage.setItem('quizGreetSeg', key); } catch (e) {}
     } else {
       var again = [
@@ -2199,7 +2214,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         '坐好坐好，我们开始啦', '你回来啦，我的尾巴都摇起来啦', '又来找我玩啦，好开心呀',
         '等你的时候我数了好多星星呀', '你来啦，今天也要元气满满哦'
       ];
-      greet = again[Math.floor(Math.random() * again.length)];
+      greet = window.__petGreetName() + '，' + again[Math.floor(Math.random() * again.length)];
     }
     if (!window.__petSleeping) { window.__petSay(greet, 8000, true); if (window.__petAct) window.__petAct('Wave'); }
   }, 1500);
