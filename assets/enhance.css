@@ -147,7 +147,7 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
   transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;touch-action:none}
 #petDock.dragging #petHit{cursor:grabbing}
 #petDock.stage{position:absolute;width:250px;height:310px;transform:translate(-50%,-50%);z-index:2}
-#petDock.stage #petHit{width:140px;height:180px}
+#petDock.stage #petHit{width:190px;height:250px;touch-action:pan-y}
 #petBubble{right:calc(50% + 36px);top:calc(50% - 86px)}
 #petDock.peek-left #petBubble{right:auto;left:calc(50% + 36px)}
 /* ---- review book tabs + pet stage ---- */

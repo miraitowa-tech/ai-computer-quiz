@@ -434,15 +434,17 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
 
     /* ---------- positioning ---------- */
     var lastOrbit = '';
+    var stageYaw = 0; /* stage bear horizontal swipe rotation (deg) */
     function setOrbit(o) { if (o !== lastOrbit) { lastOrbit = o; mv.setAttribute('camera-orbit', o); } }
     function place() {
       if (manual) return;
       dock.classList.toggle('stage', view === 'pet');
-      setOrbit(view === 'pet' ? '0deg 84deg 5.9m' : '0deg 84deg 17.5m');
+      setOrbit(view === 'pet' ? stageYaw + 'deg 84deg 5.9m' : '0deg 84deg 17.5m');
       var vw = window.innerWidth, vh = window.innerHeight;
       if (view === 'pet') {
         var stage = document.getElementById('petStage');
         if (stage && stage.getBoundingClientRect().bottom <= 0) {
+          stageYaw = 0;
           dock.classList.remove('stage'); dock.classList.add('peek-right');
           setOrbit('0deg 84deg 17.5m');
           if (dock.parentNode !== document.body) document.body.appendChild(dock);
@@ -452,7 +454,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
           return;
         }
         dock.classList.add('stage');
-        setOrbit('0deg 84deg 5.9m');
+        setOrbit(stageYaw + 'deg 84deg 5.9m');
         dock.classList.remove('peek-right'); dock.classList.remove('peek-left');
         if (stage && dock.parentNode !== stage) { stage.appendChild(dock); dock.removeAttribute('style'); }
         dock.style.left = '50%';
@@ -516,7 +518,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     hit.addEventListener('pointerdown', function (e) {
       lastInteract = Date.now();
       if (view === 'pet' && dock.classList.contains('stage')) { /* in box: no dragging; side mode draggable */
-        drag = { x: e.clientX, y: e.clientY, left: dock.offsetLeft, top: dock.offsetTop, moved: false, locked: true };
+        drag = { x: e.clientX, y: e.clientY, left: dock.offsetLeft, top: dock.offsetTop, moved: false, locked: true, rotated: false, startYaw: stageYaw };
         longFired = false;
         hit.setPointerCapture(e.pointerId);
         e.preventDefault();
@@ -533,7 +535,18 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     hit.addEventListener('pointermove', function (e) {
       if (!drag) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (drag.locked) return;
+      if (drag.locked) {
+        if (!drag.rotated && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          drag.rotated = true; drag.moved = true;
+        }
+        if (drag.rotated) {
+          stageYaw = ((drag.startYaw + dx * 0.45 + 540) % 360) - 180;
+          setOrbit(stageYaw.toFixed(1) + 'deg 84deg 5.9m');
+        } else if (Math.abs(dy) > 10) {
+          drag.moved = true; /* vertical swipe: page scrolls, not a click */
+        }
+        return;
+      }
       if (!drag.moved && Math.hypot(dx, dy) > 7) {
         drag.moved = true;
         clearTimeout(longTimer);
@@ -550,9 +563,10 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     function endDrag() {
       clearTimeout(longTimer);
       if (!drag) return;
-      var wasDrag = drag.moved;
+      var wasDrag = drag.moved, wasLocked = drag.locked;
       drag = null;
       dock.classList.remove('dragging');
+      if (wasLocked && wasDrag) return; /* rotated or scrolled on stage */
       if (wasDrag) {
         var w2 = dock.offsetWidth, center = dock.offsetLeft + w2 / 2, vw2 = window.innerWidth;
         if (center < 26) {
@@ -594,7 +608,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       clearTimeout(dblTimer);
       dblTimer = setTimeout(function () {
         if (clickTimes.length >= 3 || Date.now() < tantrumUntil) return;
-        manual = false; place(); act('Peek');
+        manual = false; stageYaw = 0; place(); act('Peek');
       }, 380);
     });
 
@@ -638,7 +652,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       return new Promise(function (resolve, reject) {
         var sc = document.createElement('script');
         sc.type = 'module';
-        sc.src = prefix + 'assets/model-viewer.min.js?v=105';
+        sc.src = prefix + 'assets/model-viewer.min.js?v=106';
         sc.onload = function () {
           /* module scripts execute async; wait for element definition */
           var n = 0;
@@ -653,7 +667,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       });
     }
     function fetchB64() {
-      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=105', { cache: 'no-cache' })
+      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=106', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
     }
     function tryStrategy(n) {
@@ -663,7 +677,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
       if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
         /* SW intercepts this and serves decoded binary GLB (no Blob) */
-        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=105');
+        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=106');
       } else if (n <= 1) {
         fetchB64().then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
