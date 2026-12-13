@@ -113,3 +113,22 @@ html.dark .pg-holes{background:linear-gradient(#24344d 0,#2e4030 55%,#24382a 100
 
 /* v112 给熊洗澡：挖土引水 canvas */
 .pg-bath{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+
+/* v113 戳熊用模型熊图 + 钓鱼图鉴 */
+.pg-mole-face{display:block;width:96px;height:auto;margin:0 auto;filter:drop-shadow(0 3px 3px rgba(90,55,20,.35));pointer-events:none}
+.pg-mole.sleeping .pg-mole-face{filter:drop-shadow(0 3px 3px rgba(90,55,20,.35))}
+@media(max-width:380px){.pg-mole-face{width:80px}}
+.pg-dex-btn{background:#7a9e6e;margin-left:6px}
+.pg-dex{position:absolute;inset:0;z-index:8;background:rgba(255,250,240,.97);padding:14px;overflow-y:auto;display:none;color:#6c5437}
+.pg-dex.open{display:block}
+.pg-dex-head{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:18px;margin-bottom:12px}
+.pg-dex-close{width:36px;height:36px;border-radius:50%;border:1px solid #f0ddc0;background:#fff;color:#6c5437;font-size:16px;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.pg-dex-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pg-dex-cell{border:1px solid #f0ddc0;background:#fff;border-radius:14px;padding:10px 4px 8px;cursor:pointer;color:#6c5437;-webkit-tap-highlight-color:transparent;outline:none;display:flex;flex-direction:column;align-items:center;gap:3px}
+.pg-dex-cell.rare{border-color:#f2c94c;background:#fffaf0}
+.pg-dex-cell.legend{border-color:#e88bb0;background:linear-gradient(#fff5fa,#fff3d6)}
+.pg-dex-cell:not(.got){opacity:.75}
+.pg-dex-ico{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px}
+.pg-dex-name{font-weight:800;font-size:14px}
+.pg-dex-sub{font-size:11.5px;opacity:.75}
+.pg-dex-detail{margin-top:14px;text-align:center;font-size:14.5px;min-height:44px;line-height:1.5}
