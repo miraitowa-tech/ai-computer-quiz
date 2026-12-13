@@ -1799,61 +1799,211 @@
     sizeCanvas(); draw();
   }
 
-  /* ---------- 7 熊熊翻牌 ---------- */
+  /* ---------- 7 熊熊翻牌（关卡制） ----------
+     1关4张 2关6张 3关8张 4关10张，之后不再加牌靠机制加难度：
+     5关预览变短+翻错盖回快，6关相似表情，7关配对后换位，
+     8关限时60秒+限步。整局只结算一次（通关或退出时）。 */
   function gameMemory(panel) {
-    var head = bar('配对 <b>0</b>/4　步数 <b>0</b>', '洗牌');
-    var matchEl = head.bar.querySelectorAll('b')[0], stepEl = head.bar.querySelectorAll('b')[1];
+    var LEVELS = [
+      { pairs: 2, preview: 3000, flipBack: 800 },
+      { pairs: 3, preview: 3000, flipBack: 800 },
+      { pairs: 4, preview: 2500, flipBack: 750 },
+      { pairs: 5, preview: 2500, flipBack: 700 },
+      { pairs: 5, preview: 1000, flipBack: 450 },
+      { pairs: 5, preview: 1000, flipBack: 450, similar: true },
+      { pairs: 5, preview: 1000, flipBack: 450, similar: true, swap: true },
+      { pairs: 5, preview: 1000, flipBack: 450, similar: true, swap: true, time: 60, stepLimit: 12 }
+    ];
+    var FACES = ['😊', '😴', '😋', '🤔', '🥳'];
+    var SIMILAR = ['😀', '😃', '😄', '😁', '😆'];
+    var head = bar('第 <b>1</b> 关　配对 <b>0</b>/<span class="pg-mem-pairs">2</span>　步数 <b>0</b><span class="pg-mem-time"></span>', '重开本关');
+    var bs = head.bar.querySelectorAll('b');
+    var lvEl = bs[0], matchEl = bs[1], stepEl = bs[2];
+    var pairTotalEl = head.bar.querySelector('.pg-mem-pairs');
+    var timeEl = head.bar.querySelector('.pg-mem-time');
     var stage = el('div', 'pg-stage', '<div class="pg-cards"></div>');
     stage.style.touchAction = 'manipulation';
     var cards = stage.firstChild;
-    var msg = el('div', 'pg-msg', '翻出两张一样的熊表情');
+    var msg = el('div', 'pg-msg', '共 8 关：牌越来越多，后面还有相似脸、换位和限时哦');
     panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
-    var open = [], matched = 0, steps = 0, lock = false;
+    var level = 1, matched = 0, steps = 0, open = [], lock = true;
+    var state = 'idle'; /* idle | preview | play | between | failed | done */
+    var runPairs = 0, settled = true, timers = [], tickIv = null, deadline = 0;
+    function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+    function clearTimers() {
+      timers.forEach(clearTimeout); timers = [];
+      if (tickIv) { clearInterval(tickIv); tickIv = null; }
+    }
+    function cfg() { return LEVELS[level - 1]; }
+    function totalPairs() { return runPairs + matched; }
+    function settle() {
+      if (settled) return null;
+      settled = true;
+      var score = totalPairs();
+      var r = award('memory', starsFor(score));
+      return { score: score, r: r };
+    }
+    function settleTxt(s) {
+      if (!s) return '';
+      var t = '本局共配对 ' + s.score + ' 对';
+      if (s.r.awarded > 0) t += '，奖励火星 +' + s.r.awarded + ' ⭐';
+      else if (s.r.note) t += '（' + s.r.note + '）';
+      return t + bonusTxt(s.r);
+    }
+    function fail(reason) {
+      state = 'failed'; lock = true; clearTimers();
+      msg.textContent = reason + '点右上 🔄 重试本关，熊给你加油 💪';
+      act('Comfort');
+    }
+    function startTimer() {
+      var c = cfg();
+      if (!c.time) { timeEl.textContent = ''; return; }
+      deadline = Date.now() + c.time * 1000;
+      timeEl.textContent = '　⏱ ' + c.time + 's';
+      tickIv = setInterval(function () {
+        var left = Math.ceil((deadline - Date.now()) / 1000);
+        timeEl.textContent = '　⏱ ' + Math.max(0, left) + 's';
+        if (left <= 0 && state === 'play') fail('时间到啦！');
+      }, 250);
+    }
     function deal() {
-      var faces = ['😊', '😴', '😋', '🤔', '😊', '😴', '😋', '🤔']
-        .sort(function () { return Math.random() - 0.5; });
-      cards.innerHTML = ''; open = []; matched = 0; steps = 0; lock = false;
-      matchEl.textContent = 0; stepEl.textContent = 0;
-      msg.textContent = '翻出两张一样的熊表情';
+      clearTimers();
+      var c = cfg();
+      var pool = (c.similar ? SIMILAR : FACES).slice(0, c.pairs);
+      var faces = pool.concat(pool).sort(function () { return Math.random() - 0.5; });
+      var cols = c.pairs === 2 ? 2 : c.pairs === 3 ? 3 : c.pairs === 4 ? 4 : 5;
+      cards.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))';
+      cards.style.maxWidth = cols === 2 ? '340px' : cols === 3 ? '440px' : '560px';
+      cards.innerHTML = ''; open = []; matched = 0; steps = 0; lock = true;
+      state = 'preview';
+      lvEl.textContent = level; matchEl.textContent = 0;
+      pairTotalEl.textContent = c.pairs; stepEl.textContent = 0;
+      timeEl.textContent = c.time ? '　⏱ ' + c.time + 's' : '';
+      msg.textContent = '第 ' + level + ' 关：先看 ' + (c.preview / 1000) + ' 秒，记住牌的位置！' +
+        (c.swap ? '（小心，配对后熊会偷偷换牌）' : c.similar ? '（这关表情长得很像哦）' : '');
       var frag = document.createDocumentFragment();
       faces.forEach(function (f) {
-        var c = el('div', 'pg-card', ico3d('i', 3, 'pg-ico-card'));
-        c.dataset.f = f;
-        c.onclick = function () {
-          if (lock || c.classList.contains('done') || open.indexOf(c) >= 0) return;
-          c.classList.add('flip');
-          setTimeout(function () { c.textContent = f; }, 110);
-          open.push(c);
-          if (open.length === 2) {
-            steps++; stepEl.textContent = steps; lock = true;
-            setTimeout(function () {
-              if (open[0].dataset.f === open[1].dataset.f) {
-                open.forEach(function (x) { x.classList.add('done'); });
-                matched++; matchEl.textContent = matched;
-                if (matched === 4) {
-                  var stars = steps <= 8 ? 5 : steps <= 11 ? 4 : steps <= 14 ? 3 : 2;
-                  var r = award('memory', stars);
-                  msg.textContent = '全部配对成功！用了 ' + steps + ' 步，熊举奖杯啦 🏆' +
-                    (r.awarded ? ' 火星 +' + r.awarded + ' ⭐' : (r.note ? '（' + r.note + '）' : '')) + bonusTxt(r);
-                  act('Trophy');
-                } else { msg.textContent = '配对成功！'; act('Clap'); }
-              } else {
-                open.forEach(function (x) {
-                  x.classList.remove('flip');
-                  x.innerHTML = ico3d('i', 3, 'pg-ico-card');
-                });
-              }
-              open = []; lock = false;
-            }, 650);
-          }
-        };
-        frag.appendChild(c);
+        var card = el('div', 'pg-card peek', f);
+        card.dataset.f = f;
+        card.style.fontSize = cols === 2 ? '64px' : cols === 3 ? '56px' : cols === 4 ? '48px' : '40px';
+        card.onclick = function () { flip(card); };
+        frag.appendChild(card);
       });
       cards.appendChild(frag);
+      later(function () {
+        if (state !== 'preview') return;
+        Array.prototype.forEach.call(cards.children, function (card) {
+          card.classList.remove('peek');
+          card.innerHTML = ico3d('i', 3, 'pg-ico-card');
+        });
+        state = 'play'; lock = false;
+        msg.textContent = '开始！翻出两张一样的' + (c.stepLimit ? '，最多 ' + c.stepLimit + ' 步' : '');
+        startTimer();
+      }, c.preview);
     }
-    head.btn.onclick = deal;
-    deal();
+    function swapTwo() {
+      var rest = Array.prototype.filter.call(cards.children, function (x) {
+        return !x.classList.contains('done');
+      });
+      if (rest.length < 2) return false;
+      var a = rest[(Math.random() * rest.length) | 0], b = a;
+      while (b === a) b = rest[(Math.random() * rest.length) | 0];
+      lock = true;
+      a.classList.add('swap'); b.classList.add('swap');
+      msg.textContent = '熊偷偷把两张牌换了位置！🙈';
+      later(function () {
+        var ph = document.createComment('');
+        cards.insertBefore(ph, a);
+        cards.insertBefore(a, b);
+        cards.insertBefore(b, ph);
+        ph.remove();
+        a.classList.remove('swap'); b.classList.remove('swap');
+        if (state === 'play') lock = false;
+      }, 450);
+      return true;
+    }
+    function levelClear() {
+      clearTimers();
+      runPairs += matched; matched = 0;
+      if (level >= LEVELS.length) {
+        state = 'done'; lock = true;
+        var s = settle();
+        msg.textContent = '🎉 8 关全部通关！熊举奖杯啦 🏆 ' + settleTxt(s);
+        act('Trophy');
+        return;
+      }
+      state = 'between'; lock = true;
+      msg.textContent = '第 ' + level + ' 关过啦！🎉 马上进入第 ' + (level + 1) + ' 关…';
+      act(level >= 4 ? 'Cheer' : 'Clap');
+      later(function () { level++; deal(); }, 1400);
+    }
+    function flip(card) {
+      if (state !== 'play' || lock || card.classList.contains('done') ||
+          card.classList.contains('flip') || open.indexOf(card) >= 0) return;
+      card.classList.add('flip');
+      later(function () { if (card.classList.contains('flip')) card.textContent = card.dataset.f; }, 110);
+      open.push(card);
+      if (open.length < 2) return;
+      steps++; stepEl.textContent = steps; lock = true;
+      var pair = open; open = [];
+      later(function () {
+        if (state !== 'play') return;
+        var c = cfg();
+        if (pair[0].dataset.f === pair[1].dataset.f) {
+          pair.forEach(function (x) { x.classList.add('done'); });
+          matched++; matchEl.textContent = matched;
+          if (matched >= c.pairs) { levelClear(); return; }
+          msg.textContent = '配对成功！还剩 ' + (c.pairs - matched) + ' 对';
+          act('Clap');
+          lock = false;
+          if (c.swap) swapTwo();
+        } else {
+          pair.forEach(function (x) {
+            x.classList.remove('flip');
+            x.innerHTML = ico3d('i', 3, 'pg-ico-card');
+          });
+          lock = false;
+        }
+        if (c.stepLimit && steps >= c.stepLimit && state === 'play') {
+          fail('步数用完啦（' + c.stepLimit + ' 步）！');
+        }
+      }, cfg().flipBack);
+    }
+    /* 开始门/🔄 都走这里：没在玩就新开一局从第1关，
+       正在玩就重开本关（已过关卡的配对数保留，不重复结算） */
+    head.btn.onclick = function () {
+      if (state === 'between') { level++; deal(); return; }
+      if (state === 'idle' || state === 'done') {
+        level = 1; runPairs = 0; settled = false;
+      }
+      deal();
+    };
+    /* 退出/返回/切换游戏时停表并结算整局（只结算一次） */
+    onStop(function () {
+      clearTimers();
+      if (!settled && (runPairs + matched) > 0) settle();
+      else settled = true;
+      if (state !== 'done') state = 'idle';
+      lock = true;
+    });
+    dealPreview();
+    function dealPreview() {
+      /* 打开游戏先摆第1关牌面在开始门后面，不计时不结算 */
+      level = 1; runPairs = 0; settled = true; state = 'idle';
+      var faces = ['😊', '😴', '😊', '😴'].sort(function () { return Math.random() - 0.5; });
+      cards.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))';
+      cards.style.maxWidth = '340px';
+      cards.innerHTML = '';
+      faces.forEach(function (f) {
+        var card = el('div', 'pg-card', ico3d('i', 3, 'pg-ico-card'));
+        card.dataset.f = f; card.style.fontSize = '64px';
+        cards.appendChild(card);
+      });
+      lvEl.textContent = 1; matchEl.textContent = 0;
+      pairTotalEl.textContent = 2; stepEl.textContent = 0; timeEl.textContent = '';
+    }
   }
+
 
   /* ---------- 8 每日抽签 ---------- */
   var FORTUNES = [
