@@ -110,3 +110,6 @@ html.dark .pg-holes{background:linear-gradient(#24344d 0,#2e4030 55%,#24382a 100
 @keyframes pg-hammer-swing{0%{transform:translate(-28%,-88%) rotate(-46deg)}38%{transform:translate(-28%,-78%) rotate(24deg)}62%{transform:translate(-28%,-84%) rotate(6deg)}100%{transform:translate(-28%,-88%) rotate(18deg)}}
 .pg-dirt{position:absolute;z-index:5;font-size:17px;font-weight:900;pointer-events:none;transform:translate(-50%,-50%)}
 @media(max-width:380px){.pg-mole-face{font-size:62px}.pg-hammer{font-size:44px}}
+
+/* v112 给熊洗澡：挖土引水 canvas */
+.pg-bath{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
