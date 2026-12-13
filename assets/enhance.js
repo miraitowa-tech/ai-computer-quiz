@@ -553,6 +553,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     /* ---------- drag + click + long-press ---------- */
     var drag = null, longTimer = null, longFired = false;
     var clickTimes = [], tantrumUntil = 0, dblTimer = null;
+    var tantrumCooldownUntil = 0, tantrumArmed = true, lastPokeAt = 0, lastCooldownActAt = 0;
     var hit = dock.querySelector('#petHit');
     hit.addEventListener('pointerdown', function (e) {
       lastInteract = Date.now();
@@ -627,13 +628,35 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         var wasSleeping = sleeping;
         if (wasSleeping) wake(false);
         var nowC = Date.now();
+        var pokeGap = nowC - lastPokeAt;
+        lastPokeAt = nowC;
         if (nowC < tantrumUntil) return; /* tantrum playing: no stacking */
+        /* Re-arm only after a real pause (>2s) AND the 15s post-tantrum
+           cooldown has passed, so nonstop poking triggers it just once. */
+        if (!tantrumArmed && pokeGap > 2000 && nowC >= tantrumCooldownUntil) {
+          tantrumArmed = true;
+          clickTimes = [];
+        }
+        if (!tantrumArmed) {
+          /* Cooldown: clicks don't count toward another tantrum, but the
+             bear still reacts occasionally instead of going silent. */
+          if (wasSleeping) return;
+          if (nowC - lastCooldownActAt > 1500) {
+            lastCooldownActAt = nowC;
+            var cdNext = pick(CLICK_ACTIONS, 25000);
+            if (cdNext) act(cdNext);
+            if (window.__petAISpeak) window.__petAISpeak('poke');
+          }
+          return;
+        }
         clickTimes = clickTimes.filter(function (t) { return nowC - t < 1500; });
         clickTimes.push(nowC);
         if (clickTimes.length >= 5) {
           clickTimes = [];
           clearTimeout(dblTimer);
           tantrumUntil = nowC + 4600;
+          tantrumCooldownUntil = tantrumUntil + 15000;
+          tantrumArmed = false;
           var lines = ['哼！不理你了！', '耳朵都气掉了！', '别戳啦，我生气了！'];
           act('Tantrum', lines[Math.floor(Math.random() * lines.length)]);
           return;
