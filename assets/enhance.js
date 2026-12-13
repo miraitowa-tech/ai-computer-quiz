@@ -683,7 +683,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
        Strategy order: SW-served binary .glb -> Blob -> data URI.
        Each attempt has a timeout; final failure shows a diagnostic
        bubble so the user can screenshot the reason code. */
-    function setSrc(src) { if (src && mv.getAttribute('src') !== src) mv.setAttribute('src', src); }
+    function setSrc(src) { if (src) { window.__petModelSrc = src; if (mv.getAttribute('src') !== src) mv.setAttribute('src', src); } }
     var loadAttempt = 0, loadTimer = null, diagCode = '', diagReported = false;
     function reportDiag(result, code) {
       if (diagReported) return; diagReported = true;

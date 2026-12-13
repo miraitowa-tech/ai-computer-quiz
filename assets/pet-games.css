@@ -153,3 +153,52 @@ html.dark .pg-holes{background:linear-gradient(#24344d 0,#2e4030 55%,#24382a 100
 .pg-ico-fortune{width:96px;height:96px}
 .pg-ico-dex{width:46px;height:46px}
 html.dark .pg-ico3d{filter:none}
+
+/* v118 实测修复：盘子完整显示 / GLB模型熊 / 统一开始门 / 图鉴品质 */
+.pg-plate{bottom:16px;width:132px;height:88px;margin-left:-66px;line-height:88px}
+.pg-ico-plate{width:88px;height:88px}
+.pg-bar>.pg-start:not(.pg-dex-btn){display:none}
+.pg-restart{width:38px;height:38px;border-radius:50%;border:1px solid #f0ddc0;background:#fff;color:#6c5437;font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;flex:0 0 auto}
+html.dark .pg-restart{background:#2a2118;border-color:#4a3a26}
+.pg-gate{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(70,50,25,.28);backdrop-filter:blur(2px)}
+.pg-gate.show{display:flex}
+.pg-gate-btn{border:0;border-radius:999px;background:linear-gradient(#e8a33d,#d9822b);color:#fff;font-size:26px;font-weight:900;padding:18px 54px;cursor:pointer;box-shadow:0 10px 26px rgba(160,90,20,.45),inset 0 2px 3px rgba(255,255,255,.55);-webkit-tap-highlight-color:transparent;outline:none;animation:pg-gate-pulse 1.4s ease-in-out infinite}
+.pg-gate-btn:active{transform:scale(.96)}
+@keyframes pg-gate-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.pg-gate-sub{color:#fff;font-weight:800;font-size:16px;text-shadow:0 2px 6px rgba(60,35,10,.6)}
+.pg-bear3d{pointer-events:none;background:transparent;--poster-color:transparent}
+html.dark .pg-bear3d,html.dark .pg-ico3d{filter:invert(1) hue-rotate(180deg)}
+/* 戳熊 GLB 实例池 */
+.pg-hole{z-index:2}
+.pg-bearpool{position:absolute;z-index:1;overflow:hidden;pointer-events:none;visibility:hidden}
+.pg-bearpool.show{visibility:visible}
+.pg-bearpool .pg-bear3d-whack{position:absolute;left:0;bottom:0;width:100%;height:100%;transform:translateY(104%);transition:transform .34s cubic-bezier(.2,1.55,.4,1);will-change:transform}
+.pg-bearpool.up .pg-bear3d-whack{transform:translateY(10%)}
+.pg-bearpool.bonked .pg-bear3d-whack{transform:translateY(18%) scaleY(.68);transition:transform .12s ease-out}
+.pg-bearpool .pg-dizzy-eye{top:30%;z-index:3}
+.pg-bearpool.bonked .pg-dizzy-eye{opacity:1;animation:pg-dizzy-spin .5s linear infinite}
+.pg-bearpool .pg-mole-zzz{top:2%;right:4%}
+.pg-bearpool.sleeping .pg-mole-zzz{display:block}
+.pg-hammer{opacity:0}
+.pg-hammer.idle{opacity:.95}
+/* 洗澡 GLB 熊 + 浴缸前壁 */
+.pg-bath-bear{position:absolute;bottom:1%;width:32%;height:30%;z-index:2;pointer-events:none}
+.pg-bath-bear .pg-bear3d-bath{width:100%;height:100%}
+.pg-tub-front{position:absolute;bottom:0;width:38%;height:11.5%;z-index:3;pointer-events:none;border-radius:14px 14px 26px 26px;background:linear-gradient(#ffffff,#dceefb 55%,#b9d9f2);border:3px solid #9fc6e8;box-shadow:0 8px 16px rgba(70,110,150,.35),inset 0 3px 5px #fff;overflow:hidden}
+.pg-tub-water{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(rgba(110,200,250,.85),rgba(35,120,210,.9));transition:height .5s ease}
+/* 钓鱼左下角侧面 GLB 熊 */
+.pg-fish-bear{position:absolute;left:-3%;bottom:2%;width:44%;height:48%;z-index:2;pointer-events:none}
+.pg-fish-bear .pg-bear3d-fish{width:100%;height:100%}
+.pg-fish-stage canvas{z-index:1}
+.pg-dex{z-index:10}
+.pg-dex-tier{font-weight:900;font-size:15px;margin:14px 0 8px}
+.pg-dex-cell{border-width:2px}
+.pg-dex-cell.fine{background:#f4fbf2}
+.pg-dex-cell.rare{background:#f0f7fd}
+.pg-dex-cell.epic{background:#faf3fd}
+.pg-dex-cell.legend{background:linear-gradient(#fff8e6,#fff3d6)}
+.pg-ico-dex{width:54px;height:54px}
+/* 翻牌性能：合成层翻转、无阴影重排 */
+.pg-card{transform:translateZ(0);backface-visibility:hidden;transition:transform .22s ease;will-change:transform;box-shadow:none}
+.pg-card.flip{transform:rotateY(90deg) translateZ(0)}
+.pg-card.done{transform:translateZ(0)}
