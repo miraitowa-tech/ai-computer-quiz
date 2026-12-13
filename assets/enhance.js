@@ -1759,9 +1759,17 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
   function achStats() {
     try { var a = JSON.parse(localStorage.getItem('quizAchV1') || '{}'); return a.stats || {}; } catch (e) { return {}; }
   }
+  /* 好感等级曲线（本级所需好感）：1→2 200、2→3 250、3→4 300、4→5 400、
+     5→6 500、6→7 600、7→8 750、8→9 850、9→10 1000；10 级以后每级 +100
+     递增（1100、1200…）无上限。累计：Lv2=200 Lv3=450 Lv4=750 Lv5=1150
+     Lv6=1650 Lv7=2250 Lv8=3000 Lv9=3850 Lv10=4850。好感值本身不变，只换阈值。 */
+  var FAVOR_NEEDS = [200, 250, 300, 400, 500, 600, 750, 850, 1000];
+  function favorNeed(lv) {
+    return lv <= FAVOR_NEEDS.length ? FAVOR_NEEDS[lv - 1] : 1000 + (lv - 9) * 100;
+  }
   function levelInfo() {
-    var lv = 1, need = 200, rest = pet.favor;
-    while (rest >= need) { rest -= need; lv++; need = 200 + (lv - 1) * 100; }
+    var lv = 1, rest = pet.favor, need = favorNeed(lv);
+    while (rest >= need) { rest -= need; lv++; need = favorNeed(lv); }
     return { lv: lv, cur: rest, need: need };
   }
   function act(n) { try { if (window.__petAct) window.__petAct(n); } catch (e) {} }
@@ -1904,8 +1912,8 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       });
     }
     /* 小游戏乐园奖励：火星每游戏每天前3局、单局上限5星、抽签每天1次；
-       好感+5/经验+10 每局结算给，每天最多10局（好感日上限+50、XP日上限+100）；
-       游客不发。好感等级 levelInfo 阈值每级+100 持续递增、无封顶。 */
+       好感+25/经验+10 每局结算给，每天最多10局（好感日上限+250、XP日上限+100）；
+       游客不发。好感等级按 FAVOR_NEEDS 曲线，10 级以后每级+100 递增、无封顶。 */
     window.__petGameAward = function (id, stars) {
       if (!pet.day.games) pet.day.games = {};
       var token = '';
@@ -1926,7 +1934,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       pet.day.gamesFavorDay = pet.day.gamesFavorDay || 0;
       if (pet.day.gamesFavorDay < 10) {
         pet.day.gamesFavorDay++;
-        favor = 5; xp = 10;
+        favor = 25; xp = 10;
         pet.favor += favor;
         try {
           if (window.__quizAddXp) window.__quizAddXp(xp);
