@@ -403,3 +403,46 @@ body.kb-open .bottom-nav{visibility:hidden!important}
 #petDock.stage #petAnger{left:64%;top:11%;font-size:44px}
 #petDock.peek-left #petAnger{left:auto;right:63%}
 @media(prefers-reduced-motion:reduce){#petAnger.show{animation:none}}
+
+/* nose bubble while SleepSit: grows/shrinks with breathing, pops each cycle */
+#petNoseBubble{position:absolute;left:52%;top:31%;width:20px;height:20px;border-radius:50%;
+  z-index:5;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(170,215,255,.45) 55%,rgba(130,190,240,.25));
+  border:1.5px solid rgba(110,170,225,.75)}
+#petNoseBubble.show{animation:petNoseBubble 4s ease-in-out infinite;transform-origin:0 100%}
+@keyframes petNoseBubble{
+  0%{opacity:0;transform:scale(.35)}
+  18%{opacity:.95}
+  55%{opacity:.95;transform:scale(1)}
+  78%{opacity:.95;transform:scale(.82)}
+  90%{opacity:.95;transform:scale(1.08)}
+  96%{opacity:0;transform:scale(1.25)}
+  100%{opacity:0;transform:scale(.35)}}
+#petDock.stage #petNoseBubble{left:52.5%;top:33%;width:36px;height:36px}
+#petDock.peek-left #petNoseBubble{left:auto;right:52%}
+@media(prefers-reduced-motion:reduce){#petNoseBubble.show{animation:none;opacity:.9}}
+
+/* achievement detail modal */
+.ach-card{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ach-card:active{transform:scale(.97)}
+#achDetail{position:fixed;inset:0;z-index:96;display:none;align-items:center;justify-content:center;
+  background:rgba(60,40,20,.45);padding:22px}
+#achDetail.show{display:flex}
+.ach-detail-card{position:relative;width:min(88vw,340px);background:#fffaf0;color:#5b4632;
+  border:1px solid #f0ddc0;border-radius:24px;padding:28px 22px 24px;text-align:center;
+  box-shadow:0 24px 60px rgba(80,50,20,.35);animation:achPop .35s cubic-bezier(.2,1.6,.35,1) both}
+.ach-detail-close{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;
+  border:1px solid #f0ddc0;background:#fff3df;color:#8a6d4f;font-size:16px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.ach-detail-icon{display:flex;justify-content:center;margin-bottom:8px}
+.ach-detail-icon.locked .ach-icon{filter:grayscale(1);opacity:.45}
+.ach-detail-name{font-size:24px;font-weight:900}
+.ach-detail-tier{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:99px;
+  background:#ffe3b3;color:#96660f;font-size:12px;font-weight:800}
+.ach-detail-desc{margin-top:12px;font-size:15px;line-height:1.6;color:#7a5f40}
+.ach-detail-bar{height:10px;margin:16px 4px 8px;border-radius:99px;background:#f3e4cb;overflow:hidden}
+.ach-detail-bar i{display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,#ffb35c,#ff8fab);transition:width .4s ease}
+.ach-detail-status{font-size:14px;font-weight:750;color:#96660f}
+html.dark #achDetail .ach-icon{filter:invert(1) hue-rotate(180deg)}
+html.dark #achDetail .ach-detail-icon.locked .ach-icon{filter:grayscale(1) invert(1) hue-rotate(180deg);opacity:.55}

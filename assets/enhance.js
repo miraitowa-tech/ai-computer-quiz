@@ -289,6 +289,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     dock.setAttribute('aria-label', '学习伙伴小熊，可拖动，点击互动');
     dock.innerHTML = '<div id="petBubble" aria-live="polite"></div>' +
       '<div id="petAnger" aria-hidden="true">💢</div>' +
+      '<div id="petNoseBubble" aria-hidden="true"></div>' +
       '<div id="petFallback">🐻</div><div id="petHit"></div>';
     var mv = document.createElement('model-viewer');
     mv.id = 'petModel';
@@ -306,6 +307,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     var bubble = dock.querySelector('#petBubble');
     var anger = dock.querySelector('#petAnger');
     var angerTimer = null;
+    var noseBubble = dock.querySelector('#petNoseBubble');
     var fallbackSrc = null; /* new model is self-hosted only; emoji fallback on error */
 
     var view = page === 'listening.html' ? 'listening'
@@ -328,7 +330,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       Happy: '答对啦，太棒了！', Clap: '啪啪啪，好厉害！', Cheer: '欢呼！',
       Spin: '转圈庆祝！', Trophy: '奖杯是你的！', Comfort: '没关系，错题也是进步',
       Think: '我们一起再想想', Nod: '嗯嗯，就是这样', Sad: '别难过，我陪着你',
-      Shy: '被你发现啦……', Peek: '偷瞄一下你在学什么', Tantrum: '哼！耳朵都气掉了！'
+      Shy: '被你发现啦……', Peek: '偷瞄一下你在学什么', Tantrum: '哼！耳朵都气掉了！', SleepSit: ''
     };
 
     function say(text, ms) {
@@ -376,6 +378,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     }
     function act(name, phrase) {
       if (!hasAnim(name)) return false;
+      if (sleeping && name !== 'SleepSit') wake(true);
       if (busy && currentAnim === 'Tantrum' && name !== 'Tantrum') return false;
       busy = true;
       lastActionAt[name] = Date.now();
@@ -387,6 +390,41 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       busy = false;
       return false;
     }
+    /* ---------- sitting sleep (SleepSit) ----------
+       Night 23:00-07:00: sleeps on pet stage + side dock; poke wakes
+       for ~2 min. Daytime: dozes after 3 min idle. Never sleeps while
+       answering (translation/cloze/listening). Proactive speech pauses
+       while sleeping via window.__petSleeping. */
+    var sleeping = false, awakeUntil = 0;
+    function isNight() { var h = new Date().getHours(); return h >= 23 || h < 7; }
+    function inQuiz() { return view === 'translation' || view === 'cloze' || view === 'listening'; }
+    function shouldSleep() {
+      if (!ready || inQuiz() || document.hidden) return false;
+      if (busy && currentAnim === 'Tantrum') return false;
+      if (isNight()) return Date.now() > awakeUntil;
+      return Date.now() - lastInteract > 180000;
+    }
+    function startSleep() {
+      if (sleeping || !hasAnim('SleepSit')) return;
+      sleeping = true; window.__petSleeping = true;
+      busy = true; hideAnger();
+      bubble.classList.remove('show');
+      noseBubble.classList.add('show');
+      play('SleepSit', true);
+    }
+    function wake(silent) {
+      if (!sleeping) return;
+      sleeping = false; window.__petSleeping = false;
+      noseBubble.classList.remove('show');
+      awakeUntil = Date.now() + 120000;
+      lastInteract = Date.now();
+      if (silent) { busy = false; play('Idle', true); scheduleIdle(); }
+      else act('Yawn', '唔…你来啦');
+    }
+    setInterval(function () {
+      if (sleeping) { if (inQuiz()) wake(true); return; }
+      if (!busy && shouldSleep()) startSleep();
+    }, 4000);
     function pick(list, cooldownMs) {
       var now = Date.now();
       var pool = list.filter(function (n) {
@@ -400,18 +438,19 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       if (!ready) return;
       var wait = 6500 + Math.random() * 7500;
       idleTimer = setTimeout(function () {
-        if (document.hidden || busy) { scheduleIdle(); return; }
+        if (document.hidden || busy || sleeping) { scheduleIdle(); return; }
         var idleFor = Date.now() - lastInteract;
-        if (idleFor > 180000) { act(pick(['Sleep', 'Yawn', 'LieRest'], 60000)); return; }
+        if (shouldSleep()) { startSleep(); scheduleIdle(); return; }
         if (idleFor > 75000) { act(pick(['Yawn', 'Stretch', 'SitSwing'], 45000)); return; }
         var next = pick(IDLE_ACTIONS, 30000);
         if (next) act(next); else scheduleIdle();
       }, wait);
     }
-    mv.addEventListener('finished', function () { if (busy) toIdle(); });
+    mv.addEventListener('finished', function () { if (busy && !sleeping) toIdle(); });
     document.addEventListener('visibilitychange', function () {
       if (!ready) return;
       if (document.hidden) { try { mv.pause(); } catch (e) {} }
+      else if (sleeping) play('SleepSit', true);
       else if (!busy) play('Idle', true);
     });
     ['pointerdown', 'keydown'].forEach(function (ev) {
@@ -528,7 +567,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       longFired = false;
       hit.setPointerCapture(e.pointerId);
       longTimer = setTimeout(function () {
-        if (drag && !drag.moved) { longFired = true; act(pick(['Shy', 'HeadTilt', 'FaceRub'], 20000)); if (window.__petAISpeak) window.__petAISpeak('longpress'); }
+        if (drag && !drag.moved) { longFired = true; if (sleeping) wake(false); else act(pick(['Shy', 'HeadTilt', 'FaceRub'], 20000)); if (window.__petAISpeak) window.__petAISpeak('longpress'); }
       }, 550);
       e.preventDefault();
     });
@@ -540,6 +579,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
           drag.rotated = true; drag.moved = true;
         }
         if (drag.rotated) {
+          if (sleeping) wake(true);
           stageYaw = ((drag.startYaw + dx * 0.45 + 540) % 360) - 180;
           setOrbit(stageYaw.toFixed(1) + 'deg 84deg 5.9m');
         } else if (Math.abs(dy) > 10) {
@@ -549,6 +589,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       }
       if (!drag.moved && Math.hypot(dx, dy) > 7) {
         drag.moved = true;
+        if (sleeping) wake(true);
         clearTimeout(longTimer);
         dock.classList.add('dragging');
         dock.classList.remove('peek-right'); dock.classList.remove('peek-left');
@@ -583,6 +624,8 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         }
       }
       else if (!longFired) {
+        var wasSleeping = sleeping;
+        if (wasSleeping) wake(false);
         var nowC = Date.now();
         if (nowC < tantrumUntil) return; /* tantrum playing: no stacking */
         clickTimes = clickTimes.filter(function (t) { return nowC - t < 1500; });
@@ -595,6 +638,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
           act('Tantrum', lines[Math.floor(Math.random() * lines.length)]);
           return;
         }
+        if (wasSleeping) return; /* this poke just woke him */
         if (clickTimes.length >= 2) return; /* rapid clicks: suppress random action spam */
         var next = pick(CLICK_ACTIONS, 25000);
         if (next) act(next);
@@ -652,7 +696,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       return new Promise(function (resolve, reject) {
         var sc = document.createElement('script');
         sc.type = 'module';
-        sc.src = prefix + 'assets/model-viewer.min.js?v=106';
+        sc.src = prefix + 'assets/model-viewer.min.js?v=107';
         sc.onload = function () {
           /* module scripts execute async; wait for element definition */
           var n = 0;
@@ -667,7 +711,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       });
     }
     function fetchB64() {
-      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=106', { cache: 'no-cache' })
+      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=107', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
     }
     function tryStrategy(n) {
@@ -677,7 +721,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
       if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
         /* SW intercepts this and serves decoded binary GLB (no Blob) */
-        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=106');
+        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=107');
       } else if (n <= 1) {
         fetchB64().then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -1365,6 +1409,49 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     return changed;
   }
 
+  /* achievement detail modal: tap a card to view */
+  function showAchDetail(a) {
+    var un = !!ach.unlocked[a[0]];
+    var prog = '';
+    try { prog = a[5](derived())[1] || ''; } catch (e) {}
+    var m = /^(\d+)\/(\d+)$/.exec(prog);
+    var pct = un ? 100 : (m ? Math.round(Number(m[1]) / Number(m[2]) * 100) : 0);
+    var status;
+    if (un) {
+      var ts = Number(ach.unlocked[a[0]]);
+      status = '✅ 已达成' + (ts > 0 ? ' · ' + new Date(ts).toLocaleDateString('zh-CN') + ' 解锁' : '');
+    } else if (m) {
+      status = '还差 ' + (Number(m[2]) - Number(m[1])) + ' · 当前 ' + prog + '（' + pct + '%）';
+    } else status = '尚未达成';
+    var ov = document.getElementById('achDetail');
+    if (!ov) {
+      ov = document.createElement('div'); ov.id = 'achDetail';
+      ov.innerHTML = '<div class="ach-detail-card">' +
+        '<button type="button" class="ach-detail-close" aria-label="关闭">✕</button>' +
+        '<div class="ach-detail-icon"></div>' +
+        '<div class="ach-detail-name"></div>' +
+        '<div class="ach-detail-tier"></div>' +
+        '<div class="ach-detail-desc"></div>' +
+        '<div class="ach-detail-bar"><i></i></div>' +
+        '<div class="ach-detail-status"></div></div>';
+      document.body.appendChild(ov);
+      ov.addEventListener('click', function (e) {
+        if (e.target === ov || e.target.classList.contains('ach-detail-close'))
+          ov.classList.remove('show');
+      });
+    }
+    var iconHost = ov.querySelector('.ach-detail-icon');
+    iconHost.innerHTML = '';
+    iconHost.className = 'ach-detail-icon' + (un ? '' : ' locked');
+    iconHost.appendChild(iconEl(a[1], 104));
+    ov.querySelector('.ach-detail-name').textContent = a[2];
+    ov.querySelector('.ach-detail-tier').textContent = TIER[a[4]] + '档成就';
+    ov.querySelector('.ach-detail-desc').textContent = '达成条件：' + a[3];
+    ov.querySelector('.ach-detail-bar i').style.width = pct + '%';
+    ov.querySelector('.ach-detail-status').textContent = status;
+    ov.classList.add('show');
+  }
+
   /* achievement wall in profile */
   function renderWall() {
     var host = document.getElementById('achWall');
@@ -1407,6 +1494,9 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       ds.textContent = un ? a[3] : (a[3] + (prog ? ' · ' + prog : ''));
       var tg = document.createElement('span'); tg.className = 'ach-tier t' + a[4]; tg.textContent = TIER[a[4]];
       card.appendChild(tg); card.appendChild(nm); card.appendChild(ds);
+      card.setAttribute('role', 'button');
+      card.title = '查看成就详情';
+      card.onclick = function () { loadSprite(function () { showAchDetail(a); }); };
       grid.appendChild(card);
       });
     });
@@ -2017,6 +2107,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     }).catch(function () {});
   }
   window.__petAISpeak = function (kind) {
+    if (window.__petSleeping && kind === 'idle') { schedule(); return; }
     speak(kind);
     if (kind === 'poke' || kind === 'longpress') { idleCount = 0; schedule(); }
   };
@@ -2055,8 +2146,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       ];
       greet = again[Math.floor(Math.random() * again.length)];
     }
-    window.__petSay(greet, 8000, true);
-    if (window.__petAct) window.__petAct('Wave');
+    if (!window.__petSleeping) { window.__petSay(greet, 8000, true); if (window.__petAct) window.__petAct('Wave'); }
   }, 1500);
   schedule();
 })();
