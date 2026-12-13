@@ -325,7 +325,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       Happy: '答对啦，太棒了！', Clap: '啪啪啪，好厉害！', Cheer: '欢呼！',
       Spin: '转圈庆祝！', Trophy: '奖杯是你的！', Comfort: '没关系，错题也是进步',
       Think: '我们一起再想想', Nod: '嗯嗯，就是这样', Sad: '别难过，我陪着你',
-      Shy: '被你发现啦……', Peek: '偷瞄一下你在学什么'
+      Shy: '被你发现啦……', Peek: '偷瞄一下你在学什么', Tantrum: '哼！耳朵都气掉了！'
     };
 
     function say(text, ms) {
@@ -363,6 +363,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     }
     function act(name, phrase) {
       if (!hasAnim(name)) return false;
+      if (busy && currentAnim === 'Tantrum' && name !== 'Tantrum') return false;
       busy = true;
       lastActionAt[name] = Date.now();
       if (play(name, false)) {
@@ -496,6 +497,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
 
     /* ---------- drag + click + long-press ---------- */
     var drag = null, longTimer = null, longFired = false;
+    var clickTimes = [], tantrumUntil = 0, dblTimer = null;
     var hit = dock.querySelector('#petHit');
     hit.addEventListener('pointerdown', function (e) {
       lastInteract = Date.now();
@@ -553,6 +555,19 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         }
       }
       else if (!longFired) {
+        var nowC = Date.now();
+        if (nowC < tantrumUntil) return; /* tantrum playing: no stacking */
+        clickTimes = clickTimes.filter(function (t) { return nowC - t < 1500; });
+        clickTimes.push(nowC);
+        if (clickTimes.length >= 5) {
+          clickTimes = [];
+          clearTimeout(dblTimer);
+          tantrumUntil = nowC + 4600;
+          var lines = ['哼！不理你了！', '耳朵都气掉了！', '别戳啦，我生气了！'];
+          act('Tantrum', lines[Math.floor(Math.random() * lines.length)]);
+          return;
+        }
+        if (clickTimes.length >= 2) return; /* rapid clicks: suppress random action spam */
         var next = pick(CLICK_ACTIONS, 25000);
         if (next) act(next);
         if (window.__petAISpeak) window.__petAISpeak('poke');
@@ -560,7 +575,14 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     }
     hit.addEventListener('pointerup', endDrag);
     hit.addEventListener('pointercancel', endDrag);
-    hit.addEventListener('dblclick', function () { manual = false; place(); act('Peek'); });
+    hit.addEventListener('dblclick', function () {
+      /* delay: if more rapid clicks follow, it is a tantrum, not go-home */
+      clearTimeout(dblTimer);
+      dblTimer = setTimeout(function () {
+        if (clickTimes.length >= 3 || Date.now() < tantrumUntil) return;
+        manual = false; place(); act('Peek');
+      }, 380);
+    });
 
     /* ---------- model loading: multi-strategy for old iOS Safari ----------
        Strategy order: SW-served binary .glb -> Blob -> data URI.
@@ -602,7 +624,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       return new Promise(function (resolve, reject) {
         var sc = document.createElement('script');
         sc.type = 'module';
-        sc.src = prefix + 'assets/model-viewer.min.js?v=101';
+        sc.src = prefix + 'assets/model-viewer.min.js?v=103';
         sc.onload = function () {
           /* module scripts execute async; wait for element definition */
           var n = 0;
@@ -617,7 +639,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       });
     }
     function fetchB64() {
-      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=101', { cache: 'no-cache' })
+      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=103', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
     }
     function tryStrategy(n) {
@@ -627,7 +649,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
       if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
         /* SW intercepts this and serves decoded binary GLB (no Blob) */
-        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=101');
+        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=103');
       } else if (n <= 1) {
         fetchB64().then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
