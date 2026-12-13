@@ -202,3 +202,30 @@ html.dark .pg-bear3d,html.dark .pg-ico3d{filter:invert(1) hue-rotate(180deg)}
 .pg-card{transform:translateZ(0);backface-visibility:hidden;transition:transform .22s ease;will-change:transform;box-shadow:none}
 .pg-card.flip{transform:rotateY(90deg) translateZ(0)}
 .pg-card.done{transform:translateZ(0)}
+
+/* v119 钓鱼星露谷式竖条遛鱼：收杆按钮/竖槽/结算卡 */
+.pg-fish-reel{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:7;display:none;border:0;border-radius:999px;background:linear-gradient(#ff9d5c,#f27121);color:#fff;font-size:24px;font-weight:900;padding:16px 46px;cursor:pointer;box-shadow:0 10px 26px rgba(200,90,20,.5),inset 0 2px 3px rgba(255,255,255,.6);-webkit-tap-highlight-color:transparent;outline:none;touch-action:none;animation:pg-gate-pulse 0.7s ease-in-out infinite}
+.pg-fish-reel.show{display:block}
+.pg-fish-reel:active{transform:translateX(-50%) scale(.95)}
+.pg-fish-hold{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:7;display:none;width:min(70%,300px);border:0;border-radius:999px;background:linear-gradient(#7ec46e,#4da34d);color:#fff;font-size:19px;font-weight:900;padding:15px 10px;cursor:pointer;box-shadow:0 8px 22px rgba(60,140,60,.45),inset 0 2px 3px rgba(255,255,255,.55);-webkit-tap-highlight-color:transparent;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.pg-fish-hold.show{display:block}
+.pg-fish-hold:active{transform:translateX(-50%) scale(.96);filter:brightness(1.08)}
+.pg-fight{position:absolute;right:14px;top:9%;height:66%;z-index:6;display:none;gap:7px}
+.pg-fight.show{display:flex}
+.pg-fight-slot{position:relative;width:56px;border-radius:16px;background:linear-gradient(#7cc7ee,#2f7fc4 70%,#1d5f9e);border:3px solid rgba(255,255,255,.85);box-shadow:0 8px 20px rgba(30,90,140,.4),inset 0 0 18px rgba(10,60,110,.45);overflow:hidden}
+.pg-fight-zone{position:absolute;left:4px;right:4px;border-radius:10px;background:rgba(110,220,120,.55);border:2px solid rgba(220,255,225,.9);box-sizing:border-box}
+.pg-fight-zone.on{background:rgba(120,240,130,.85)}
+.pg-fight-fish{position:absolute;left:50%;transform:translate(-50%,-50%);line-height:0;filter:drop-shadow(0 3px 4px rgba(10,50,90,.45))}
+.pg-ico-fight{width:44px;height:44px}
+.pg-fight-prog{position:relative;width:13px;border-radius:999px;background:rgba(255,255,255,.75);border:2px solid rgba(255,255,255,.9);overflow:hidden;box-shadow:0 6px 16px rgba(30,90,140,.35)}
+.pg-fight-prog-fill{position:absolute;left:0;right:0;bottom:0;height:40%;border-radius:999px;transition:height .08s linear}
+.pg-catch-card{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:8;display:none;width:min(78%,300px);background:rgba(255,252,245,.97);border:3px solid #f0d9ae;border-radius:22px;box-shadow:0 18px 44px rgba(90,60,20,.35);padding:16px 14px 14px;text-align:center;color:#6c5437}
+.pg-catch-card.show{display:block;animation:pg-catch-pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pg-catch-pop{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.pg-ico-catch{width:96px;height:96px}
+.pg-catch-name{font-size:24px;font-weight:900;margin-top:2px}
+.pg-catch-tags{display:flex;justify-content:center;gap:8px;margin:8px 0 6px;flex-wrap:wrap}
+.pg-catch-tier{border:2px solid;border-radius:999px;padding:2px 12px;font-weight:900;font-size:14px;background:#fff}
+.pg-catch-new{border-radius:999px;padding:4px 12px;font-weight:900;font-size:14px;color:#fff;background:linear-gradient(#f2b33d,#e8873a)}
+.pg-catch-size{font-size:18px;font-weight:800}
+.pg-catch-reward{font-size:14px;opacity:.8;margin-top:5px}

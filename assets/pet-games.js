@@ -983,15 +983,16 @@
 
   /* ---------- 6 钓鱼（河边抛竿遛鱼 + 鱼种图鉴） ----------
      玩法结构借鉴 GitHub 钓鱼游戏（somphol/oceancraft-3d、daiyu3659/fish
-     的蓄力抛竿/咬钩扬竿/张力遛鱼/图鉴日志），Canvas 自写实现：
-     熊坐河边，按住蓄力松开抛竿，浮漂下沉时点击扬竿，按住收线松开
-     放线保持张力绿区。18 种鱼图鉴存 quizFishDexV1 并随账号云同步。 */
+     的蓄力抛竿/咬钩提竿/遛鱼/图鉴日志），Canvas 自写实现：
+     熊坐河边，按住蓄力松开抛竿，咬钩时按下方「收杆」提竿，遛鱼是
+     星露谷式竖条：鱼在竖槽里上下游，按住绿区上浮、松开下沉，把鱼
+     圈在绿区里涨进度。30 种五档图鉴存 quizFishDexV1 并随账号云同步。 */
   var FISH_TIERS = {
-    common: { name: '普通', color: '#9aa5ad', mult: function (d) { return 1; }, strength: 0.85 },
-    fine: { name: '优良', color: '#5cb85c', mult: function (d) { return 0.75 + d * 0.9; }, strength: 1.0 },
-    rare: { name: '稀有', color: '#4a90d9', mult: function (d) { return 0.45 + d * 1.7; }, strength: 1.18 },
-    epic: { name: '史诗', color: '#9b59c9', mult: function (d) { return 0.28 + d * 2.2; }, strength: 1.38 },
-    legend: { name: '传说', color: '#f0a51f', mult: function (d) { return 0.18 + d * 2.9; }, strength: 1.6 }
+    common: { name: '普通', color: '#9aa5ad', mult: function (d) { return 1; }, strength: 0.85, zone: 34, speed: 30, erratic: 26, gain: 17 },
+    fine: { name: '优良', color: '#5cb85c', mult: function (d) { return 0.75 + d * 0.9; }, strength: 1.0, zone: 30, speed: 38, erratic: 38, gain: 16 },
+    rare: { name: '稀有', color: '#4a90d9', mult: function (d) { return 0.45 + d * 1.7; }, strength: 1.18, zone: 26, speed: 48, erratic: 55, gain: 15 },
+    epic: { name: '史诗', color: '#9b59c9', mult: function (d) { return 0.28 + d * 2.2; }, strength: 1.38, zone: 22, speed: 60, erratic: 78, gain: 14 },
+    legend: { name: '传说', color: '#f0a51f', mult: function (d) { return 0.18 + d * 2.9; }, strength: 1.6, zone: 20, speed: 68, erratic: 92, gain: 14 }
   };
   var FISH_SPECIES = [
     /* id, 名字, 图标, 颜色, 品质, 重量kg[min,max], 长度cm[min,max], 分数, 权重（顺序=3D鱼图标sprite顺序） */
@@ -1054,6 +1055,49 @@
     try { if (window.__quizCloudSave) window.__quizCloudSave(); } catch (e) {}
     return dex;
   }
+  /* 星露谷式竖条遛鱼物理（纯函数，可单测）：坐标 0=槽顶 100=槽底。
+     鱼随机选目标上下游（品质越高越快越 erratic，传说会突然窜），
+     绿区按住上浮/松开下沉带惯性；鱼在绿区进度涨、不在跌。 */
+  function fishFightInit(tier) {
+    return { fishY: 50, fishVel: 0, fishTarget: 50, retarget: 0,
+      zoneY: 50, zoneVel: 0, zoneH: FISH_TIERS[tier].zone,
+      progress: 40, inZone: true };
+  }
+  function fishFightStep(st, tier, dtMs, holding, rand) {
+    rand = rand || Math.random;
+    var T = FISH_TIERS[tier];
+    var dt = Math.min(50, Math.max(0, dtMs)) / 1000;
+    st.retarget -= dtMs;
+    if (st.retarget <= 0) {
+      st.fishTarget = 6 + rand() * 88;
+      st.retarget = (tier === 'legend' ? 320 : tier === 'epic' ? 450 : 600) +
+        rand() * (tier === 'legend' ? 500 : 900);
+      /* 高品质突然窜：直接给一脚速度 */
+      if ((tier === 'legend' && rand() < 0.55) || (tier === 'epic' && rand() < 0.35))
+        st.fishVel += (st.fishTarget > st.fishY ? 1 : -1) * T.speed * (0.7 + rand() * 0.6);
+    }
+    var dist = st.fishTarget - st.fishY;
+    var desired = (dist > 0 ? 1 : -1) * Math.min(T.speed, Math.abs(dist) * 2.4);
+    st.fishVel += (desired - st.fishVel) * Math.min(1, dt * 3.2);
+    st.fishVel += (rand() - 0.5) * T.erratic * dt;
+    var vmax = T.speed * 1.6;
+    st.fishVel = Math.max(-vmax, Math.min(vmax, st.fishVel));
+    st.fishY += st.fishVel * dt;
+    if (st.fishY < 4) { st.fishY = 4; st.fishVel = Math.abs(st.fishVel) * 0.6; }
+    if (st.fishY > 96) { st.fishY = 96; st.fishVel = -Math.abs(st.fishVel) * 0.6; }
+    /* 绿区惯性：按住加速上浮，松开重力下沉，带阻尼不飘 */
+    st.zoneVel += (holding ? -320 : 260) * dt;
+    st.zoneVel *= Math.pow(0.10, dt);
+    st.zoneVel = Math.max(-98, Math.min(98, st.zoneVel));
+    st.zoneY += st.zoneVel * dt;
+    var half = st.zoneH / 2;
+    if (st.zoneY < half) { st.zoneY = half; st.zoneVel = 0; }
+    if (st.zoneY > 100 - half) { st.zoneY = 100 - half; st.zoneVel = 0; }
+    st.inZone = Math.abs(st.fishY - st.zoneY) <= half;
+    st.progress += dt * (st.inZone ? T.gain : -12);
+    st.progress = Math.max(0, Math.min(100, st.progress));
+    return st;
+  }
   function gameFish(panel) {
     var head = bar('钓到 <b>0</b>/5 条　分数 <b>0</b>　时间 <b>60</b>s', '开始');
     var countEl = head.bar.querySelectorAll('b')[0], scoreEl = head.bar.querySelectorAll('b')[1],
@@ -1083,14 +1127,29 @@
     if (FISH_ICONS) fishImg.src = FISH_ICONS;
     if (!ctx.roundRect) ctx.roundRect = function (x, y, w2, h2) { this.rect(x, y, w2, h2); };
     var dexBox = stage.querySelector('.pg-dex');
-    var msg = el('div', 'pg-msg', '按住蓄力，松开抛竿🎣 浮漂下沉时点击扬竿！');
+    /* 咬钩收杆按钮 / 竖条遛鱼 / 按住上浮 / 钓起结算卡（照视频意思） */
+    var reelBtn = el('button', 'pg-fish-reel', '🎣 收杆！');
+    reelBtn.type = 'button';
+    var holdBtn = el('button', 'pg-fish-hold', '按住上浮 · 松开下沉');
+    holdBtn.type = 'button';
+    var fightBox = el('div', 'pg-fight',
+      '<div class="pg-fight-slot"><div class="pg-fight-zone"></div>' +
+      '<div class="pg-fight-fish"></div></div>' +
+      '<div class="pg-fight-prog"><div class="pg-fight-prog-fill"></div></div>');
+    var fightZone = fightBox.querySelector('.pg-fight-zone');
+    var fightFishEl = fightBox.querySelector('.pg-fight-fish');
+    var fightFill = fightBox.querySelector('.pg-fight-prog-fill');
+    var catchCard = el('div', 'pg-catch-card');
+    stage.appendChild(fightBox); stage.appendChild(reelBtn);
+    stage.appendChild(holdBtn); stage.appendChild(catchCard);
+    var msg = el('div', 'pg-msg', '按住蓄力松开抛竿，咬钩时按「收杆」，再按住按钮把鱼圈在绿区里！');
     panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
     var state = 'idle'; /* idle|charging|casting|waiting|bite|reeling|caught|done */
     var run = false, raf = 0, last = 0, timeLeft = 60, stopTimer = null, finished = false;
     var score = 0, caught = 0;
     var power = 0, powerDir = 1, castT = 0, bobX = 0, bobY = 0, targetX = 0, distance01 = 0;
     var biteAt = 0, biteWindowEnd = 0, dipT = 0;
-    var fish = null, tension = 50, progress = 0, holding = false, surgeUntil = 0, nextSurge = 0, redMs = 0, slackMs = 0, fishForce = 0;
+    var fish = null, fight = null, holding = false;
     var caughtFish = null, caughtT = 0, ripples = [], splashes = [];
     function W() { return viewW; } function H() { return viewH; }
     function waterY() { return H() * 0.60; }
@@ -1100,13 +1159,27 @@
       var g = rodGrip(), len = W() * 0.52;
       return { x: g.x + Math.cos(angle) * len, y: g.y + Math.sin(angle) * len };
     }
+    function hideFightUI() {
+      reelBtn.classList.remove('show'); holdBtn.classList.remove('show');
+      fightBox.classList.remove('show'); catchCard.classList.remove('show');
+    }
+    function updateFightUI() {
+      if (!fight) return;
+      fightZone.style.top = (fight.zoneY - fight.zoneH / 2) + '%';
+      fightZone.style.height = fight.zoneH + '%';
+      fightZone.classList.toggle('on', fight.inZone);
+      fightFishEl.style.top = fight.fishY + '%';
+      fightFill.style.height = fight.progress + '%';
+      fightFill.style.background = 'hsl(' + Math.round(fight.progress * 1.25) + ',75%,48%)';
+    }
     function startSession() {
       stopTimers();
       sizeCanvas();
       score = 0; caught = 0; finished = false; run = true; state = 'idle';
+      fish = null; fight = null; holding = false; caughtFish = null; hideFightUI();
       countEl.textContent = 0; scoreEl.textContent = 0; timeLeft = 60; timeEl.textContent = 60;
       head.btn.textContent = '重开';
-      msg.textContent = '按住画面蓄力，松开抛竿！抛得远更容易钓到稀有鱼';
+      msg.textContent = '按住画面蓄力，松开抛竿！抛得远更容易钓到高品质鱼';
       last = performance.now(); raf = requestAnimationFrame(loop);
       stopTimer = setInterval(function () {
         timeLeft--; timeEl.textContent = Math.max(0, timeLeft);
@@ -1115,14 +1188,14 @@
     }
     function endSession(reason) {
       if (finished) return;
-      finished = true; run = false; state = 'done';
+      finished = true; run = false; state = 'done'; hideFightUI();
       cancelAnimationFrame(raf); stopTimers();
       draw();
       finish('fish', score, msg, reason + '！钓到 ' + caught + ' 条，');
       head.btn.textContent = '再来一局';
     }
     function stopTimers() { if (stopTimer) { clearInterval(stopTimer); stopTimer = null; } }
-    function stop() { run = false; cancelAnimationFrame(raf); stopTimers(); holding = false; }
+    function stop() { run = false; cancelAnimationFrame(raf); stopTimers(); holding = false; hideFightUI(); }
     onStop(stop);
     head.btn.onclick = startSession;
     function cast() {
@@ -1135,34 +1208,65 @@
     }
     function hookFish() {
       fish = fishPick(distance01);
-      state = 'reeling'; tension = 48; progress = 0; redMs = 0; slackMs = 0;
-      nextSurge = performance.now() + 900 + Math.random() * 1400;
-      msg.textContent = '上钩了！按住收线，松开放线，张力保持绿色区！';
+      state = 'reeling'; holding = false;
+      fight = fishFightInit(fish[4]);
+      fightFishEl.innerHTML = fishIco(FISH_SPECIES.indexOf(fish), 'pg-ico-fight');
+      reelBtn.classList.remove('show');
+      fightBox.classList.add('show'); holdBtn.classList.add('show');
+      updateFightUI();
+      msg.textContent = '上钩了！按住按钮绿区上浮、松开下沉，把鱼圈在绿区里！';
       act('Surprise');
     }
     function loseFish(text) {
-      state = 'idle'; fish = null; holding = false;
+      state = 'idle'; fish = null; fight = null; holding = false; hideFightUI();
       msg.textContent = text;
       bearPlay(fishBearMv, 'Comfort', false);
       setTimeout(function () { if (state === 'idle') bearPlay(fishBearMv, 'SitSwing', true); }, 1700);
       act('Comfort');
     }
     function landFish() {
-      var kg = +(fish[5][0] + Math.random() * (fish[5][1] - fish[5][0])).toFixed(2);
-      var cm = Math.round(fish[6][0] + Math.random() * (fish[6][1] - fish[6][0]));
-      fishDexRecord(fish, kg, cm);
-      score += fish[7]; caught++;
+      var sp = fish;
+      var kg = +(sp[5][0] + Math.random() * (sp[5][1] - sp[5][0])).toFixed(2);
+      var cm = Math.round(sp[6][0] + Math.random() * (sp[6][1] - sp[6][0]));
+      var isNew = !fishDexLoad()[sp[0]];
+      fishDexRecord(sp, kg, cm);
+      score += sp[7]; caught++;
       countEl.textContent = caught; scoreEl.textContent = score;
-      caughtFish = { sp: fish, kg: kg, cm: cm }; caughtT = 0;
-      state = 'caught'; fish = null; holding = false;
-      var rareTxt = fish[4] === 'legend' ? '🌟传说级！' : fish[4] === 'epic' ? '💜史诗级！' :
-        fish[4] === 'rare' ? '💙稀有！' : fish[4] === 'fine' ? '💚优良！' : '';
-      msg.textContent = rareTxt + '钓到了' + fish[1] + fish[2] + ' ' + kg + 'kg / ' + cm + 'cm，+' + fish[7] + ' 分！';
-      bearPlay(fishBearMv, fish[4] === 'common' || fish[4] === 'fine' ? 'Happy' : 'Trophy', false);
-      act(fish[4] === 'common' ? 'Happy' : 'Trophy');
+      caughtFish = { sp: sp, kg: kg, cm: cm }; caughtT = 0;
+      state = 'caught'; fish = null; fight = null; holding = false;
+      fightBox.classList.remove('show'); holdBtn.classList.remove('show');
+      reelBtn.classList.remove('show');
+      /* 结算卡：大鱼图/名字/品质标签/图鉴新种类/长度重量/奖励 */
+      var tier = FISH_TIERS[sp[4]];
+      catchCard.innerHTML =
+        '<div class="pg-catch-ico">' + fishIco(FISH_SPECIES.indexOf(sp), 'pg-ico-catch') + '</div>' +
+        '<div class="pg-catch-name">' + sp[1] + '</div>' +
+        '<div class="pg-catch-tags"><span class="pg-catch-tier" style="color:' + tier.color +
+          ';border-color:' + tier.color + '">' + tier.name + '品质</span>' +
+          (isNew ? '<span class="pg-catch-new">✨ 图鉴新种类！</span>' : '') + '</div>' +
+        '<div class="pg-catch-size">' + cm + 'cm · ' + Math.round(kg * 1000) + 'g</div>' +
+        '<div class="pg-catch-reward">分数 +' + sp[7] + ' · 好感/经验本局结算发放</div>';
+      catchCard.classList.add('show');
+      var rareTxt = sp[4] === 'legend' ? '🌟传说级！' : sp[4] === 'epic' ? '💜史诗级！' :
+        sp[4] === 'rare' ? '💙稀有！' : sp[4] === 'fine' ? '💚优良！' : '';
+      msg.textContent = rareTxt + '钓到了' + sp[1] + ' ' + cm + 'cm / ' + Math.round(kg * 1000) + 'g，+' + sp[7] + ' 分！';
+      bearPlay(fishBearMv, sp[4] === 'common' || sp[4] === 'fine' ? 'Happy' : 'Trophy', false);
+      act(sp[4] === 'common' ? 'Happy' : 'Trophy');
       for (var i = 0; i < 16; i++)
         splashes.push({ x: bobX, y: waterY(), vx: (Math.random() - 0.5) * 0.35, vy: -Math.random() * 0.4 - 0.1, life: 1 });
     }
+    reelBtn.addEventListener('pointerdown', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      if (run && !finished && state === 'bite') hookFish();
+    });
+    holdBtn.addEventListener('pointerdown', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      try { holdBtn.setPointerCapture(e.pointerId); } catch (err) {}
+      if (run && !finished && state === 'reeling') holding = true;
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+      holdBtn.addEventListener(ev, function (e) { e.stopPropagation(); holding = false; });
+    });
     stage.addEventListener('pointerdown', function (e) {
       if (!run || finished) return;
       if (state === 'idle') { state = 'charging'; power = 0; powerDir = 1; }
@@ -1194,50 +1298,28 @@
           ripples.push({ x: bobX, y: bobY, r: 4, life: 1 });
           for (var i = 0; i < 10; i++)
             splashes.push({ x: bobX, y: bobY, vx: (Math.random() - 0.5) * 0.25, vy: -Math.random() * 0.3 - 0.08, life: 1 });
-          msg.textContent = '浮漂落水…等鱼咬钩，沉下去马上点！';
+          msg.textContent = '浮漂落水…等鱼咬钩，出现「收杆」马上按！';
         }
       } else if (state === 'waiting') {
         dipT = Math.max(0, (biteAt - now) / 1000);
         if (now >= biteAt) {
-          state = 'bite'; biteWindowEnd = now + 950;
-          msg.textContent = '咬钩了！快点画面扬竿！！';
+          state = 'bite'; biteWindowEnd = now + 1400;
+          reelBtn.classList.add('show');
+          msg.textContent = '咬钩了！快按下面的「收杆」！！';
           ripples.push({ x: bobX, y: bobY, r: 6, life: 1 });
         }
       } else if (state === 'bite') {
         if (now > biteWindowEnd) loseFish('太晚啦，鱼跑了…再抛一竿');
-      } else if (state === 'reeling') {
-        var strength = FISH_TIERS[fish[4]].strength;
-        if (now > nextSurge) {
-          surgeUntil = now + 650 + Math.random() * 700;
-          nextSurge = now + 1600 + Math.random() * 2200;
-          msg.textContent = '鱼在挣扎！松一下线！';
-        }
-        var surging = now < surgeUntil;
-        /* 张力物理：鱼力量持续随机涨落（正弦+噪声）让指针一直来回摆，
-           按住收线张力上升、松开放线下降，玩家控制指针留在绿区 */
-        fishForce += (Math.random() - 0.5) * dt * 0.006 * strength;
-        fishForce = Math.max(-1, Math.min(1, fishForce * 0.995));
-        var wave = Math.sin(now / 420) * 0.035 + Math.sin(now / 173) * 0.018;
-        tension += (wave + fishForce * 0.030 + (surging ? 0.028 : 0)) * strength * dt;
-        if (holding) {
-          progress += dt / (2600 * strength) * 100;
-          tension += dt * 0.020 * strength;
-        } else {
-          progress -= dt / 20000 * 100;
-          tension -= dt * 0.028;
-        }
-        progress = Math.max(0, Math.min(100, progress));
-        tension = Math.max(0, Math.min(100, tension));
-        bobX = targetX - (targetX - W() * 0.44) * progress / 100;
-        if (tension >= 92) { redMs += dt; if (redMs > 750) loseFish('啪！张力太满，断线了…'); }
-        else redMs = 0;
-        if (state === 'reeling' && tension <= 12) { slackMs += dt; if (slackMs > 1100) loseFish('线太松，鱼脱钩跑了…'); }
-        else slackMs = 0;
-        if (state === 'reeling' && progress >= 100) landFish();
+      } else if (state === 'reeling' && fish && fight) {
+        fishFightStep(fight, fish[4], dt, holding);
+        bobX = targetX - (targetX - W() * 0.44) * fight.progress / 100;
+        updateFightUI();
+        if (fight.progress >= 100) landFish();
+        else if (fight.progress <= 0) loseFish('进度空了，鱼挣脱跑了…再抛一竿');
       } else if (state === 'caught') {
         caughtT += dt;
-        if (caughtT > 2100) {
-          caughtFish = null;
+        if (caughtT > 2700) {
+          caughtFish = null; catchCard.classList.remove('show');
           if (caught >= 5) { endSession('钓满5条'); return; }
           state = 'idle';
           bearPlay(fishBearMv, 'SitSwing', true);
@@ -1310,7 +1392,7 @@
       else if (state === 'caught') angle = -0.95;
       var grip = rodGrip();
       var tip = rodTip(angle);
-      var bend = state === 'reeling' ? tension / 100 * w * 0.05 : 0;
+      var bend = state === 'reeling' && fight ? (fight.inZone ? 0.055 : 0.028) * w : 0;
       ctx.lineCap = 'round';
       ctx.strokeStyle = 'rgba(60,35,10,0.35)'; ctx.lineWidth = 7;
       ctx.beginPath(); ctx.moveTo(grip.x, grip.y + 3);
@@ -1377,23 +1459,10 @@
         ctx.fillStyle = '#6c5437'; ctx.font = '800 14px system-ui, sans-serif';
         ctx.fillText('蓄力 ' + Math.round(power * 100) + '%', w / 2, by + 34);
       }
-      /* 张力条 + 收线进度 */
-      if (state === 'reeling') {
-        var tw = w * 0.68, tx = (w - tw) / 2, ty = h * 0.055;
-        ctx.fillStyle = 'rgba(255,255,255,0.88)';
-        ctx.beginPath(); ctx.roundRect(tx - 4, ty - 4, tw + 8, 26, 13); ctx.fill();
-        ctx.fillStyle = '#f2d06b'; ctx.fillRect(tx, ty, tw, 18);
-        ctx.fillStyle = '#6ec46e'; ctx.fillRect(tx + tw * 0.35, ty, tw * 0.40, 18);
-        ctx.fillStyle = '#e84a5f'; ctx.fillRect(tx + tw * 0.92, ty, tw * 0.08, 18);
-        ctx.fillStyle = '#263238';
-        ctx.fillRect(tx + tw * tension / 100 - 3, ty - 3, 6, 24);
-        ctx.fillStyle = '#6c5437'; ctx.font = '800 14px system-ui, sans-serif';
-        ctx.fillText((holding ? '收线中…' : '放线中…') + ' 鱼距岸边 ' + Math.round(100 - progress) + '%', w / 2, ty + 40);
-      }
       if (state === 'bite') {
         ctx.font = '900 ' + Math.round(h * 0.05) + 'px system-ui, sans-serif';
         ctx.fillStyle = '#e84a5f';
-        ctx.fillText('❗咬钩了，快点！', w / 2, h * 0.12);
+        ctx.fillText('❗咬钩了，快收杆！', w / 2, h * 0.12);
       }
     }
     /* 图鉴 */
