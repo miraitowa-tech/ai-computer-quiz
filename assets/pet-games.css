@@ -46,3 +46,41 @@ html.dark .pg-card{background:#2a2118;border-color:#4a3a26}
 html.dark .pg-fortune{background:linear-gradient(#5a4632,#5a3644);color:#ffe9c9}
 @media(max-width:380px){.pg-grid .pg-name{font-size:10.5px}.pg-stage,.pg-holes{height:248px}}
 html.dark .pg-backdrop{filter:invert(1) hue-rotate(180deg)}
+
+/* v104：选择框只含八个游戏；点游戏进全屏页 */
+#petGames{max-height:92dvh}
+.pg-grid{gap:12px}
+.pg-grid button{padding:20px 4px 16px;border-radius:18px}
+.pg-grid .pg-ico{font-size:40px}
+.pg-grid .pg-name{font-size:14px;margin-top:6px;font-weight:700}
+.pg-full{position:fixed;inset:0;z-index:96;background:#fffaf0;color:#6c5437;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .3s ease;visibility:hidden}
+.pg-full.open{transform:translateY(0);visibility:visible}
+html.dark .pg-full{filter:invert(1) hue-rotate(180deg);background:#241b12;color:#ead7b8}
+.pg-full-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.pg-back{border:1px solid #f0ddc0;background:#fff;color:#6c5437;border-radius:999px;padding:9px 16px;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+html.dark .pg-back{background:#2a2118;border-color:#4a3a26;color:#ead7b8}
+.pg-full-title{font-weight:900;font-size:19px;text-align:center;flex:1}
+.pg-panels{flex:1;min-height:0;display:flex}
+.pg-panel{margin-top:0;flex:1;min-height:0;display:none;flex-direction:column;width:100%}
+.pg-panel.on{display:flex}
+.pg-bar{font-size:16px;margin-bottom:10px}
+.pg-start{padding:10px 24px;font-size:16px}
+.pg-stage{flex:1;min-height:0;height:auto;border-radius:18px}
+.pg-holes{flex:1;min-height:0;height:auto;grid-template-rows:repeat(3,1fr);align-items:center;justify-items:center;padding:18px;border-radius:18px}
+.pg-hole{width:min(100%,23dvh);aspect-ratio:1/1;font-size:64px}
+.pg-cup{top:36%;width:110px;height:130px;margin-left:-55px;font-size:92px;line-height:130px}
+.pg-big{font-size:92px;margin-top:12dvh}
+.pg-fishbar{margin:9dvh 18px 0;height:40px}
+.pg-cards{height:100%;grid-template-rows:1fr 1fr;align-content:center;padding:22px}
+.pg-card{height:auto;aspect-ratio:3/4;font-size:56px}
+.pg-fortune{margin:14dvh 20px 0;padding:34px 24px;font-size:21px;min-height:220px}
+.pg-msg{font-size:16px;margin-top:12px}
+@media(max-width:380px){.pg-grid .pg-name{font-size:13px}.pg-stage,.pg-holes{height:auto}.pg-hole{font-size:54px}}
+
+/* v104 对齐：手柄与投喂盘子同尺寸同基线（容器92px宽、bottom:64px、距边14px、总高118px=84底座区+2间隙+32标签区） */
+.pg-pad,.ph-plate{width:92px;bottom:64px;height:118px;justify-content:flex-start}
+.pg-pad{left:14px}
+.ph-plate{right:14px}
+.pg-pad-dish{width:72px;height:72px;margin:6px 0;font-size:40px;flex:0 0 auto}
+.ph-plate-dish{flex:0 0 auto}
+.pg-pad small,.ph-plate small{display:block;font-size:12px;line-height:16px;height:32px;text-align:center}

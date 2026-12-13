@@ -257,11 +257,12 @@
         spawn = 650;
         var bad = Math.random() < 0.2;
         var it = el('div', 'pg-slice', bad ? '🥒' : ['🍡', '🍮', '🍓', '🍊'][(Math.random() * 4) | 0]);
-        var o = { el: it, x: 10 + Math.random() * 80, y: stage.clientHeight + 10, vy: -(0.42 + Math.random() * 0.15), p: bad ? -3 : 2, cut: false };
+        var k = Math.max(1, stage.clientHeight / 262);
+        var o = { el: it, x: 10 + Math.random() * 80, y: stage.clientHeight + 10, vy: -(0.42 + Math.random() * 0.15) * k, g: 0.0009 * k, p: bad ? -3 : 2, cut: false };
         stage.appendChild(it); items.push(o);
       }
       items = items.filter(function (o) {
-        o.vy += 0.0009 * dt; o.y += o.vy * dt;
+        o.vy += (o.g || 0.0009) * dt; o.y += o.vy * dt;
         o.el.style.left = o.x + '%'; o.el.style.top = o.y + 'px';
         if (o.y > stage.clientHeight + 50) { o.el.remove(); return false; }
         return true;
@@ -338,7 +339,7 @@
     var head = bar('配对 <b>0</b>/4　步数 <b>0</b>', '洗牌');
     var matchEl = head.bar.querySelectorAll('b')[0], stepEl = head.bar.querySelectorAll('b')[1];
     var stage = el('div', 'pg-stage', '<div class="pg-cards"></div>');
-    stage.style.height = 'auto'; stage.style.minHeight = '262px'; stage.style.touchAction = 'manipulation';
+    stage.style.touchAction = 'manipulation';
     var cards = stage.firstChild;
     var msg = el('div', 'pg-msg', '翻出两张一样的熊表情');
     panel.appendChild(head.bar); panel.appendChild(stage); panel.appendChild(msg);
@@ -432,7 +433,7 @@
     pad.type = 'button';
     pad.setAttribute('aria-label', '打开小游戏乐园');
     stage.appendChild(pad);
-    /* 底部抽屉面板 */
+    /* 选择框：只出现八个游戏的框 */
     var backdrop = el('div', 'pg-backdrop');
     var box = el('section', '', '');
     box.id = 'petGames';
@@ -440,43 +441,62 @@
     box.innerHTML = '<div class="pg-handle"></div>' +
       '<div class="pg-head"><span class="pg-title">🎮 小游戏乐园</span>' +
       '<button type="button" class="pg-close" aria-label="关闭小游戏">✕</button></div>' +
-      '<div class="pg-sub">陪小熊玩一会儿 · 每游戏每天前3局有火星奖励，单局最高5星</div>';
+      '<div class="pg-sub">点一个游戏，全屏陪小熊玩 · 每游戏每天前3局有火星奖励，单局最高5星</div>';
     var grid = el('div', 'pg-grid');
+    box.appendChild(grid);
+    /* 全屏游戏页 */
+    var full = el('section', 'pg-full', '');
+    full.id = 'petGameFull';
+    full.setAttribute('aria-label', '小游戏全屏页');
+    full.innerHTML = '<div class="pg-full-head">' +
+      '<button type="button" class="pg-back">‹ 返回</button>' +
+      '<span class="pg-full-title"></span>' +
+      '<button type="button" class="pg-close" aria-label="关闭游戏">✕</button></div>';
+    var panelsWrap = el('div', 'pg-panels');
+    full.appendChild(panelsWrap);
+    var fullTitle = full.querySelector('.pg-full-title');
     var panels = [];
     GAMES.forEach(function (g, i) {
-      var b = el('button', i === 0 ? 'on' : '',
+      var p = el('div', 'pg-panel');
+      panelsWrap.appendChild(p);
+      panels.push(p);
+      BUILDERS[i](p);
+    });
+    GAMES.forEach(function (g, i) {
+      var b = el('button', '',
         '<span class="pg-ico">' + g[1] + '</span><span class="pg-name">' + g[2] + '</span>');
       b.type = 'button';
       b.onclick = function () {
         stopAll();
-        grid.querySelectorAll('button').forEach(function (x, j) { x.classList.toggle('on', i === j); });
-        panels.forEach(function (p, j) { p.style.display = i === j ? '' : 'none'; });
+        fullTitle.textContent = g[1] + ' ' + g[2];
+        panels.forEach(function (p, j) { p.classList.toggle('on', i === j); });
+        full.classList.add('open');
       };
       grid.appendChild(b);
     });
-    box.appendChild(grid);
-    GAMES.forEach(function (g, i) {
-      var p = el('div', 'pg-panel');
-      if (i !== 0) p.style.display = 'none';
-      box.appendChild(p);
-      panels.push(p);
-      BUILDERS[i](p);
-    });
     document.body.appendChild(backdrop);
     document.body.appendChild(box);
+    document.body.appendChild(full);
     function openDrawer() {
       backdrop.classList.add('open');
       box.classList.add('open');
       act('Wave');
     }
-    function closeDrawer() {
+    function closeAll() {
       stopAll();
+      full.classList.remove('open');
       backdrop.classList.remove('open');
       box.classList.remove('open');
     }
+    function backToGrid() {
+      stopAll();
+      full.classList.remove('open');
+    }
     pad.onclick = openDrawer;
-    backdrop.onclick = closeDrawer;
-    box.querySelector('.pg-close').onclick = closeDrawer;
+    backdrop.onclick = closeAll;
+    box.querySelector('.pg-close').onclick = closeAll;
+    full.querySelector('.pg-close').onclick = closeAll;
+    full.querySelector('.pg-back').onclick = backToGrid;
     return true;
   }
   if (!init()) {
