@@ -85,3 +85,28 @@ html.dark .pg-back{background:#2a2118;border-color:#4a3a26;color:#ead7b8}
 .pg-pad-dish{width:72px;height:72px;margin:6px 0;font-size:40px;flex:0 0 auto}
 .ph-plate-dish{flex:0 0 auto}
 .pg-pad small,.ph-plate small{display:block;font-size:12px;line-height:16px;height:32px;text-align:center}
+
+/* v111 戳熊大作战：真实出洞（土坑裁切升降）+ 小锤子 */
+.pg-holes{position:relative;background:linear-gradient(#cdeffd 0,#e6f7d9 55%,#cdeebd 100%);overflow:hidden;cursor:none;touch-action:none}
+html.dark .pg-holes{background:linear-gradient(#24344d 0,#2e4030 55%,#24382a 100%)}
+.pg-hole{position:relative;width:min(100%,24dvh);aspect-ratio:1/1;background:none;border-radius:0;cursor:none;overflow:visible}
+.pg-pit{position:absolute;left:6%;right:6%;bottom:9%;height:30%;border-radius:50%;background:radial-gradient(ellipse at 50% 42%,#3d2716 0 52%,#5d3d20 72%,#7a5230 100%);box-shadow:inset 0 8px 14px rgba(0,0,0,.55)}
+.pg-mole-wrap{position:absolute;left:0;right:0;bottom:16%;height:84%;overflow:hidden;pointer-events:none}
+.pg-mole{position:absolute;left:50%;bottom:0;transform:translate(-50%,108%);transition:transform .34s cubic-bezier(.2,1.55,.4,1);line-height:1;text-align:center;will-change:transform}
+.pg-mole.up{transform:translate(-50%,6%)}
+.pg-mole.bonked{transform:translate(-50%,16%) scaleY(.68);transition:transform .12s ease-out}
+.pg-mole-face{display:block;font-size:76px;filter:drop-shadow(0 3px 3px rgba(90,55,20,.35))}
+.pg-mole-zzz{display:none;position:absolute;top:-14px;right:-30px;font-size:28px;animation:pg-zzz 1.1s ease-in-out infinite}
+.pg-mole.sleeping .pg-mole-zzz{display:block}
+.pg-mole.sleeping .pg-mole-face{filter:grayscale(.25) drop-shadow(0 3px 3px rgba(90,55,20,.35))}
+@keyframes pg-zzz{0%,100%{transform:translateY(0) scale(1);opacity:.75}50%{transform:translateY(-7px) scale(1.18);opacity:1}}
+.pg-mound{position:absolute;left:2%;right:2%;bottom:2%;height:27%;border-radius:50%;background:radial-gradient(ellipse at 50% 18%,#a9743f 0 34%,#8a5a33 62%,#6e4525 100%);box-shadow:0 5px 9px rgba(80,50,20,.35),inset 0 5px 7px rgba(255,220,170,.45);pointer-events:none;z-index:2}
+.pg-mound::before,.pg-mound::after{content:'';position:absolute;border-radius:50%;background:rgba(60,38,18,.35)}
+.pg-mound::before{width:11%;height:20%;left:20%;top:34%}
+.pg-mound::after{width:8%;height:16%;right:23%;top:48%}
+.pg-hammer{position:absolute;z-index:6;font-size:52px;line-height:1;pointer-events:none;opacity:0;transform:translate(-28%,-88%) rotate(18deg);transform-origin:22% 88%;filter:drop-shadow(0 4px 5px rgba(60,35,10,.4))}
+.pg-hammer.idle{opacity:.92}
+.pg-hammer.swing{opacity:1;animation:pg-hammer-swing .34s ease-out}
+@keyframes pg-hammer-swing{0%{transform:translate(-28%,-88%) rotate(-46deg)}38%{transform:translate(-28%,-78%) rotate(24deg)}62%{transform:translate(-28%,-84%) rotate(6deg)}100%{transform:translate(-28%,-88%) rotate(18deg)}}
+.pg-dirt{position:absolute;z-index:5;font-size:17px;font-weight:900;pointer-events:none;transform:translate(-50%,-50%)}
+@media(max-width:380px){.pg-mole-face{font-size:62px}.pg-hammer{font-size:44px}}

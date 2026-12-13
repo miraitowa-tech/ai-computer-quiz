@@ -104,46 +104,134 @@
     };
   }
 
-  /* ---------- 2 戳熊大作战 ---------- */
+  /* ---------- 2 戳熊大作战 ----------
+     出洞效果借鉴经典打地鼠实现思路（Wes Bos JS30 Whack A Mole 的
+     overflow 裁切 + mole 升降、shockeyt/Whack-a-Mole 的锤子下砸）：
+     熊藏在土坑前沿之后 translateY 升起/缩回，点击处小锤子砸下。 */
   function gameWhack(panel) {
     var head = bar('分数 <b>0</b>　时间 <b>30</b>s');
     var scoreEl = head.bar.querySelectorAll('b')[0], timeEl = head.bar.querySelectorAll('b')[1];
     var holes = el('div', 'pg-holes');
-    var msg = el('div', 'pg-msg', '戳探头的熊🐻 +2，别戳睡觉的💤 -3');
+    var hammer = el('div', 'pg-hammer', '🔨');
+    holes.appendChild(hammer);
+    var msg = el('div', 'pg-msg', '小锤子砸探头的熊🐻 +2，别砸睡觉的💤 -3');
     panel.appendChild(head.bar); panel.appendChild(holes); panel.appendChild(msg);
-    var score = 0, run = false, popT = null, stopTimer = null;
+    var score = 0, run = false, spawnT = null, stopTimer = null, startedAt = 0;
+    var cells = [];
     for (var i = 0; i < 9; i++) {
-      var h = el('div', 'pg-hole');
-      h.onclick = (function (hole) {
-        return function () {
-          if (!run) return;
-          if (hole.dataset.s === 'bear') { score += 2; hole.textContent = '💫'; hole.dataset.s = ''; }
-          else if (hole.dataset.s === 'sleep') { score -= 3; hole.textContent = '😖'; hole.dataset.s = ''; act('Shy'); }
-          scoreEl.textContent = score;
-        };
-      })(h);
+      var h = el('div', 'pg-hole',
+        '<div class="pg-pit"></div>' +
+        '<div class="pg-mole-wrap"><div class="pg-mole"><span class="pg-mole-face">🐻</span><span class="pg-mole-zzz">💤</span></div></div>' +
+        '<div class="pg-mound"></div>');
       holes.appendChild(h);
+      cells.push({
+        el: h, mole: h.querySelector('.pg-mole'), face: h.querySelector('.pg-mole-face'),
+        state: 'down', type: 'bear', timer: null
+      });
     }
-    function pop() {
+    function elapsed() { return (performance.now() - startedAt) / 1000; }
+    function difficulty() {
+      var t = Math.min(30, elapsed());
+      return {
+        gap: 680 - t * 12,                 /* 680ms -> 320ms */
+        stay: 1080 - t * 15,               /* 1080ms -> 630ms */
+        max: t < 10 ? 1 : t < 20 ? 2 : 3   /* 同时出洞 1 -> 2 -> 3 */
+      };
+    }
+    function hide(cell) {
+      cell.state = 'down';
+      cell.mole.classList.remove('up', 'bonked');
+      clearTimeout(cell.timer);
+    }
+    function spawn() {
       if (!run) return;
-      var hs = holes.children;
-      for (var j = 0; j < hs.length; j++) { hs[j].textContent = ''; hs[j].dataset.s = ''; }
-      var n = 1 + ((Math.random() * 2) | 0);
-      for (var k = 0; k < n; k++) {
-        var hole = hs[(Math.random() * 9) | 0];
-        var sleep = Math.random() < 0.22;
-        hole.textContent = sleep ? '💤' : '🐻';
-        hole.dataset.s = sleep ? 'sleep' : 'bear';
+      var d = difficulty();
+      var upCount = cells.filter(function (c) { return c.state === 'up'; }).length;
+      var down = cells.filter(function (c) { return c.state === 'down'; });
+      if (upCount < d.max && down.length) {
+        var cell = down[(Math.random() * down.length) | 0];
+        cell.type = Math.random() < 0.22 ? 'sleep' : 'bear';
+        cell.face.textContent = '🐻';
+        cell.mole.classList.toggle('sleeping', cell.type === 'sleep');
+        cell.mole.classList.remove('bonked');
+        cell.state = 'up';
+        /* 先露耳朵再露脸：强制回流后加 up，transition 带 overshoot 弹出 */
+        void cell.mole.offsetWidth;
+        cell.mole.classList.add('up');
+        cell.timer = setTimeout(function () { if (cell.state === 'up') hide(cell); }, d.stay);
       }
-      popT = setTimeout(pop, 750);
+      spawnT = setTimeout(spawn, d.gap);
     }
+    function burst(x, y, chars, colors) {
+      for (var k = 0; k < 7; k++) {
+        var p = el('span', 'pg-dirt', chars[k % chars.length]);
+        if (colors) p.style.color = colors[k % colors.length];
+        p.style.left = x + 'px'; p.style.top = y + 'px';
+        holes.appendChild(p);
+        var ang = Math.random() * Math.PI * 2, dist = 26 + Math.random() * 44;
+        if (p.animate) p.animate([
+          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+          { transform: 'translate(calc(-50% + ' + (Math.cos(ang) * dist).toFixed(0) + 'px), calc(-50% + ' +
+              (Math.sin(ang) * dist - 22).toFixed(0) + 'px)) scale(.4)', opacity: 0 }
+        ], { duration: 480 + Math.random() * 220, easing: 'ease-out' });
+        (function (node) { setTimeout(function () { node.remove(); }, 760); })(p);
+      }
+    }
+    function swingHammer(x, y) {
+      hammer.style.left = x + 'px'; hammer.style.top = y + 'px';
+      hammer.classList.remove('swing', 'idle');
+      void hammer.offsetWidth;
+      hammer.classList.add('swing');
+      clearTimeout(hammer._fadeT);
+      hammer._fadeT = setTimeout(function () {
+        hammer.classList.remove('swing'); hammer.classList.add('idle');
+      }, 340);
+    }
+    holes.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      var r = holes.getBoundingClientRect();
+      hammer.style.left = (e.clientX - r.left) + 'px';
+      hammer.style.top = (e.clientY - r.top) + 'px';
+      if (!hammer.classList.contains('swing')) hammer.classList.add('idle');
+    });
+    holes.addEventListener('pointerdown', function (e) {
+      if (!run) return;
+      var r = holes.getBoundingClientRect();
+      var x = e.clientX - r.left, y = e.clientY - r.top;
+      swingHammer(x, y);
+      var holeEl = e.target.closest ? e.target.closest('.pg-hole') : null;
+      var cell = null;
+      cells.forEach(function (c) { if (c.el === holeEl) cell = c; });
+      if (cell && cell.state === 'up') {
+        cell.state = 'bonked';
+        clearTimeout(cell.timer);
+        if (cell.type === 'bear') {
+          score += 2;
+          cell.face.textContent = '😵';
+          burst(x, y, ['💫', '⭐', '✨']);
+        } else {
+          score -= 3;
+          cell.face.textContent = '😖';
+          burst(x, y, ['💤', '💢']);
+          act('Shy');
+        }
+        scoreEl.textContent = score;
+        cell.mole.classList.add('bonked');
+        cell.timer = setTimeout(function () { hide(cell); }, 420);
+      } else {
+        burst(x, y, ['•', '·', '◦'], ['#8a5a33', '#a9743f', '#6e4525']);
+      }
+    });
     function stop() {
-      run = false; clearTimeout(popT); if (stopTimer) stopTimer();
-      for (var j = 0; j < holes.children.length; j++) holes.children[j].textContent = '';
+      run = false; clearTimeout(spawnT); if (stopTimer) stopTimer();
+      cells.forEach(hide);
+      hammer.classList.remove('swing', 'idle');
     }
     onStop(stop);
     head.btn.onclick = function () {
-      stop(); score = 0; scoreEl.textContent = 0; run = true; pop();
+      stop(); score = 0; scoreEl.textContent = 0;
+      msg.textContent = '小锤子砸探头的熊🐻 +2，别砸睡觉的💤 -3';
+      run = true; startedAt = performance.now(); spawn();
       stopTimer = countdown(timeEl, function () { var s = score; stop(); finish('whack', s, msg, '时间到！'); });
     };
   }
