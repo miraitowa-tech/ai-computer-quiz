@@ -139,3 +139,17 @@ html.dark .pg-holes{background:linear-gradient(#24344d 0,#2e4030 55%,#24382a 100
 .pg-mole.bonked .pg-dizzy-eye{opacity:1;animation:pg-dizzy-spin .5s linear infinite}
 @keyframes pg-dizzy-spin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
 @media(max-width:380px){.pg-mole{width:80px}.pg-dizzy-eye{font-size:22px}}
+
+/* v115 3D黏土图标 */
+.pg-ico3d{display:inline-block;background-repeat:no-repeat;vertical-align:middle}
+.pg-ico-main{width:58px;height:58px}
+.pg-ico-food{width:58px;height:58px}
+.pg-ico-plate{width:104px;height:104px}
+.pg-plate{bottom:-18px}
+.pg-ico-cup{width:96px;height:96px}
+.pg-ico-hammer{width:64px;height:64px}
+.pg-hammer{font-size:0}
+.pg-ico-card{width:72px;height:72px}
+.pg-ico-fortune{width:96px;height:96px}
+.pg-ico-dex{width:46px;height:46px}
+html.dark .pg-ico3d{filter:none}
