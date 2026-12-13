@@ -80,11 +80,11 @@
         spawn = 620;
         var m = menu[Math.random() < 0.18 ? 5 : (Math.random() * 5) | 0];
         var f = el('div', 'pg-food', m[0]); stage.appendChild(f);
-        foods.push({ el: f, x: 6 + Math.random() * 88, y: -40, v: 0.16 + Math.random() * 0.12, p: m[1] });
+        foods.push({ el: f, x: 6 + Math.random() * 88, y: -64, v: 0.16 + Math.random() * 0.12, p: m[1] });
       }
       foods = foods.filter(function (f) {
         f.y += f.v * dt; f.el.style.left = f.x + '%'; f.el.style.top = f.y + 'px';
-        if (f.y > stage.clientHeight - 64 && f.y < stage.clientHeight - 16 && Math.abs(f.x - plateX) < 11) {
+        if (f.y > stage.clientHeight - 96 && f.y < stage.clientHeight - 20 && Math.abs(f.x - plateX) < (64 + 27) / stage.clientWidth * 100) {
           score += f.p; scoreEl.textContent = score;
           if (f.p < 0) act('ShakeHead');
           f.el.remove(); return false;
