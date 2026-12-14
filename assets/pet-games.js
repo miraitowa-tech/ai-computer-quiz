@@ -19,7 +19,7 @@
     if (modelSrcCache) { cb(modelSrcCache); return; }
     if (window.__petModelSrc) { modelSrcCache = window.__petModelSrc; cb(modelSrcCache); return; }
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=107'; cb(modelSrcCache); return;
+      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=138'; cb(modelSrcCache); return;
     }
     modelSrcWaiters.push(cb);
     if (modelSrcWaiters.length > 1) return;
@@ -29,7 +29,7 @@
         modelSrcCache = window.__petModelSrc;
         modelSrcWaiters.forEach(function (f) { f(modelSrcCache); }); modelSrcWaiters = [];
       } else if (++tries < 20) setTimeout(poll, 300);
-      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=107', { cache: 'no-cache' })
+      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=138', { cache: 'no-cache' })
         .then(function (r) { return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
