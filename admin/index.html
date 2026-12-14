@@ -34,11 +34,11 @@ body.login-mode #login .toolbar button{width:100%}
   <h2>管理员验证</h2>
   <p class="muted">输入管理员访问密钥。密钥仅保存在当前浏览器会话中。</p>
   <input id="key" type="password" aria-label="管理员访问密钥" autocomplete="current-password" placeholder="管理员访问密钥">
-  <div class="toolbar"><button id="loginBtn">进入管理后台</button></div><div id="loginStatus" class="status"></div>
+  <div class="toolbar"><button id="loginBtn">进入管理后台</button><button id="fingerBtn" class="secondary">👆 指纹登录</button></div><div id="loginStatus" class="status"></div>
  </section>
  <section id="panel" class="hidden">
   <div class="card">
-   <h2>用户管理</h2>
+   <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">用户管理</h2><button id="bindFingerBtn" class="secondary">👆 绑定指纹</button></div><div id="fingerStatus" class="status"></div>
    <div class="row"><input id="query" aria-label="按用户名搜索" placeholder="按用户名搜索"><button id="searchBtn">搜索</button></div>
    <div id="userStats" class="status"></div>
    <div class="toolbar"><button id="exportCsv" class="secondary">导出用户列表 CSV</button></div>
@@ -87,6 +87,35 @@ async function loadChats(){const box=$('chats');box.textContent='正在加载…
 async function loadDiag(){const box=$('diagLogs');box.textContent='正在加载…';try{const d=await call('/admin/diag');if(!d.logs.length){box.textContent='暂无诊断记录';return}box.innerHTML='';for(const x of d.logs){const item=document.createElement('div');item.className='user';const title=document.createElement('div');title.className='username';title.textContent=(x.result==='ok'?'✅ 加载成功':'❌ 加载失败')+' · '+x.username;const meta=document.createElement('div');meta.className='meta';meta.textContent=new Date(x.created_at).toLocaleString()+' · 代码 '+(x.code||'-')+' · 路径 '+(x.path||'-')+(x.ios?' · iOS '+x.ios:'')+' · '+(x.page||'');const ua=document.createElement('div');ua.className='meta';ua.textContent=(x.ua||'').slice(0,120);item.append(title,meta,ua);box.append(item)}}catch(e){box.textContent='读取失败：'+e.message}}
 async function loadAudit(){try{const d=await call('/admin/audit');$('audit').textContent=d.logs.length?d.logs.map(x=>new Date(x.createdAt).toLocaleString()+' · '+x.username+' · '+x.action).join('\n'):'暂无操作记录'}catch(e){$('audit').textContent='读取失败：'+e.message}}
 $('exportCsv').onclick=()=>{if(!loadedUsers.length){status('userStatus','暂无可导出的用户','error');return}const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const rows=[['username','createdAt','updatedAt','lastLoginAt','dataItems','answerEvents','loginEvents','dataBytes']].concat(loadedUsers.map(u=>[u.username,new Date(u.createdAt).toISOString(),new Date(u.updatedAt).toISOString(),u.lastLoginAt?new Date(u.lastLoginAt).toISOString():'',u.dataItems,u.answerEvents,u.loginEvents||0,u.dataBytes||0]));const blob=new Blob(['\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='quiz-users-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+const b64uToBuf=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a.buffer};
+const bufToB64u=b=>{const a=new Uint8Array(b);let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function fingerLogin(){
+ if(location.hostname!=='quiz-admin-0uw.pages.dev'){status('loginStatus','指纹登录请在独立后台域名 quiz-admin-0uw.pages.dev 使用','error');return}
+ if(!window.PublicKeyCredential){status('loginStatus','此浏览器不支持指纹/通行密钥','error');return}
+ try{
+  status('loginStatus','正在唤起指纹验证…');
+  const res=await fetch(API+'/admin/webauthn/login/options',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const opt=await res.json();
+  if(!res.ok)throw new Error(opt.error==='no_credential'?'还没绑定指纹，请先用密钥登录后绑定':'获取指纹挑战失败');
+  const cred=await navigator.credentials.get({publicKey:{challenge:b64uToBuf(opt.challenge),rpId:opt.rpId,timeout:opt.timeout,userVerification:'required',allowCredentials:opt.allowCredentials.map(c=>({type:'public-key',id:b64uToBuf(c.id)}))}});
+  const v=await fetch(API+'/admin/webauthn/login/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:bufToB64u(cred.rawId),clientDataJSON:bufToB64u(cred.response.clientDataJSON),authenticatorData:bufToB64u(cred.response.authenticatorData),signature:bufToB64u(cred.response.signature)})});
+  const d=await v.json();if(!v.ok||!d.token)throw new Error('指纹验证失败');
+  key=d.token;sessionStorage.setItem('quiz_admin_key',key);status('loginStatus','指纹验证成功','success');showPanel();
+ }catch(e){status('loginStatus',e.name==='NotAllowedError'?'指纹验证已取消或超时':('指纹登录失败：'+e.message),'error')}
+}
+async function bindFinger(){
+ if(location.hostname!=='quiz-admin-0uw.pages.dev'){status('fingerStatus','绑定指纹请在独立后台域名 quiz-admin-0uw.pages.dev 操作','error');return}
+ if(!window.PublicKeyCredential){status('fingerStatus','此浏览器不支持指纹/通行密钥','error');return}
+ try{
+  status('fingerStatus','正在唤起指纹绑定…');
+  const opt=await call('/admin/webauthn/register/options',{method:'POST',body:'{}'});
+  const cred=await navigator.credentials.create({publicKey:{challenge:b64uToBuf(opt.challenge),rp:opt.rp,user:{id:b64uToBuf(opt.user.id),name:opt.user.name,displayName:opt.user.displayName},pubKeyCredParams:opt.pubKeyCredParams,authenticatorSelection:opt.authenticatorSelection,timeout:opt.timeout,attestation:'none',excludeCredentials:(opt.excludeCredentials||[]).map(c=>({type:'public-key',id:b64uToBuf(c.id)}))}});
+  await call('/admin/webauthn/register/verify',{method:'POST',body:JSON.stringify({clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject)})});
+  status('fingerStatus','✅ 指纹绑定成功，以后登录页点「指纹登录」即可','success');
+ }catch(e){status('fingerStatus',e.name==='NotAllowedError'?'绑定已取消或超时（可能已绑定过）':('绑定失败：'+e.message),'error')}
+}
+$('fingerBtn').onclick=fingerLogin;$('bindFingerBtn').onclick=bindFinger;
 $('loginBtn').onclick=authenticate;$('key').addEventListener('keydown',e=>{if(e.key==='Enter')authenticate()});$('searchBtn').onclick=loadUsers;$('query').addEventListener('keydown',e=>{if(e.key==='Enter')loadUsers()});$('auditBtn').onclick=loadAudit;$('chatsBtn').onclick=loadChats;$('diagBtn').onclick=loadDiag;$('logout').onclick=()=>{sessionStorage.removeItem('quiz_admin_key');key='';location.reload()};
 $('loginLogBtn').onclick=loadLoginLogs;$('loginLogSearch').onclick=loadLoginLogs;$('loginLogQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadLoginLogs()});
 if(key){$('key').value=key;authenticate()}
