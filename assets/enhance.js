@@ -571,6 +571,19 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     var drag = null, longTimer = null, longFired = false;
     var clickTimes = [], tantrumUntil = 0, dblTimer = null;
     var tantrumCooldownUntil = 0, tantrumArmed = true, lastPokeAt = 0, lastCooldownActAt = 0;
+    /* Persist across english<->listening switches and reloads: previously
+       these lived only in memory, so switching page/refreshing reset the
+       cooldown and five pokes retriggered Tantrum right away. */
+    try {
+      var _tz = JSON.parse(sessionStorage.getItem('quizTantrumV1') || '{}');
+      tantrumUntil = _tz.until || 0; tantrumCooldownUntil = _tz.cooldownUntil || 0;
+      tantrumArmed = _tz.armed !== false; lastPokeAt = _tz.lastPokeAt || 0;
+    } catch (e) {}
+    function saveTantrum() {
+      try { sessionStorage.setItem('quizTantrumV1', JSON.stringify({
+        until: tantrumUntil, cooldownUntil: tantrumCooldownUntil,
+        armed: tantrumArmed, lastPokeAt: lastPokeAt })); } catch (e) {}
+    }
     var hit = dock.querySelector('#petHit');
     hit.addEventListener('pointerdown', function (e) {
       lastInteract = Date.now();
@@ -648,11 +661,12 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         var pokeGap = nowC - lastPokeAt;
         lastPokeAt = nowC;
         if (nowC < tantrumUntil) return; /* tantrum playing: no stacking */
-        /* Re-arm only after a real pause (>2s) AND the 15s post-tantrum
+        /* Re-arm only after a real pause (>2s) AND the 3min post-tantrum
            cooldown has passed, so nonstop poking triggers it just once. */
         if (!tantrumArmed && pokeGap > 2000 && nowC >= tantrumCooldownUntil) {
           tantrumArmed = true;
           clickTimes = [];
+          saveTantrum();
         }
         if (!tantrumArmed) {
           /* Cooldown: clicks don't count toward another tantrum, but the
@@ -672,8 +686,9 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
           clickTimes = [];
           clearTimeout(dblTimer);
           tantrumUntil = nowC + 4600;
-          tantrumCooldownUntil = tantrumUntil + 15000;
+          tantrumCooldownUntil = tantrumUntil + 180000; /* 3 min: once, not repeatedly */
           tantrumArmed = false;
+          saveTantrum();
           var lines = ['哼！不理你了！', '耳朵都气掉了！', '别戳啦，我生气了！'];
           act('Tantrum', lines[Math.floor(Math.random() * lines.length)]);
           return;
