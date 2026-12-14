@@ -294,3 +294,18 @@ html.dark .pg-card{border-width:2px}
 .pg-dex-head{padding-right:2px}
 .pg-dex-close{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:0}
 .pg-bar .pg-dex-btn{vertical-align:middle}
+
+/* v139 鱼图鉴详情：屏幕正中间弹窗 */
+.pg-dex-modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(60,40,15,.45);padding:20px;box-sizing:border-box}
+.pg-dex-modal.show{display:flex}
+.pg-dex-card{position:relative;width:min(82vw,320px);background:rgba(255,252,245,.98);border:3px solid #f0d9ae;border-radius:22px;box-shadow:0 18px 44px rgba(90,60,20,.35);padding:20px 16px 18px;text-align:center;color:#6c5437;box-sizing:border-box;animation:pg-dex-pop .3s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pg-dex-pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.pg-dex-card-close{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid #f0ddc0;background:#fff;color:#6c5437;font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent;outline:none}
+.pg-ico-dexbig{width:112px;height:112px}
+.pg-dex-card-q{font-size:72px;line-height:112px;display:inline-block}
+.pg-dex-card-name{font-size:24px;font-weight:900;margin-top:2px}
+.pg-dex-card-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pg-dex-card-stats>div{background:#fff7e8;border:1px solid #f0ddc0;border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;gap:2px}
+.pg-dex-card-stats b{font-size:18px;font-weight:900}
+.pg-dex-card-stats span{font-size:12px;opacity:.75}
+.pg-dex-card-hint{font-size:15px;margin-top:10px;line-height:1.5}

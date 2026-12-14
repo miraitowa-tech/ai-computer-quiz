@@ -19,7 +19,7 @@
     if (modelSrcCache) { cb(modelSrcCache); return; }
     if (window.__petModelSrc) { modelSrcCache = window.__petModelSrc; cb(modelSrcCache); return; }
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=138'; cb(modelSrcCache); return;
+      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=139'; cb(modelSrcCache); return;
     }
     modelSrcWaiters.push(cb);
     if (modelSrcWaiters.length > 1) return;
@@ -29,7 +29,7 @@
         modelSrcCache = window.__petModelSrc;
         modelSrcWaiters.forEach(function (f) { f(modelSrcCache); }); modelSrcWaiters = [];
       } else if (++tries < 20) setTimeout(poll, 300);
-      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=138', { cache: 'no-cache' })
+      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=139', { cache: 'no-cache' })
         .then(function (r) { return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -1932,18 +1932,42 @@
         html += '</div>';
       });
       html += '<div class="pg-dex-detail">点一条鱼看详情 · 抛得越远越容易遇到高品质鱼</div>';
+      /* 鱼详情：屏幕正中间弹窗（遮罩 + 居中卡片），不再贴在图鉴最下面 */
+      html += '<div class="pg-dex-modal"><div class="pg-dex-card">' +
+        '<button type="button" class="pg-dex-card-close">✕</button>' +
+        '<div class="pg-dex-card-body"></div></div></div>';
       dexBox.innerHTML = html;
-      dexBox.querySelector('.pg-dex-close').onclick = function () { dexBox.classList.remove('open'); };
+      var dexModal = dexBox.querySelector('.pg-dex-modal');
+      var dexCardBody = dexBox.querySelector('.pg-dex-card-body');
+      function closeDexCard() { dexModal.classList.remove('show'); }
+      dexModal.onclick = function (e) { if (e.target === dexModal) closeDexCard(); };
+      dexBox.querySelector('.pg-dex-card-close').onclick = closeDexCard;
+      dexBox.querySelector('.pg-dex-close').onclick = function () {
+        closeDexCard(); dexBox.classList.remove('open');
+      };
       dexBox.querySelectorAll('.pg-dex-cell').forEach(function (cell) {
         cell.onclick = function () {
           var sp = FISH_SPECIES.filter(function (s) { return s[0] === cell.dataset.fish; })[0];
           var rec = dex[sp[0]];
-          var tierName = FISH_TIERS[sp[4]].name + '品质';
-          dexBox.querySelector('.pg-dex-detail').textContent = rec
-            ? sp[2] + ' ' + sp[1] + '（' + tierName + '）钓到 ' + rec.count + ' 条，最大 ' +
-              rec.maxKg + 'kg / ' + rec.maxCm + 'cm，每条 +' + sp[7] + ' 分'
-            : '???（' + tierName + '）还没钓到，' +
-              (sp[4] === 'common' ? '河边就能遇到' : '抛远一点试试运气');
+          var tier = FISH_TIERS[sp[4]];
+          var idx = FISH_SPECIES.indexOf(sp);
+          dexCardBody.innerHTML =
+            '<div class="pg-dex-card-ico">' +
+              (rec ? fishIco(idx, 'pg-ico-dexbig') : '<span class="pg-dex-card-q">❔</span>') +
+            '</div>' +
+            '<div class="pg-dex-card-name">' + (rec ? sp[1] : '???') + '</div>' +
+            '<div class="pg-catch-tags"><span class="pg-catch-tier" style="color:' + tier.color +
+              ';border-color:' + tier.color + '">' + tier.name + '品质</span></div>' +
+            (rec
+              ? '<div class="pg-dex-card-stats">' +
+                  '<div><b>' + rec.count + '</b><span>钓到（条）</span></div>' +
+                  '<div><b>' + rec.maxKg + 'kg</b><span>最大重量</span></div>' +
+                  '<div><b>' + rec.maxCm + 'cm</b><span>最大长度</span></div>' +
+                  '<div><b>+' + sp[7] + '</b><span>每条分数</span></div>' +
+                '</div>'
+              : '<div class="pg-dex-card-hint">还没钓到，' +
+                  (sp[4] === 'common' ? '河边就能遇到它' : '抛远一点试试运气') + '</div>');
+          dexModal.classList.add('show');
         };
       });
     }
