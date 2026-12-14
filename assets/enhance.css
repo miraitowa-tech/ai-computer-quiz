@@ -469,3 +469,50 @@ html.dark .profile-level{background:#d3b57e;color:#33240f;border:1px solid #a98a
 html.dark .profile-actions button{border:1px solid #a98a5f}
 html.dark #achOverlay{filter:invert(1) hue-rotate(180deg)}
 html.dark .enhance-panel h2,html.dark .enhance-panel h3{color:#3d2c17}
+
+/* ---- dark mode page-by-page contrast v132 ---- */
+/* pet page sections: counter-invert so their dark rules render dark, icons keep color */
+html.dark #petStage,html.dark .pet-chat,html.dark .pet-earn,html.dark .pet-game,
+html.dark .ph-feed-sheet,html.dark .pet-feed-sheet{filter:invert(1) hue-rotate(180deg)}
+html.dark #petStage model-viewer,html.dark #petStage img,html.dark #petStage canvas,
+html.dark .pet-chat img,html.dark .pet-earn img,html.dark .pet-game img,
+html.dark .ph-feed-sheet img,html.dark .pet-feed-sheet img{filter:none}
+html.dark .pet-food-icon,html.dark .pet-task-icon,html.dark .ph-plate-food{filter:invert(1) hue-rotate(180deg)}
+/* home / nav / topbar */
+html.dark .home-entries button,html.dark .topbar-actions button,html.dark #darkToggle{border-color:#a98a5f;background:#e9dcc4;color:#4a3520}
+html.dark .bottom-nav{border-color:#a98a5f}
+html.dark .bottom-nav a.active,html.dark .bottom-nav button.active{background:#d3b57e;color:#33240f}
+html.dark .home-card{border-color:#c9ae83}
+html.dark .home-card .hc-go{color:#7a5c33}
+/* translation / cloze */
+html.dark .progress{background:#c9ae83;border:1px solid #a98a5f}
+html.dark .pill{background:#e9dcc4;color:#4a3520;border:1px solid #b89a6e}
+html.dark .tab{background:#e9dcc4;color:#4a3520;border-color:#b89a6e}
+html.dark .tab.active{background:#d3b57e;color:#33240f;border-color:#a98a5f}
+html.dark .word{border-color:#8fa6ba;background:#dfe9f2;color:#24405c}
+html.dark .word.used{opacity:.55}
+html.dark .blank{background:#e9dcc4;border-bottom-color:#7a5c33;color:#33240f}
+html.dark .answerbox{border-color:#a98a5f}
+html.dark .soft{border-color:#8fa6ba}
+html.dark .danger{border-color:#c98a8a}
+html.dark .star{color:#a86e14}
+html.dark .muted,html.dark .meta,html.dark .footer{color:#5f4a2c}
+html.dark .missing-mark{filter:invert(1) hue-rotate(180deg)}
+/* listening */
+html.dark .letter{background:#e9dcc4;color:#4a3520;border:1px solid #b89a6e}
+html.dark .choice,html.dark .unit{border-color:#c9ae83}
+html.dark .player{background:#e9dcc4;border-color:#b89a6e}
+html.dark .speed{background:#fff8ec;border:1px solid #b89a6e;color:#4a3520}
+html.dark .time{color:#4a5a4a}
+html.dark .back{border-color:#b89a6e;color:#4a3520}
+html.dark .locked{background:#dfe9d8;color:#2f4a2f;border:1px solid #8fae8a}
+/* review / profile / panels */
+html.dark .enhance-panel{border-color:#c9ae83}
+html.dark .enhance-btn{border-color:#a98a5f;background:#e9dcc4;color:#4a3520}
+html.dark .srs-item{border-top-color:#a98a5f}
+html.dark .profile-card,html.dark .profile-list{border-color:#c9ae83}
+html.dark .ach-detail-card{border-color:#c9ae83}
+html.dark .ach-detail-close{border-color:#a98a5f;background:#e9dcc4;color:#4a3520}
+html.dark .ach-detail-tier{background:#d3b57e;color:#33240f;border:1px solid #a98a5f}
+html.dark .account-card{border:1px solid #c9ae83}
+html.dark .account-card input{border-color:#a98a5f}
