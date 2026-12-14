@@ -350,18 +350,31 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       Shy: '被你发现啦……', Peek: '偷瞄一下你在学什么', Tantrum: '哼！耳朵都气掉了！', SleepSit: ''
     };
 
+    /* 气泡整体 clamp 在视口内：按气泡实际宽高算，靠边自动翻转一侧，
+       左右上下各留 8px，拖动/滚动跟随时同样不溢出 */
+    function placeBubble() {
+      if (dock.classList.contains('stage')) {
+        bubble.style.position = ''; bubble.style.left = '';
+        bubble.style.right = ''; bubble.style.top = '';
+        return;
+      }
+      var r = dock.getBoundingClientRect();
+      bubble.style.position = 'fixed'; bubble.style.right = 'auto';
+      var bw = bubble.offsetWidth || 200, bh = bubble.offsetHeight || 54;
+      var cx = r.left + r.width / 2;
+      var left = cx > window.innerWidth / 2 ? r.left - bw - 6 : r.right + 6;
+      left = Math.max(8, Math.min(window.innerWidth - bw - 8, left));
+      var top = Math.max(8, Math.min(window.innerHeight - bh - 8, r.top - 46));
+      bubble.style.left = Math.round(left) + 'px';
+      bubble.style.top = Math.round(top) + 'px';
+    }
+    window.__petPlaceBubble = placeBubble;
     function say(text, ms) {
       if (!text) return;
       if (window.__petGreetLock && !window.__petGreetLock.allow) return;
       bubble.textContent = text;
-      if (!dock.classList.contains('stage')) {
-        var r = dock.getBoundingClientRect();
-        bubble.style.position = 'fixed';
-        bubble.style.top = Math.max(8, Math.min(window.innerHeight - 90, r.top - 46)) + 'px';
-        if (r.left > window.innerWidth / 2) { bubble.style.right = Math.max(8, window.innerWidth - r.left + 6) + 'px'; bubble.style.left = 'auto'; }
-        else { bubble.style.left = Math.min(window.innerWidth - 190, r.right + 6) + 'px'; bubble.style.right = 'auto'; }
-      }
       bubble.classList.add('show');
+      placeBubble();
       clearTimeout(bubbleTimer);
       bubbleTimer = setTimeout(function () { bubble.classList.remove('show'); }, ms || 2600);
     }
@@ -549,7 +562,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     function queuePlace() {
       if (placeQueued) return;
       placeQueued = true;
-      requestAnimationFrame(function () { placeQueued = false; place(); });
+      requestAnimationFrame(function () { placeQueued = false; place(); if (bubble.classList.contains('show')) placeBubble(); });
     }
     window.addEventListener('resize', queuePlace);
     var scrollTransTimer = null;
@@ -638,6 +651,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         var w = dock.offsetWidth, h = dock.offsetHeight;
         dock.style.left = Math.max(-w * 0.72, Math.min(window.innerWidth - w * 0.28, drag.left + dx)) + 'px';
         dock.style.top = Math.max(0, Math.min(window.innerHeight - h * 0.5, drag.top + dy)) + 'px';
+        if (bubble.classList.contains('show')) placeBubble();
       }
     });
     function endDrag() {
@@ -774,7 +788,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       });
     }
     function fetchB64() {
-      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=140', { cache: 'no-cache' })
+      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=141', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
     }
     function tryStrategy(n) {
@@ -784,7 +798,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
       if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
         /* SW intercepts this and serves decoded binary GLB (no Blob) */
-        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=140');
+        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=141');
       } else if (n <= 1) {
         fetchB64().then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -2343,6 +2357,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     if (on) {
       bubble.innerHTML = '<span class="think-dots"><i></i><i></i><i></i></span>';
       bubble.classList.add('show');
+      if (window.__petPlaceBubble) window.__petPlaceBubble();
     } else {
       bubble.classList.remove('show');
     }

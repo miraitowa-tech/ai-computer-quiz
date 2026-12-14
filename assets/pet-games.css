@@ -309,3 +309,11 @@ html.dark .pg-card{border-width:2px}
 .pg-dex-card-stats b{font-size:18px;font-weight:900}
 .pg-dex-card-stats span{font-size:12px;opacity:.75}
 .pg-dex-card-hint{font-size:15px;margin-top:10px;line-height:1.5}
+
+/* 舞台左右对称：手柄背景圆与投喂盘子同为84px正圆同底边，手柄同心居中，名字区不挤标签 */
+.pg-pad,.ph-plate{width:92px;height:118px;bottom:64px;justify-content:flex-start;align-items:center}
+.pg-pad-dish{width:84px;height:84px;margin:0;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#fff 0 52%,#ffe9cf 53% 68%,#f7c98b 69% 100%);box-shadow:0 6px 16px rgba(150,100,40,.3),inset 0 -4px 8px rgba(200,140,60,.35)}
+.pg-pad-ico{display:block;font-size:44px;line-height:1;transform:translateY(2px)}
+.pg-pad small,.ph-plate small{height:32px;line-height:16px;display:flex;align-items:flex-start;justify-content:center;padding-top:2px;box-sizing:border-box}
+.ph-bottom{width:min(46%,220px)}
+.ph-bottom .ph-bar{min-width:72px}
