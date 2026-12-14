@@ -280,3 +280,7 @@ html.dark .pg-card.peek{background:#3a2c18;border-color:#6b5226}
 @keyframes pgTreatBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .pg-shell-dust{position:absolute;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:rgba(196,152,96,.8);z-index:4;pointer-events:none;animation:pgShellDust .65s ease-out forwards}
 @keyframes pgShellDust{0%{transform:translate(0,0) scale(.6);opacity:.9}100%{transform:translate(var(--dx,0),-16px) scale(1.9);opacity:0}}
+html.dark .pg-pad-dish{border:3px solid #7a5c33;box-shadow:0 6px 16px rgba(90,60,30,.45),inset 0 -4px 8px rgba(200,140,60,.35)}
+html.dark #petGames .pg-ico3d,html.dark .pg-full .pg-ico3d,html.dark .pg-full .pg-bear3d{filter:none}
+html.dark .pg-grid button{border-width:2px}
+html.dark .pg-card{border-width:2px}
