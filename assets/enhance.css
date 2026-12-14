@@ -530,3 +530,7 @@ html.dark .ph-heart,html.dark .ph-favor,html.dark .ph-level{filter:invert(1) hue
 html.dark .game-btn:disabled{opacity:.85;background:#e9dcc4;color:#4a3520;border-color:#b89a6e}
 html.dark .game-title,html.dark .ach-wall-head,html.dark .ach-cat-name{text-shadow:0 1px 2px rgba(0,0,0,.55)}
 html.dark .pet-game-move{border:1px solid #a98a5f}
+/* back-to-home button (translation/cloze/listening) */
+.back-home{display:inline-flex;align-items:center;gap:2px;border:1px solid #e7d7bd;background:#fffaf0;color:#7a5c33;border-radius:999px;padding:7px 13px;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;flex:none}
+.back-home:active{transform:scale(.96)}
+html.dark .back-home{border-color:#a98a5f;background:#e9dcc4;color:#4a3520}
