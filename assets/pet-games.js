@@ -19,7 +19,7 @@
     if (modelSrcCache) { cb(modelSrcCache); return; }
     if (window.__petModelSrc) { modelSrcCache = window.__petModelSrc; cb(modelSrcCache); return; }
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=139'; cb(modelSrcCache); return;
+      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=140'; cb(modelSrcCache); return;
     }
     modelSrcWaiters.push(cb);
     if (modelSrcWaiters.length > 1) return;
@@ -29,7 +29,7 @@
         modelSrcCache = window.__petModelSrc;
         modelSrcWaiters.forEach(function (f) { f(modelSrcCache); }); modelSrcWaiters = [];
       } else if (++tries < 20) setTimeout(poll, 300);
-      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=139', { cache: 'no-cache' })
+      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=140', { cache: 'no-cache' })
         .then(function (r) { return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -1230,7 +1230,7 @@
      的蓄力抛竿/咬钩提竿/遛鱼/图鉴日志），Canvas 自写实现：
      熊坐河边，按住蓄力松开抛竿，咬钩时按下方「收杆」提竿，遛鱼是
      星露谷式竖条：鱼在竖槽里上下游，按住绿区上浮、松开下沉，把鱼
-     圈在绿区里涨进度。30 种五档图鉴存 quizFishDexV1 并随账号云同步。 */
+     圈在绿区里涨进度。45 种五档图鉴存 quizFishDexV1 并随账号云同步。 */
   var FISH_TIERS = {
     common: { name: '普通', color: '#9aa5ad', mult: function (d) { return 1; }, strength: 0.85, zone: 34, speed: 30, erratic: 26, gain: 24 },
     fine: { name: '优良', color: '#5cb85c', mult: function (d) { return 0.75 + d * 0.9; }, strength: 1.0, zone: 30, speed: 38, erratic: 38, gain: 23 },
@@ -1269,13 +1269,29 @@
     ['huangjin', '黄金锦鲤', '👑', '#ffd94d', 'legend', [1, 4], [35, 70], 30, 4],
     ['longyu', '龙鱼', '🐉', '#c94d4d', 'legend', [1.5, 6], [50, 100], 34, 3],
     ['yinghua', '樱花鲤', '🌸', '#f2a8c4', 'legend', [0.6, 2.8], [28, 60], 28, 4],
-    ['leidian', '雷电鳗', '⚡', '#6e6ee8', 'legend', [0.8, 3], [50, 110], 32, 3]
+    ['leidian', '雷电鳗', '⚡', '#6e6ee8', 'legend', [0.8, 3], [50, 110], 32, 3],
+    /* v140 新增 15 种（每品质 3 种），sprite 第 6-8 行，旧图鉴 id 不变兼容 */
+    ['baitiao', '小白条', '🐟', '#c8d4da', 'common', [0.03, 0.2], [8, 18], 3, 80],
+    ['maisui', '麦穗鱼', '🐟', '#8a9455', 'common', [0.02, 0.15], [6, 14], 3, 75],
+    ['hebang', '小河蚌', '🐚', '#b08a68', 'common', [0.1, 0.6], [8, 20], 4, 50],
+    ['huangsang', '黄颡鱼', '🐟', '#e8c84d', 'fine', [0.2, 1], [15, 35], 7, 40],
+    ['qiaozui', '翘嘴鲌', '🐟', '#b8c8d4', 'fine', [0.5, 2.5], [30, 65], 8, 34],
+    ['heiyu', '黑鱼', '🐟', '#3d4448', 'fine', [0.8, 4], [35, 80], 8, 32],
+    ['yinyu', '银鱼', '🐟', '#e8f0f4', 'rare', [0.05, 0.3], [10, 25], 11, 24],
+    ['guiyu', '鳜鱼', '🐟', '#a8b84d', 'rare', [0.5, 2.5], [25, 55], 12, 20],
+    ['shiban', '石斑鱼', '🐟', '#9a6a4d', 'rare', [0.8, 3.5], [30, 65], 13, 16],
+    ['kongque', '孔雀鱼', '🐠', '#e87ab0', 'epic', [0.05, 0.3], [8, 18], 17, 9],
+    ['nihong', '霓虹灯鱼', '🐠', '#4d8ae8', 'epic', [0.03, 0.2], [6, 15], 18, 8],
+    ['douyu', '斗鱼', '🐠', '#b04de8', 'epic', [0.1, 0.5], [10, 25], 19, 7],
+    ['shuijing', '水晶鱼', '💎', '#c8e8f4', 'legend', [0.3, 1.5], [20, 45], 28, 4],
+    ['jiguang', '极光鲤', '🌌', '#7ab8e8', 'legend', [0.8, 3.5], [35, 75], 31, 3],
+    ['qilin', '麒麟鱼', '🐉', '#f0c84d', 'legend', [1.2, 5], [45, 95], 34, 3]
   ];
   var FISH_ICONS = (typeof window !== 'undefined' && window.__FISH_ICONS) || '';
   function fishIco(idx, cls) {
     var col = idx % 6, row = (idx / 6) | 0;
     return '<span class="pg-ico3d ' + (cls || '') + '" style="background-image:url(' + FISH_ICONS +
-      ');background-size:600% 500%;background-position:' + (col / 5 * 100) + '% ' + (row / 4 * 100) + '%"></span>';
+      ');background-size:600% 800%;background-position:' + (col / 5 * 100) + '% ' + (row / 7 * 100) + '%"></span>';
   }
   function fishPick(distance01, rand) {
     rand = rand || Math.random;
