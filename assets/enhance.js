@@ -789,7 +789,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       });
     }
     function fetchB64() {
-      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=146', { cache: 'no-cache' })
+      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=147', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
     }
     function tryStrategy(n) {
@@ -799,7 +799,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
       if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
         /* SW intercepts this and serves decoded binary GLB (no Blob) */
-        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=146');
+        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=147');
       } else if (n <= 1) {
         fetchB64().then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -2002,7 +2002,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       }
       save(); render();
       try { if (window.__quizCloudSave) window.__quizCloudSave(); } catch (e) {}
-      return { awarded: give, favor: favor, xp: xp, note: note };
+      return { awarded: give, favor: favor, xp: xp, note: note, remain: Math.max(0, limit - (pet.day.games[id] || 0)), remainFavor: Math.max(0, 10 - (pet.day.gamesFavorDay || 0)) };
     };
     window.__petGameFortuneToday = function () { return pet.day.fortuneText || ''; };
     window.__petGameSaveFortune = function (text) { pet.day.fortuneText = text; save(); };

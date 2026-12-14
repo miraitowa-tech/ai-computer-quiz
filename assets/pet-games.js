@@ -236,6 +236,60 @@
     if (r.favor) return '，好感+' + r.favor + ' 经验+' + r.xp;
     return '（今日好感/经验已满）';
   }
+  /* ---------- 统一结束结算弹窗（八游戏共用） ---------- */
+  var uiReplay = null, uiBack = null, uiIsOpen = null, resultTimer = null;
+  function gameName(id) {
+    for (var i = 0; i < GAMES.length; i++) if (GAMES[i][0] === id) return GAMES[i][2];
+    return id;
+  }
+  function hideResult() {
+    if (resultTimer) { clearTimeout(resultTimer); resultTimer = null; }
+    var m = document.querySelector('.pg-result');
+    if (m) m.remove();
+  }
+  function showResult(id, scoreLabel, r) {
+    hideResult();
+    resultTimer = setTimeout(function () {
+      resultTimer = null;
+      if (uiIsOpen && !uiIsOpen()) return; /* 已退出全屏就不弹 */
+      var rows = '';
+      if (r && r.guest) {
+        rows += '<div class="pg-result-row">⭐ 火星 / 🧡 好感 / 经验</div>' +
+          '<div class="pg-result-note">登录后玩游戏可得奖励</div>';
+      } else {
+        rows += '<div class="pg-result-row">⭐ 火星 ' +
+          (r && r.awarded > 0 ? '+' + r.awarded : '+0') + '</div>';
+        if (r && r.note) rows += '<div class="pg-result-note">' + r.note + '</div>';
+        rows += '<div class="pg-result-row">🧡 好感 ' +
+          (r && r.favor ? '+' + r.favor : '+0') + '　✨ 经验 ' +
+          (r && r.xp ? '+' + r.xp : '+0') + '</div>';
+        if (r && !r.favor) rows += '<div class="pg-result-note">今日好感/经验已满</div>';
+        if (r && typeof r.remain === 'number') {
+          rows += '<div class="pg-result-remain">今日剩余奖励：本游戏火星 ' + r.remain +
+            ' 次 · 好感/经验 ' + r.remainFavor + ' 次</div>';
+        }
+      }
+      var m = el('div', 'pg-result',
+        '<div class="pg-result-card" role="dialog" aria-label="游戏结算">' +
+        '<div class="pg-result-title">🎉 ' + gameName(id) + ' 结束</div>' +
+        '<div class="pg-result-score">' + scoreLabel + '</div>' + rows +
+        '<div class="pg-result-btns">' +
+        '<button type="button" class="pg-result-again">再来一局</button>' +
+        '<button type="button" class="pg-result-back">返回</button></div></div>');
+      var full = document.getElementById('petGameFull');
+      (full || document.body).appendChild(m);
+      var again = m.querySelector('.pg-result-again');
+      if (id === 'fortune') { again.disabled = true; again.textContent = '明天再来'; }
+      again.onclick = function () {
+        hideResult(); sfxInit(); sfx('start');
+        if (uiReplay) uiReplay();
+      };
+      m.querySelector('.pg-result-back').onclick = function () {
+        hideResult(); sfx('click');
+        if (uiBack) uiBack();
+      };
+    }, 650);
+  }
   function finish(id, score, msgEl, label) {
     var r = award(id, starsFor(score));
     var txt = label + '得分 ' + score;
@@ -243,6 +297,7 @@
     else if (r.note) txt += '（' + r.note + '）';
     txt += bonusTxt(r);
     if (msgEl) msgEl.textContent = txt;
+    showResult(id, '得分 ' + score, r);
     sfx(score > 0 ? 'finish' : 'miss');
     act(score >= 20 ? 'Trophy' : score >= 12 ? 'Spin' : score >= 6 ? 'Happy' : score > 0 ? 'Clap' : 'Comfort');
     return txt;
@@ -619,6 +674,7 @@
           state = 'done';
           var s = settle();
           msg.textContent = '🎉 三关全部通关！糖葫芦全归你 🍡 ' + settleTxt(s);
+          if (s) showResult('shell', '过 ' + cleared + ' 关', s.r);
           return;
         }
         msg.textContent = '猜中啦！🎉 马上进入第 ' + (level + 1) + ' 关（' + LEVELS[level].cups + ' 个杯子）…';
@@ -2404,6 +2460,7 @@
         state = 'done'; lock = true;
         var s = settle();
         msg.textContent = '🎉 8 关全部通关！熊举奖杯啦 🏆 ' + settleTxt(s);
+        if (s) showResult('memory', '配对 ' + s.score + ' 对', s.r);
         act('Trophy');
         return;
       }
@@ -2520,6 +2577,7 @@
         var r = award('fortune', 3);
         try { if (window.__petGameSaveFortune) window.__petGameSaveFortune(text); } catch (e) {}
         msg.textContent = (r.awarded ? '奖励火星 +' + r.awarded + ' ⭐' : (r.note || '')) + bonusTxt(r) + '，明天再来抽哦';
+        showResult('fortune', '今日签已抽', r);
         head.btn.textContent = '已抽过';
         act('Heart');
       }, 1300); /* 与摇筒音效/动画 1.3s 对齐后揭晓 */
@@ -2613,15 +2671,25 @@
       act('Wave');
     }
     function closeAll() {
+      hideResult();
       stopAll();
       full.classList.remove('open');
       backdrop.classList.remove('open');
       box.classList.remove('open');
     }
     function backToGrid() {
+      hideResult();
       stopAll();
       full.classList.remove('open');
     }
+    uiIsOpen = function () { return full.classList.contains('open'); };
+    uiBack = function () { backToGrid(); };
+    uiReplay = function () {
+      if (currentGame < 0) return;
+      gates[currentGame].classList.remove('show');
+      var btn = panels[currentGame].querySelector('.pg-bar .pg-start:not(.pg-dex-btn)');
+      if (btn && !btn.disabled) btn.click();
+    };
     pad.onclick = openDrawer;
     backdrop.onclick = closeAll;
     selClose.onclick = function () { sfx('click'); closeAll(); };
