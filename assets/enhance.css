@@ -446,3 +446,26 @@ body.kb-open .bottom-nav{visibility:hidden!important}
 .ach-detail-status{font-size:14px;font-weight:750;color:#96660f}
 html.dark #achDetail .ach-icon{filter:invert(1) hue-rotate(180deg)}
 html.dark #achDetail .ach-detail-icon.locked .ach-icon{filter:grayscale(1) invert(1) hue-rotate(180deg);opacity:.55}
+
+/* ---- dark mode contrast fixes v131 (pre-invert colors: html.dark inverts whole page) ---- */
+html.dark .ach-icon,html.dark .home-card .hc-icon,html.dark .profile-avatar,
+html.dark .bottom-nav .bn-icon,html.dark .ach-cat-arrow{filter:invert(1) hue-rotate(180deg)}
+html.dark .ach-card{background:#e9dcc4;border-color:#c9ae83}
+html.dark .ach-card.locked{opacity:1}
+html.dark .ach-card.locked .ach-icon{filter:grayscale(1) brightness(1.25) invert(1) hue-rotate(180deg);opacity:.9}
+html.dark .ach-tier{color:#241708;border:1px solid rgba(0,0,0,.4)}
+html.dark .ach-tier.t2{background:linear-gradient(135deg,#8fa6ba,#5f768c)}
+html.dark .ach-tier.t1{background:linear-gradient(135deg,#c47a38,#96531f)}
+html.dark .ach-cat{background:linear-gradient(135deg,#e9dcc4,#e2cfd8);border-color:#c9ae83}
+html.dark .sync-bar,html.dark .profile-sync,html.dark #cloudState,
+html.dark .home-card .hc-sub,html.dark .profile-status,html.dark .profile-stats span,
+html.dark .ach-card-desc,html.dark .ach-cat-count,html.dark .home-stats{color:#5f4a2c}
+html.dark .mastery-bar,html.dark .home-card .hc-bar,html.dark .ach-detail-bar,
+html.dark .ph-bar{background:#c9ae83;border:1px solid #a98a5f}
+html.dark .review-tabs button{background:#e9dcc4;color:#4a3520;border-color:#b89a6e}
+html.dark .review-tabs button.active{background:#d3b57e;border-color:#a98a5f;color:#33240f}
+html.dark .profile-stats>div{background:#e9dcc4;border-color:#c9ae83}
+html.dark .profile-level{background:#d3b57e;color:#33240f;border:1px solid #a98a5f}
+html.dark .profile-actions button{border:1px solid #a98a5f}
+html.dark #achOverlay{filter:invert(1) hue-rotate(180deg)}
+html.dark .enhance-panel h2,html.dark .enhance-panel h3{color:#3d2c17}
