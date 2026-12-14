@@ -3,10 +3,16 @@ window.__petGreetLock = { allow: false };
    气泡走 textContent 本就安全，这里再清洗一遍防注入。 */
 window.__petGreetName = function () {
   try {
-    var tok = localStorage.getItem('englishAccountSessionV1') || localStorage.getItem('quizAccountSessionV1') || '';
-    var un = (localStorage.getItem('englishUsernameV1') || '').trim()
-      .replace(/[<>&"'`「」\r\n]/g, '').slice(0, 20);
-    if (tok && un) return un;
+    var un = '';
+    var keys = ['englishUsernameV1', 'quizUsernameV1', 'accountUsername'];
+    for (var i = 0; i < keys.length && !un; i++) un = (localStorage.getItem(keys[i]) || '').trim();
+    if (!un) {
+      var pn = document.getElementById('profileName');
+      var t = pn ? (pn.textContent || '').trim() : '';
+      if (t && t.indexOf('未登录') !== 0) un = t;
+    }
+    un = un.replace(/[<>&"'`「」\r\n]/g, '').slice(0, 20);
+    if (un) return un;
   } catch (e) {}
   return '朋友';
 };
@@ -2190,8 +2196,15 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       : 60000 + Math.random() * 30000;
     idleTimer = setTimeout(proactive, delay);
   }
-  setTimeout(function () {
+  function doGreet(attempt) {
+    attempt = attempt || 0;
     if (!window.__petSay) return;
+    var hasTok = false;
+    try { hasTok = !!(localStorage.getItem('englishAccountSessionV1') || localStorage.getItem('quizAccountSessionV1')); } catch (e) {}
+    if (hasTok && window.__petGreetName() === '朋友' && attempt < 8) {
+      setTimeout(function () { doGreet(attempt + 1); }, 800);
+      return;
+    }
     var now = new Date();
     var h = now.getHours();
     var seg = h < 6 ? 'night' : h < 9 ? 'morning' : h < 12 ? 'forenoon' : h < 14 ? 'noon' : h < 18 ? 'afternoon' : h < 22 ? 'evening' : 'night';
@@ -2217,7 +2230,8 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       greet = window.__petGreetName() + '，' + again[Math.floor(Math.random() * again.length)];
     }
     if (!window.__petSleeping) { window.__petSay(greet, 8000, true); if (window.__petAct) window.__petAct('Wave'); }
-  }, 1500);
+  }
+  setTimeout(function () { doGreet(0); }, 1500);
   schedule();
 })();
 
