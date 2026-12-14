@@ -8,11 +8,22 @@
 .player{border-radius:18px}
 .player .enhance-btn{padding:7px 12px;font-size:13px}
 @media(max-width:520px){.wrap{padding:10px 10px 205px}}
-.unit{display:flex;align-items:center;gap:8px}.unit-main{flex:1;min-width:0;text-align:left;border:0;background:none;color:inherit;padding:0}.unit-restart{flex:0 0 auto;border:1px solid #d8e2d5;background:#f2f7f1;color:#4c6b55;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:700;white-space:nowrap}.unit-restart:active{transform:scale(.97)}.result-actions{display:flex;gap:10px;margin:14px 0 4px}.result-actions button{flex:1;border-radius:999px;padding:13px 10px;font-weight:800;border:1px solid #d8e2d5}.redo-btn{background:#78977f;color:#fff;border-color:#78977f!important}.next-btn{background:#f2f7f1;color:#4c6b55}.next-btn:disabled{opacity:.45}.eye-btn{border:none;background:none;font-size:19px;cursor:pointer;padding:2px 6px;vertical-align:middle}.eye-hint{color:var(--muted);font-size:14px;font-weight:600}</style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: https://quiz-api-proxy.pages.dev https://raw.githubusercontent.com https://unpkg.com https://api.open-meteo.com https://ipapi.co; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+.unit{display:flex;align-items:center;gap:8px}.unit-main{flex:1;min-width:0;text-align:left;border:0;background:none;color:inherit;padding:0}.unit-restart{flex:0 0 auto;border:1px solid #d8e2d5;background:#f2f7f1;color:#4c6b55;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:700;white-space:nowrap}.unit-restart:active{transform:scale(.97)}.result-actions{display:flex;gap:10px;margin:14px 0 4px}.result-actions button{flex:1;border-radius:999px;padding:13px 10px;font-weight:800;border:1px solid #d8e2d5}.redo-btn{background:#78977f;color:#fff;border-color:#78977f!important}.next-btn{background:#f2f7f1;color:#4c6b55}.next-btn:disabled{opacity:.45}.eye-btn{border:none;background:none;font-size:19px;cursor:pointer;padding:2px 6px;vertical-align:middle}.eye-hint{color:var(--muted);font-size:14px;font-weight:600}
+.player-row{flex-wrap:wrap;gap:6px}
+.player .enhance-btn{padding:6px 7px;font-size:12.5px;white-space:nowrap}
+.enhance-btn.seg-active{background:#78977f;border-color:#78977f;color:#fff}
+.q-play-row{display:flex;align-items:center;gap:8px;margin:4px 0 2px}
+.q-play-btn{border:1px solid #b9d2bd;background:#eef5ee;color:#2f5d3a;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.q-play-btn:active{transform:scale(.97)}
+.q-play-btn.seg-active{background:#78977f;border-color:#78977f;color:#fff}
+.q-play-dur{color:var(--muted);font-size:12px}
+html.dark .q-play-btn{background:#e9dcc4;border-color:#a98a5f;color:#4a3520}
+html.dark .q-play-btn.seg-active,html.dark .enhance-btn.seg-active{background:#5d7d63;border-color:#5d7d63;color:#fff}
+html.dark .q-play-dur{color:#5f4a2c}</style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: https://quiz-api-proxy.pages.dev https://raw.githubusercontent.com https://unpkg.com https://api.open-meteo.com https://ipapi.co; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="英语听力训练：Unit 1–6，含间隔复习与云端同步。">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="英语题库"><meta name="theme-color" content="#b98a4a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=147">
+<link rel="stylesheet" href="assets/enhance.css?v=149">
 </head><body><main class="wrap"><header class="topbar"><a class="back-home" href="english.html#home" aria-label="返回首页">‹ 返回</a><div class="topbar-title">🎧 Further Listening</div><span class="muted">Unit 1–6</span><div class="topbar-actions"></div></header>
 <section id="home" class="card"><div class="row"><label>内容</label><select id="listenScope" class="speed"><option value="all">全部内容</option></select><span class="grow"></span><button type="button" id="listenShuffle" class="enhance-btn">🔀 打乱顺序</button><button type="button" id="listenRestart" class="enhance-btn">重新开始</button></div><div id="unitGrid" class="unitgrid" style="margin-top:13px"></div></section>
 <section id="work" class="hidden"><div class="row" style="margin:10px 2px"><button class="back" id="backHome">← 所有单元</button><span class="grow"></span><button type="button" class="back" id="sectionRestart">↻ 重新开始本章</button><span class="locked" id="stateLabel">答题中</span></div>
@@ -20,7 +31,7 @@
 </div>
 <div class="player-dock"><div class="player" id="player">
 <div class="player-row"><button class="play" id="playBtn" aria-label="播放">▶</button><span class="time" id="currentTime">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放进度"><span class="time" id="duration">--:--</span><select id="speed" class="speed" aria-label="播放速度"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></div>
-<div class="player-row"><button type="button" class="enhance-btn" id="skipBack">⏪ 5秒</button><button type="button" class="enhance-btn" id="skipFwd">5秒 ⏩</button><button type="button" class="enhance-btn loop-btn" id="loopBtn" aria-pressed="false">🔁 循环精听</button><span class="grow"></span><span class="player-status" id="playerStatus" role="status"></span></div>
+<div class="player-row"><button type="button" class="enhance-btn" id="articleBtn">🎧 文章</button><button type="button" class="enhance-btn" id="skipBack">⏪ 5秒</button><button type="button" class="enhance-btn" id="skipFwd">5秒 ⏩</button><button type="button" class="enhance-btn loop-btn" id="loopBtn" aria-pressed="false">🔁 循环精听</button><span class="grow"></span><span class="player-status" id="playerStatus" role="status"></span></div>
 <audio id="audio" preload="metadata"></audio>
 </div></div>
 <div class="card" id="questionCard"><div class="row"><strong>听力问题</strong><span class="grow"></span><span class="muted" id="progressLabel"></span></div><div id="questions"></div><button class="submit" id="submitBtn" disabled>完成本部分并查看成绩</button><div class="muted" style="text-align:center;margin-top:8px">本部分独立评分；提交后答案将锁定。</div></div>
@@ -29,13 +40,57 @@
 <script src="assets/data/listening-data.js"></script>
 <script>
 
-const BASE="https://github.com/miraitowa-tech/ai-computer-quiz/releases/download/listening-audio-v1/";
+const AUDIO_BASE="assets/audio/"; /* 真裁剪：文章12个 + 每题46个 mp3（仓库内 .mp3.b64 文本存放，fetch 后解码为 blob 播放） */
 const STORE="englishListeningStateV1";
 const state=(()=>{try{return JSON.parse(localStorage.getItem(STORE)||"{}")}catch(e){return {}}})();
 const $=id=>document.getElementById(id);let current=null,answers={},submitted=false,qIndex=0,showAns={};
 function save(){localStorage.setItem(STORE,JSON.stringify(state))}
 function key(s){return "unit"+s.unit+"_"+s.part.toLowerCase()}
-function audioUrl(s){return BASE+key(s)+".mp3"}
+function audioFile(s,name){return AUDIO_BASE+key(s)+"_"+name+".mp3.b64"}
+/* 每题时长（秒，仅用于按钮标注；实际播放的是裁好的题目 mp3 文件） */
+const Q_DUR={unit1_conversation:[6.66,5.49,3.78,5.03],unit1_passage:[9.55,6.26,7.46,9.99],
+unit2_conversation:[6.14,5.68,5.26,7.98],unit2_passage:[11.22,5.94,4.92,5.12],
+unit3_conversation:[7.59,5.68,4.91,6.2],unit3_passage:[5.57,5.57,5.32,6.87],
+unit4_conversation:[6.97,6.11,6.33,5.16],unit4_passage:[8.26,5.55,5.45],
+unit5_conversation:[8.07,7.3,6.01,6.44],unit5_passage:[5.72,7.23,7.45,6.74],
+unit6_conversation:[6.42,5.41,5.46,9.27],unit6_passage:[8.86,6.3,8.06]};
+const blobCache={};
+function loadAudioBlob(file){if(blobCache[file])return blobCache[file];
+ blobCache[file]=fetch(file).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()})
+ .then(t=>{const bin=atob(t.replace(/\s+/g,""));const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes],{type:"audio/mpeg"}))})
+ .catch(e=>{delete blobCache[file];throw e});
+ return blobCache[file]}
+/* 题目音频：独立 Audio 对象，绝不污染底部文章播放器的进度/状态 */
+const qAudio=new Audio();qAudio.preload="none";
+let qPlaying=-1,qSeq=0,sectionSeq=0;
+function refreshAudioUI(){const a=$("audio");
+ const ab=$("articleBtn");
+ if(ab){const on=a&&!a.paused;ab.classList.toggle("seg-active",!!on);
+  ab.setAttribute("aria-pressed",String(!!on));
+  ab.textContent=(on?"⏸":"🎧")+" 文章"}
+ document.querySelectorAll("[data-qplay]").forEach(b=>{const i=+b.getAttribute("data-qplay");
+  const active=i===qPlaying;b.classList.toggle("seg-active",active);
+  b.setAttribute("aria-pressed",String(active));
+  b.textContent=(active&&!qAudio.paused?"⏸":active?"▶":"🔊")+" 听第"+(i+1)+"题"})}
+function stopQuestion(){qSeq++;qAudio.pause();try{qAudio.currentTime=0}catch(e){}
+ qPlaying=-1;refreshAudioUI()}
+function playQuestion(i){if(!current)return;
+ if(i===qPlaying){if(qAudio.paused){$("audio").pause();
+   qAudio.play().catch(()=>{$("playerStatus").textContent="题目音频暂时无法播放，请检查网络后重试";refreshAudioUI()})}
+  else qAudio.pause();refreshAudioUI();return}
+ const seq=++qSeq,sec=sectionSeq,file=audioFile(current,"q"+(i+1));
+ $("audio").pause();qAudio.pause();qPlaying=i;refreshAudioUI();
+ loadAudioBlob(file).then(url=>{if(seq!==qSeq||sec!==sectionSeq)return;
+  qAudio.src=url;qAudio.playbackRate=Number($("speed").value)||1;
+  return qAudio.play()})
+ .then(()=>refreshAudioUI())
+ .catch(()=>{if(seq!==qSeq)return;qPlaying=-1;
+  $("playerStatus").textContent="题目音频暂时无法播放，请检查网络后重试";refreshAudioUI()})}
+qAudio.addEventListener("play",refreshAudioUI);
+qAudio.addEventListener("pause",refreshAudioUI);
+qAudio.addEventListener("ended",()=>{qPlaying=-1;refreshAudioUI()});
 function isDone(k){const r=state[k];return !!(r&&!r.cleared&&r.answers)}
 function restartSection(s,stay){if(!confirm("重新开始 Unit "+s.unit+" · "+s.part+"？这将清除本章节的答题记录，其他章节不受影响。"))return false;state[key(s)]={cleared:true,completedAt:new Date().toISOString()};save();renderHome();if(stay&&current&&key(current)===key(s)){openSection(s)}try{document.dispatchEvent(new Event("quiz-listening-restart"))}catch(e){}return true}
 let listenOrder=null,listenScope='all';
@@ -54,13 +109,24 @@ function openSection(s){
  $("home").classList.add("hidden");$("work").classList.remove("hidden");$("result").classList.add("hidden");
  $("sectionTitle").textContent="Unit "+s.unit+" · "+s.part;$("countLabel").textContent=s.questions.length+" 题";
  $("stateLabel").textContent=submitted?"已提交 · 答案已锁定":"答题中";
- const a=$("audio");a.pause();a.loop=false;let lb=$("loopBtn");if(lb){lb.setAttribute("aria-pressed","false");lb.classList.remove("primary")}a.src=audioUrl(s);a.load();a.playbackRate=Number($("speed").value)||1;$("playBtn").textContent="▶";$("seek").value=0;$("currentTime").textContent="0:00";$("duration").textContent="--:--";$("playerStatus").textContent="音频加载中…";
+ const a=$("audio");sectionSeq++;stopQuestion();a.pause();a.loop=false;let lb=$("loopBtn");if(lb){lb.setAttribute("aria-pressed","false");lb.classList.remove("primary")}a.removeAttribute("src");a.load();a.playbackRate=Number($("speed").value)||1;$("playBtn").textContent="▶";$("seek").value=0;$("currentTime").textContent="0:00";$("duration").textContent="--:--";$("playerStatus").textContent="音频加载中…";refreshAudioUI();
+ const sec=sectionSeq;
+ loadAudioBlob(audioFile(s,"article")).then(url=>{if(sec!==sectionSeq)return;
+  a.src=url;a.load();a.playbackRate=Number($("speed").value)||1})
+ .catch(()=>{if(sec===sectionSeq)$("playerStatus").textContent="音频加载失败，请检查网络后重新进入本部分"});
  renderQuestions();$("questionCard").classList.toggle("hidden",submitted);$("submitBtn").classList.toggle("hidden",submitted);if(submitted)renderResult();
 }
 function renderQuestions(){
  const root=$("questions");root.innerHTML="";
  const i=Math.min(qIndex,current.questions.length-1),q=current.questions[i];
  const chosen=answers[i];const block=document.createElement("div");block.className="question";
+ const prow=document.createElement("div");prow.className="q-play-row";
+ const pb=document.createElement("button");pb.type="button";pb.className="q-play-btn";
+ pb.setAttribute("data-qplay",i);pb.setAttribute("aria-label","只听第"+(i+1)+"题的题目音频");
+ pb.onclick=()=>playQuestion(i);
+ const pd=document.createElement("span");pd.className="q-play-dur";
+ const qd=(Q_DUR[key(current)]||[])[i];pd.textContent=qd?"约 "+Math.round(qd)+" 秒":"";
+ prow.append(pb,pd);block.appendChild(prow);
  const h=document.createElement("div");h.className="qtitle";
  const qspan=document.createElement("span");qspan.textContent=(i+1)+". "+q.q;qspan.style.display="none";
  const eye=document.createElement("button");eye.type="button";eye.className="eye-btn";eye.textContent="👁️";eye.title="显示/隐藏题目";eye.setAttribute("aria-label","显示或隐藏题目");
@@ -80,7 +146,7 @@ function renderQuestions(){
  const pos=document.createElement("span");pos.className="muted grow";pos.style.textAlign="center";pos.textContent="第 "+(i+1)+" / "+current.questions.length+" 题";
  const next=document.createElement("button");next.className="back";next.textContent="下一题 →";next.disabled=i===current.questions.length-1;next.onclick=()=>{qIndex=Math.min(current.questions.length-1,i+1);renderQuestions()};
  nav.append(prev,pos,next);block.appendChild(nav);
- root.appendChild(block);
+ root.appendChild(block);refreshAudioUI();
  const n=Object.keys(answers).length;$("progressLabel").textContent="已作答 "+n+" / "+current.questions.length;$("submitBtn").disabled=submitted||n!==current.questions.length;
 }
 function finish(){if(submitted||Object.keys(answers).length!==current.questions.length)return;const total=current.questions.length;const score=current.questions.reduce((n,q,i)=>n+(answers[i]===q.answer?1:0),0);const record={answers:{...answers},score,total,completedAt:new Date().toISOString()};state[key(current)]=record;save();
@@ -90,17 +156,23 @@ function finish(){if(submitted||Object.keys(answers).length!==current.questions.
 function renderResult(){
  const r=state[key(current)];if(!r||r.cleared)return;const box=$("result");box.classList.remove("hidden");
  let review='<div class="row"><strong>逐题核对</strong><span class="grow"></span><span class="locked">答案已锁定</span></div>';
- current.questions.forEach((q,i)=>{const mine=r.answers[i];review+='<div class="question"><div class="qtitle">'+(i+1)+'. '+q.q+'</div><div class="answerline">我的答案：'+(mine===undefined?'未作答':'ABCD'[mine])+'　正确答案：'+'ABCD'[q.answer]+'</div>';q.options.forEach((opt,j)=>{let cls='choice';if(j===q.answer)cls+=' correct';if(j===mine&&mine!==q.answer)cls+=' wrong';review+='<div class="'+cls+'" style="cursor:default"><span class="letter">'+'ABCD'[j]+'</span><span>'+opt+'</span></div>'});review+='</div>'});
+ current.questions.forEach((q,i)=>{const mine=r.answers[i];const qd=(Q_DUR[key(current)]||[])[i];review+='<div class="question"><div class="q-play-row"><button type="button" class="q-play-btn" data-qplay="'+i+'" aria-label="只听第'+(i+1)+'题的题目音频">🔊 听第'+(i+1)+'题</button><span class="q-play-dur">'+(qd?'约 '+Math.round(qd)+' 秒':'')+'</span></div><div class="qtitle">'+(i+1)+'. '+q.q+'</div><div class="answerline">我的答案：'+(mine===undefined?'未作答':'ABCD'[mine])+'　正确答案：'+'ABCD'[q.answer]+'</div>';q.options.forEach((opt,j)=>{let cls='choice';if(j===q.answer)cls+=' correct';if(j===mine&&mine!==q.answer)cls+=' wrong';review+='<div class="'+cls+'" style="cursor:default"><span class="letter">'+'ABCD'[j]+'</span><span>'+opt+'</span></div>'});review+='</div>'});
  const idx=DATA.indexOf(current),hasNext=idx>=0&&idx<DATA.length-1;
  const actions='<div class="result-actions"><button type="button" class="redo-btn">↻ 再做一遍</button><button type="button" class="next-btn"'+(hasNext?'':' disabled')+'>'+(hasNext?'下一章节 →':'已是最后一章')+'</button></div>';
  box.innerHTML='<div class="resulthead"><div class="muted">本部分成绩</div><div class="score">'+r.score+' / '+r.total+'</div><span class="locked">已提交</span></div>'+actions+review+'<div class="summary"><strong>听力内容梗概</strong><div style="margin-top:6px">'+current.summary+'</div></div>'+actions+'<div class="row" style="margin-top:14px"><button class="back" id="returnHome">返回单元列表</button></div>';
  box.querySelectorAll(".redo-btn").forEach(b=>b.onclick=()=>{state[key(current)]={cleared:true,completedAt:new Date().toISOString()};save();renderHome();openSection(current);window.scrollTo({top:0,behavior:"smooth"})});
  box.querySelectorAll(".next-btn").forEach(b=>b.onclick=()=>{if(hasNext){openSection(DATA[idx+1]);window.scrollTo({top:0,behavior:"smooth"})}});
- $("returnHome").onclick=()=>{$("audio").pause();$("work").classList.add("hidden");$("home").classList.remove("hidden");renderHome()}
+ box.querySelectorAll("[data-qplay]").forEach(b=>b.onclick=()=>playQuestion(+b.getAttribute("data-qplay")));refreshAudioUI();
+ $("returnHome").onclick=()=>{$("audio").pause();stopQuestion();sectionSeq++;$("work").classList.add("hidden");$("home").classList.remove("hidden");renderHome()}
 }
-$("submitBtn").onclick=finish;$("sectionRestart").onclick=()=>{if(current)restartSection(current,true)};$("backHome").onclick=()=>{if(!submitted&&Object.keys(answers).length){if(!confirm("退出本部分？当前未提交答案不会保存。"))return} $("audio").pause();$("work").classList.add("hidden");$("home").classList.remove("hidden");renderHome()};
-$("playBtn").onclick=()=>{const a=$("audio");if(a.paused){$("playerStatus").textContent="";a.play().catch(()=>{$("playerStatus").textContent="音频暂时无法播放，请检查网络后重试";$("playBtn").textContent="▶"})}else a.pause()};
-$("audio").addEventListener("play",()=>{$("playBtn").textContent="Ⅱ";$("playerStatus").textContent=""});$("audio").addEventListener("pause",()=>$("playBtn").textContent="▶");
+$("submitBtn").onclick=finish;$("sectionRestart").onclick=()=>{if(current)restartSection(current,true)};$("backHome").onclick=()=>{if(!submitted&&Object.keys(answers).length){if(!confirm("退出本部分？当前未提交答案不会保存。"))return} $("audio").pause();stopQuestion();sectionSeq++;$("work").classList.add("hidden");$("home").classList.remove("hidden");renderHome()};
+function toggleArticle(){const a=$("audio");
+ if(a.paused){stopQuestion();$("playerStatus").textContent="";
+  a.play().catch(()=>{$("playerStatus").textContent="音频暂时无法播放，请检查网络后重试";$("playBtn").textContent="▶";refreshAudioUI()})}
+ else a.pause()}
+$("playBtn").onclick=toggleArticle;
+$("articleBtn").onclick=toggleArticle;
+$("audio").addEventListener("play",()=>{$("playBtn").textContent="Ⅱ";$("playerStatus").textContent="";refreshAudioUI()});$("audio").addEventListener("pause",()=>{$("playBtn").textContent="▶";refreshAudioUI()});
 $("audio").addEventListener("ended",()=>{$("playBtn").textContent="▶";if(!$("audio").loop)$("seek").value=1000});
 $("audio").addEventListener("error",()=>{$("playerStatus").textContent="音频加载失败，请检查网络后重新进入本部分";$("playBtn").textContent="▶"},true);
 $("audio").addEventListener("waiting",()=>{$("playerStatus").textContent="缓冲中…"});
@@ -113,7 +185,7 @@ $("seek").addEventListener("pointerdown",()=>{seeking=true});
 $("seek").addEventListener("input",()=>{seeking=true;const a=$("audio");if(a.duration)$("currentTime").textContent=fmt((Number($("seek").value)/1000)*a.duration)});
 $("seek").addEventListener("change",()=>{const a=$("audio");if(a.duration)a.currentTime=(Number($("seek").value)/1000)*a.duration;seeking=false});
 window.addEventListener("pointerup",()=>{if(seeking&&document.activeElement!==$("seek"))seeking=false});
-$("speed").onchange=()=>$("audio").playbackRate=Number($("speed").value);
+$("speed").onchange=()=>{const v=Number($("speed").value);$("audio").playbackRate=v;qAudio.playbackRate=v};
 renderHome();
-</script><script src="assets/enhance.js?v=147"></script>
+</script><script src="assets/enhance.js?v=149"></script>
 </body></html>
