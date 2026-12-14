@@ -317,3 +317,8 @@ html.dark .pg-card{border-width:2px}
 .pg-pad small,.ph-plate small{height:32px;line-height:16px;display:flex;align-items:flex-start;justify-content:center;padding-top:2px;box-sizing:border-box}
 .ph-bottom{width:min(46%,220px)}
 .ph-bottom .ph-bar{min-width:72px}
+.pg-head-btns{display:inline-flex;gap:8px;align-items:center}
+.pg-sfx{width:38px;height:38px;border-radius:50%;border:1px solid #f0ddc0;background:#fff;color:#6c5437;font-size:17px;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:0}
+html.dark .pg-sfx{background:#2a2118;border-color:#4a3a26;color:#ead7b8}
+.pg-full-sfx{display:inline-flex;flex:0 0 auto}
+html.dark .pg-full .pg-sfx{filter:invert(1) hue-rotate(180deg)}

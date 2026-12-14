@@ -19,7 +19,7 @@
     if (modelSrcCache) { cb(modelSrcCache); return; }
     if (window.__petModelSrc) { modelSrcCache = window.__petModelSrc; cb(modelSrcCache); return; }
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=141'; cb(modelSrcCache); return;
+      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=142'; cb(modelSrcCache); return;
     }
     modelSrcWaiters.push(cb);
     if (modelSrcWaiters.length > 1) return;
@@ -29,7 +29,7 @@
         modelSrcCache = window.__petModelSrc;
         modelSrcWaiters.forEach(function (f) { f(modelSrcCache); }); modelSrcWaiters = [];
       } else if (++tries < 20) setTimeout(poll, 300);
-      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=141', { cache: 'no-cache' })
+      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=142', { cache: 'no-cache' })
         .then(function (r) { return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -76,10 +76,124 @@
       (sheet === 'g' ? ICON_GAMES : ICON_IN) + ');background-size:' + (cols * 100) + '% ' + (rows * 100) +
       '%;background-position:' + (col / (cols - 1) * 100) + '% ' + (row / (rows - 1) * 100) + '%"></span>';
   }
+
+  /* ---------- 小游戏音效：WebAudio 程序化合成，无音频文件 ----------
+     用户手势后才初始化 AudioContext（自动播放限制）；静音偏好存 localStorage */
+  var sfxCtx = null, sfxMaster = null, sfxMuted = false, sfxLast = {};
+  try { sfxMuted = localStorage.getItem('quizGameSfxMuted') === '1'; } catch (e) {}
+  function sfxInit() {
+    if (sfxCtx) { if (sfxCtx.state === 'suspended') sfxCtx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      sfxCtx = new AC();
+      sfxMaster = sfxCtx.createGain();
+      sfxMaster.gain.value = 0.55;
+      sfxMaster.connect(sfxCtx.destination);
+    } catch (e) { sfxCtx = null; }
+  }
+  document.addEventListener('pointerdown', sfxInit, true);
+  document.addEventListener('keydown', sfxInit, true);
+  function sfxTone(freq, dur, type, vol, slideTo, delay) {
+    if (!sfxCtx || sfxMuted) return;
+    var t = sfxCtx.currentTime + (delay || 0);
+    var o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.18, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(sfxMaster);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function sfxNoise(dur, freq, vol, type, slideTo, delay, q) {
+    if (!sfxCtx || sfxMuted) return;
+    var t = sfxCtx.currentTime + (delay || 0);
+    var len = Math.max(1, (sfxCtx.sampleRate * dur) | 0);
+    var buf = sfxCtx.createBuffer(1, len, sfxCtx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    var src = sfxCtx.createBufferSource(); src.buffer = buf;
+    var f = sfxCtx.createBiquadFilter();
+    f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 0.9;
+    if (slideTo) f.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), t + dur);
+    var g = sfxCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(sfxMaster);
+    src.start(t); src.stop(t + dur + 0.05);
+  }
+  function sfxArp(notes, step, vol, type) {
+    notes.forEach(function (n, i) { sfxTone(n, 0.22, type || 'triangle', vol || 0.16, null, i * (step || 0.09)); });
+  }
+  function sfx(name, arg) {
+    if (sfxMuted || !sfxCtx) return;
+    var now = performance.now();
+    var throttle = { dig: 110, water: 650, splashIn: 450, slice: 60, slide: 120 }[name] || 0;
+    if (throttle && sfxLast[name] && now - sfxLast[name] < throttle) return;
+    sfxLast[name] = now;
+    switch (name) {
+      case 'click': sfxTone(660, 0.07, 'triangle', 0.1, 880); break;
+      case 'start': sfxArp([523, 659, 784], 0.08, 0.15); break;
+      case 'star': sfxArp([1318, 1760, 2093], 0.07, 0.12, 'sine'); break;
+      case 'finish': sfxArp([523, 659, 784, 1046], 0.11, 0.15); break;
+      case 'ding': sfxTone(1046, 0.16, 'sine', 0.16); sfxTone(1568, 0.2, 'sine', 0.1, null, 0.05); break;
+      case 'miss': sfxTone(240, 0.28, 'sine', 0.13, 150); break;
+      case 'bad': sfxTone(196, 0.3, 'square', 0.06, 130); sfxTone(147, 0.34, 'square', 0.05, 98, 0.08); break;
+      case 'bonk': sfxTone(210, 0.16, 'sine', 0.28, 65); sfxNoise(0.08, 900, 0.1, 'lowpass'); break;
+      case 'sleepErr': sfxArp([392, 330, 262], 0.12, 0.1, 'triangle'); break;
+      case 'whoosh': sfxNoise(0.16, 700, 0.06, 'bandpass', 1800, 0, 1.4); break;
+      case 'slide': sfxNoise(0.22, 500, 0.07, 'bandpass', 1200, 0, 1.2); break;
+      case 'thud': sfxTone(150, 0.18, 'sine', 0.2, 70); sfxNoise(0.1, 500, 0.08, 'lowpass'); break;
+      case 'correct': sfxArp([659, 784, 988, 1318], 0.09, 0.15); break;
+      case 'dig': sfxNoise(0.14, 420, 0.1, 'lowpass', 220); break;
+      case 'water': sfxNoise(0.5, 900, 0.045, 'bandpass', 600, 0, 0.7); break;
+      case 'splashIn': sfxNoise(0.3, 1100, 0.1, 'bandpass', 500, 0, 0.8);
+        sfxTone(880, 0.12, 'sine', 0.06, 1320, 0.06); break;
+      case 'duck': sfxTone(740, 0.1, 'square', 0.05, 520); sfxTone(740, 0.12, 'square', 0.05, 520, 0.13); break;
+      case 'full': sfxNoise(0.6, 1000, 0.12, 'bandpass', 450, 0, 0.7);
+        sfxArp([659, 784, 1046, 1318], 0.12, 0.15); break;
+      case 'slice': sfxNoise(0.14, 2400, 0.12, 'highpass', 900);
+        if (arg >= 3) sfxTone(700 + Math.min(arg, 10) * 90, 0.16, 'triangle', 0.13); break;
+      case 'boom': sfxTone(120, 0.45, 'sine', 0.3, 45); sfxNoise(0.4, 380, 0.2, 'lowpass', 90); break;
+      case 'cast': sfxNoise(0.35, 600, 0.09, 'bandpass', 2200, 0, 1.6); break;
+      case 'splash': sfxNoise(0.35, 1000, 0.13, 'bandpass', 420, 0, 0.8);
+        sfxTone(660, 0.1, 'sine', 0.05, 990, 0.08); break;
+      case 'bite': sfxTone(1175, 0.12, 'triangle', 0.18); sfxTone(1175, 0.16, 'triangle', 0.18, null, 0.16); break;
+      case 'hook': sfxTone(784, 0.14, 'triangle', 0.16, 1175); sfxNoise(0.2, 1200, 0.08, 'bandpass', 500); break;
+      case 'land': sfxArp([587, 740, 880, 1175], 0.1, 0.15); sfxNoise(0.35, 1000, 0.09, 'bandpass', 450, 0, 0.8); break;
+      case 'lose': sfxArp([440, 349, 262], 0.14, 0.11, 'triangle'); break;
+      case 'flip': sfxNoise(0.1, 1600, 0.08, 'bandpass', 2600, 0, 1.5); sfxTone(880, 0.07, 'triangle', 0.06); break;
+      case 'match': sfxTone(988, 0.16, 'sine', 0.15); sfxTone(1318, 0.24, 'sine', 0.13, null, 0.09); break;
+      case 'shake': for (var i = 0; i < 5; i++) sfxNoise(0.06, 2600, 0.09, 'highpass', null, i * 0.11); break;
+      case 'reveal': sfxArp([784, 988, 1175, 1568], 0.13, 0.14, 'sine'); break;
+    }
+  }
+  function sfxToggleBtn() {
+    var b = el('button', 'pg-sfx', sfxMuted ? '🔇' : '🔊');
+    b.type = 'button';
+    b.setAttribute('aria-label', sfxMuted ? '开启小游戏音效' : '静音小游戏音效');
+    b.onclick = function () {
+      sfxMuted = !sfxMuted;
+      try { localStorage.setItem('quizGameSfxMuted', sfxMuted ? '1' : '0'); } catch (e) {}
+      document.querySelectorAll('.pg-sfx').forEach(function (x) {
+        x.textContent = sfxMuted ? '🔇' : '🔊';
+        x.setAttribute('aria-label', sfxMuted ? '开启小游戏音效' : '静音小游戏音效');
+      });
+      if (!sfxMuted) { sfxInit(); sfx('ding'); }
+    };
+    return b;
+  }
   function act(n) { try { if (window.__petAct) window.__petAct(n); } catch (e) {} }
   function award(id, stars) {
     try {
-      if (window.__petGameAward) return window.__petGameAward(id, stars);
+      if (window.__petGameAward) {
+        var rr = window.__petGameAward(id, stars);
+        if (rr && rr.awarded > 0) sfx('star');
+        return rr;
+      }
     } catch (e) {}
     return { awarded: 0, note: '' };
   }
@@ -100,6 +214,7 @@
     else if (r.note) txt += '（' + r.note + '）';
     txt += bonusTxt(r);
     if (msgEl) msgEl.textContent = txt;
+    sfx(score > 0 ? 'finish' : 'miss');
     act(score >= 20 ? 'Trophy' : score >= 12 ? 'Spin' : score >= 6 ? 'Happy' : score > 0 ? 'Clap' : 'Comfort');
     return txt;
   }
@@ -161,10 +276,11 @@
         f.y += f.v * dt; f.el.style.left = f.x + '%'; f.el.style.top = f.y + 'px';
         if (f.y > stage.clientHeight - 128 && f.y < stage.clientHeight - 44 && Math.abs(f.x - plateX) < (64 + 27) / stage.clientWidth * 100) {
           score += f.p; scoreEl.textContent = score;
+          sfx(f.p < 0 ? 'bad' : 'ding');
           if (f.p < 0) act('ShakeHead');
           f.el.remove(); return false;
         }
-        if (f.y > stage.clientHeight + 10) { f.el.remove(); return false; }
+        if (f.y > stage.clientHeight + 10) { if (f.p > 0) sfx('miss'); f.el.remove(); return false; }
         return true;
       });
       requestAnimationFrame(loop);
@@ -323,9 +439,11 @@
           bearPlay(cell.pool.mv, 'Surprise', false);
         }
         if (cell.type === 'bear') {
+          sfx('bonk');
           score += 2;
           burst(x, y, ['💫', '⭐', '✨']);
         } else {
+          sfx('sleepErr');
           score -= 3;
           burst(x, y, ['💤', '💢']);
           act('Shy');
@@ -333,6 +451,7 @@
         scoreEl.textContent = score;
         cell.timer = setTimeout(function () { hide(cell); }, 460);
       } else {
+        sfx('whoosh');
         burst(x, y, ['•', '·', '◦'], ['#8a5a33', '#a9743f', '#6e4525']);
       }
     });
@@ -417,9 +536,11 @@
       if (state !== 'show') return;
       state = 'cover';
       msg.textContent = '杯子盖住啦，盯紧它！';
+      sfx('slide');
       cups.forEach(function (cup) { cup.classList.remove('raised'); });
       later(function () {
         if (state !== 'cover') return;
+        sfx('thud');
         dust(pos[ballAt]);
         treat.classList.remove('show');
       }, 500);
@@ -434,6 +555,7 @@
         if (state !== 'shuffle') return;
         var a = (Math.random() * c.cups) | 0, b = a;
         while (b === a) b = (Math.random() * c.cups) | 0;
+        sfx('slide');
         var tmp = pos[a]; pos[a] = pos[b]; pos[b] = tmp;
         cups[a].style.left = pos[a] + '%';
         cups[b].style.left = pos[b] + '%';
@@ -461,6 +583,7 @@
       cups.forEach(function (cup) { cup.classList.remove('guessable'); });
       reveal();
       if (idx === ballAt) {
+        sfx('correct');
         if (level > cleared) cleared = level;
         act(level >= LEVELS.length ? 'Trophy' : 'Happy');
         if (level >= LEVELS.length) {
@@ -472,6 +595,7 @@
         msg.textContent = '猜中啦！🎉 马上进入第 ' + (level + 1) + ' 关（' + LEVELS[level].cups + ' 个杯子）…';
         later(function () { level++; startLevel(); }, 1500);
       } else {
+        sfx('miss');
         misses++; missEl.textContent = misses;
         act('Comfort');
         msg.textContent = '不在这个杯子里，它在这里！再试一次本关 💪';
@@ -969,7 +1093,7 @@
             var x = d.x + dx, y = d.y + dy;
             if (x >= 0 && x < BATH_COLS && y >= 0 && y < BATH_ROWS &&
                 L.grid[y * BATH_COLS + x] === B_WATER) {
-              d.got = true; ducksGot++; duckEl.textContent = ducksGot;
+              d.got = true; ducksGot++; duckEl.textContent = ducksGot; sfx('duck');
               msg.textContent = '收集到小鸭子啦🦆 +' + ducksGot;
               act('Clap');
               break;
@@ -986,6 +1110,7 @@
       var points = Math.round(pct * 0.3) + ducksGot * 5;
       draw();
       if (pct >= 100) {
+        sfx('full');
         msg.textContent = '洗香香啦🛁 浴缸满啦！';
         bearPlay(bathBearMv, 'Heart', false);
         setTimeout(function () { bearPlay(bathBearMv, 'Happy', true); }, 1800);
@@ -999,11 +1124,13 @@
     function loop(ts) {
       if (!run) return;
       var dt = Math.min(50, ts - last); last = ts;
-      var moved = 0;
+      var moved = 0, collectedBefore = collected;
       for (var s = 0; s < 3; s++) {
         var r = bathStepWater(L);
         moved += r.moved; collected += r.collected; lost += r.lost;
       }
+      if (collected > collectedBefore) sfx('splashIn');
+      else if (moved > 6) sfx('water');
       checkDucks();
       fillEl.textContent = Math.min(100, Math.round(collected / L.need * 100));
       draw();
@@ -1030,7 +1157,7 @@
             L.grid[y * BATH_COLS + x] = B_EMPTY; changed = true;
           }
         }
-      if (changed) { dug = true; renderTerrain({ x0: gx - R, y0: gy - R, x1: gx + R, y1: gy + R }); }
+      if (changed) { dug = true; sfx('dig'); renderTerrain({ x0: gx - R, y0: gy - R, x1: gx + R, y1: gy + R }); }
     }
     function pointerPos(e) {
       var r = stage.getBoundingClientRect();
@@ -1260,6 +1387,7 @@
             splashes.push(new ComboSplash(combo + ' 连切！+' + (combo - 1), f.x, Math.max(46, f.y - 56)));
           }
           score += gain; scoreEl.textContent = score;
+          sfx(f.bad ? 'boom' : 'slice', combo);
           slices.push(new FruitSlice(f, 'left'), new FruitSlice(f, 'right'));
           burst(f);
           if (f.bad) { act('ShakeHead'); msg.textContent = '切到苦瓜啦！-3，绿色汁液溅了一身'; }
@@ -1535,11 +1663,13 @@
       state = 'casting'; castT = 0;
       distance01 = power;
       targetX = W() * (0.52 + power * 0.42);
+      sfx('cast');
       msg.textContent = '抛竿！' + (power > 0.8 ? '好远！' : power > 0.45 ? '不错的距离' : '有点近…');
       bearPlay(fishBearMv, 'Wave', false);
       act('Wave');
     }
     function hookFish() {
+      sfx('hook');
       fish = fishPick(distance01);
       state = 'reeling'; holding = false;
       fight = fishFightInit(fish[4]);
@@ -1551,6 +1681,7 @@
       act('Surprise');
     }
     function loseFish(text) {
+      sfx('lose');
       state = 'idle'; fish = null; fight = null; holding = false; hideFightUI();
       msg.textContent = text;
       bearPlay(fishBearMv, 'Comfort', false);
@@ -1558,6 +1689,7 @@
       act('Comfort');
     }
     function landFish() {
+      sfx('land');
       var sp = fish;
       var kg = +(sp[5][0] + Math.random() * (sp[5][1] - sp[5][0])).toFixed(2);
       var cm = Math.round(sp[6][0] + Math.random() * (sp[6][1] - sp[6][0]));
@@ -1631,6 +1763,7 @@
           ripples.push({ x: bobX, y: bobY, r: 4, life: 1 });
           for (var i = 0; i < 10; i++)
             splashes.push({ x: bobX, y: bobY, vx: (Math.random() - 0.5) * 0.25, vy: -Math.random() * 0.3 - 0.08, life: 1 });
+          sfx('splash');
           msg.textContent = '浮漂落水…等鱼咬钩，出现「收杆」马上按！';
         }
       } else if (state === 'waiting') {
@@ -1638,6 +1771,7 @@
         if (now >= biteAt) {
           state = 'bite'; biteWindowEnd = now + 1400;
           reelBtn.classList.add('show');
+          sfx('bite');
           msg.textContent = '咬钩了！快按下面的「收杆」！！';
           ripples.push({ x: bobX, y: bobY, r: 6, life: 1 });
         }
@@ -2112,6 +2246,7 @@
       return t + bonusTxt(s.r);
     }
     function fail(reason) {
+      sfx('lose');
       state = 'failed'; lock = true; clearTimers();
       msg.textContent = reason + '点右上 🔄 重试本关，熊给你加油 💪';
       act('Comfort');
@@ -2169,7 +2304,7 @@
       if (rest.length < 2) return false;
       var a = rest[(Math.random() * rest.length) | 0], b = a;
       while (b === a) b = rest[(Math.random() * rest.length) | 0];
-      lock = true;
+      lock = true; sfx('slide');
       a.classList.add('swap'); b.classList.add('swap');
       msg.textContent = '熊偷偷把两张牌换了位置！🙈';
       later(function () {
@@ -2184,6 +2319,7 @@
       return true;
     }
     function levelClear() {
+      sfx('correct');
       clearTimers();
       runPairs += matched; matched = 0;
       if (level >= LEVELS.length) {
@@ -2201,6 +2337,7 @@
     function flip(card) {
       if (state !== 'play' || lock || card.classList.contains('done') ||
           card.classList.contains('flip') || open.indexOf(card) >= 0) return;
+      sfx('flip');
       card.classList.add('flip');
       later(function () { if (card.classList.contains('flip')) card.textContent = card.dataset.f; }, 110);
       open.push(card);
@@ -2211,6 +2348,7 @@
         if (state !== 'play') return;
         var c = cfg();
         if (pair[0].dataset.f === pair[1].dataset.f) {
+          sfx('match');
           pair.forEach(function (x) { x.classList.add('done'); });
           matched++; matchEl.textContent = matched;
           if (matched >= c.pairs) { levelClear(); return; }
@@ -2219,6 +2357,7 @@
           lock = false;
           if (c.swap) swapTwo();
         } else {
+          sfx('miss');
           pair.forEach(function (x) {
             x.classList.remove('flip');
             x.innerHTML = ico3d('i', 3, 'pg-ico-card');
@@ -2289,9 +2428,11 @@
     } catch (e) {}
     head.btn.onclick = function () {
       head.btn.disabled = true;
+      sfx('shake');
       box.innerHTML = ico3d('i', 4, 'pg-ico-fortune') + '<br>熊正在摇签筒…';
       act('Offer');
       setTimeout(function () {
+        sfx('reveal');
         var text = FORTUNES[(Math.random() * FORTUNES.length) | 0];
         box.innerHTML = text;
         var r = award('fortune', 3);
@@ -2322,21 +2463,27 @@
     box.setAttribute('aria-label', '轻松熊小游戏乐园');
     box.innerHTML = '<div class="pg-handle"></div>' +
       '<div class="pg-head"><span class="pg-title">🎮 小游戏乐园</span>' +
-      '<button type="button" class="pg-close" aria-label="关闭小游戏">✕</button></div>' +
+      '<span class="pg-head-btns"></span></div>' +
       '<div class="pg-sub">点一个游戏，全屏陪小熊玩 · 每游戏每天前3局有火星奖励，单局最高5星</div>';
     var grid = el('div', 'pg-grid');
     box.appendChild(grid);
+    var selBtns = box.querySelector('.pg-head-btns');
+    selBtns.appendChild(sfxToggleBtn());
+    var selClose = el('button', 'pg-close', '✕');
+    selClose.type = 'button'; selClose.setAttribute('aria-label', '关闭小游戏');
+    selBtns.appendChild(selClose);
     /* 全屏游戏页 */
     var full = el('section', 'pg-full', '');
     full.id = 'petGameFull';
     full.setAttribute('aria-label', '小游戏全屏页');
     full.innerHTML = '<div class="pg-full-head">' +
       '<button type="button" class="pg-back">‹ 返回</button>' +
-      '<span class="pg-full-title"></span>' +
+      '<span class="pg-full-title"></span><span class="pg-full-sfx"></span>' +
       '<button type="button" class="pg-restart" aria-label="重新开始"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v4h-4"/></svg></button>' +
       '<button type="button" class="pg-close" aria-label="关闭游戏">✕</button></div>';
     var panelsWrap = el('div', 'pg-panels');
     full.appendChild(panelsWrap);
+    full.querySelector('.pg-full-sfx').appendChild(sfxToggleBtn());
     var fullTitle = full.querySelector('.pg-full-title');
     var panels = [], gates = [], currentGame = -1;
     GAMES.forEach(function (g, i) {
@@ -2353,6 +2500,7 @@
         '<div class="pg-gate-sub">' + g[2] + '</div>');
       if (stageEl) stageEl.appendChild(gate);
       gate.querySelector('.pg-gate-btn').onclick = function () {
+        sfxInit(); sfx('start');
         gate.classList.remove('show');
         if (startBtn && !startBtn.disabled) startBtn.click();
       };
@@ -2363,6 +2511,7 @@
         ico3d('g', i, 'pg-ico-main') + '<span class="pg-name">' + g[2] + '</span>');
       b.type = 'button';
       b.onclick = function () {
+        sfxInit(); sfx('click');
         stopAll();
         currentGame = i;
         fullTitle.textContent = g[2];
@@ -2376,6 +2525,7 @@
     document.body.appendChild(box);
     document.body.appendChild(full);
     function openDrawer() {
+      sfxInit(); sfx('click');
       backdrop.classList.add('open');
       box.classList.add('open');
       act('Wave');
@@ -2392,15 +2542,20 @@
     }
     pad.onclick = openDrawer;
     backdrop.onclick = closeAll;
-    box.querySelector('.pg-close').onclick = closeAll;
-    full.querySelector('.pg-close').onclick = closeAll;
-    full.querySelector('.pg-back').onclick = backToGrid;
+    selClose.onclick = function () { sfx('click'); closeAll(); };
+    full.querySelector('.pg-close').onclick = function () { sfx('click'); closeAll(); };
+    full.querySelector('.pg-back').onclick = function () { sfx('click'); backToGrid(); };
     full.querySelector('.pg-restart').onclick = function () {
       if (currentGame < 0) return;
+      sfxInit(); sfx('start');
       gates[currentGame].classList.remove('show');
       var btn = panels[currentGame].querySelector('.pg-bar .pg-start:not(.pg-dex-btn)');
       if (btn && !btn.disabled) btn.click();
     };
+    full.addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('.pg-bar .pg-start') : null;
+      if (btn && !btn.disabled) { sfxInit(); sfx('click'); }
+    });
     return true;
   }
   if (!init()) {
