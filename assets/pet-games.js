@@ -1232,11 +1232,11 @@
      星露谷式竖条：鱼在竖槽里上下游，按住绿区上浮、松开下沉，把鱼
      圈在绿区里涨进度。30 种五档图鉴存 quizFishDexV1 并随账号云同步。 */
   var FISH_TIERS = {
-    common: { name: '普通', color: '#9aa5ad', mult: function (d) { return 1; }, strength: 0.85, zone: 34, speed: 30, erratic: 26, gain: 17 },
-    fine: { name: '优良', color: '#5cb85c', mult: function (d) { return 0.75 + d * 0.9; }, strength: 1.0, zone: 30, speed: 38, erratic: 38, gain: 16 },
-    rare: { name: '稀有', color: '#4a90d9', mult: function (d) { return 0.45 + d * 1.7; }, strength: 1.18, zone: 26, speed: 48, erratic: 55, gain: 15 },
-    epic: { name: '史诗', color: '#9b59c9', mult: function (d) { return 0.28 + d * 2.2; }, strength: 1.38, zone: 22, speed: 60, erratic: 78, gain: 14 },
-    legend: { name: '传说', color: '#f0a51f', mult: function (d) { return 0.18 + d * 2.9; }, strength: 1.6, zone: 20, speed: 68, erratic: 92, gain: 14 }
+    common: { name: '普通', color: '#9aa5ad', mult: function (d) { return 1; }, strength: 0.85, zone: 34, speed: 30, erratic: 26, gain: 24 },
+    fine: { name: '优良', color: '#5cb85c', mult: function (d) { return 0.75 + d * 0.9; }, strength: 1.0, zone: 30, speed: 38, erratic: 38, gain: 23 },
+    rare: { name: '稀有', color: '#4a90d9', mult: function (d) { return 0.45 + d * 1.7; }, strength: 1.18, zone: 26, speed: 48, erratic: 55, gain: 22 },
+    epic: { name: '史诗', color: '#9b59c9', mult: function (d) { return 0.28 + d * 2.2; }, strength: 1.38, zone: 22, speed: 60, erratic: 78, gain: 21 },
+    legend: { name: '传说', color: '#f0a51f', mult: function (d) { return 0.18 + d * 2.9; }, strength: 1.6, zone: 20, speed: 68, erratic: 92, gain: 20 }
   };
   var FISH_SPECIES = [
     /* id, 名字, 图标, 颜色, 品质, 重量kg[min,max], 长度cm[min,max], 分数, 权重（顺序=3D鱼图标sprite顺序） */
@@ -1338,7 +1338,7 @@
     if (st.zoneY < half) { st.zoneY = half; st.zoneVel = 0; }
     if (st.zoneY > 100 - half) { st.zoneY = 100 - half; st.zoneVel = 0; }
     st.inZone = Math.abs(st.fishY - st.zoneY) <= half;
-    st.progress += dt * (st.inZone ? T.gain : -12);
+    st.progress += dt * (st.inZone ? T.gain : -6);
     st.progress = Math.max(0, Math.min(100, st.progress));
     return st;
   }
@@ -1396,7 +1396,22 @@
     function W() { return viewW; } function H() { return viewH; }
     function waterY() { return H() * 0.60; }
     function bearPos() { return { x: W() * 0.17, y: H() * 0.94 }; }
-    function rodGrip() { return { x: W() * 0.30, y: H() * 0.66 }; }
+    /* 握把锚点：按 GLB 小熊元素在舞台中的实际位置/大小计算。
+       小熊盒 left:-3% width:44% bottom:2% height:48%，侧面坐姿前爪约在
+       盒内横向 71%、纵向 44% 处；用 getBoundingClientRect 实测换算，
+       屏幕尺寸怎么变握把都落在前爪上。蓄力后仰/抛竿前送时握把随动作微移。 */
+    function rodGrip() {
+      var sr = stage.getBoundingClientRect(), br = fishBear.getBoundingClientRect();
+      var gx, gy;
+      if (br.width > 10 && sr.width > 10) {
+        gx = (br.left - sr.left) + br.width * 0.71;
+        gy = (br.top - sr.top) + br.height * 0.44;
+      } else { gx = W() * 0.283; gy = H() * 0.731; }
+      if (state === 'charging') { gx -= power * W() * 0.018; gy -= power * H() * 0.012; }
+      else if (state === 'casting') { var ct = Math.min(1, castT * 1.6); gx += ct * W() * 0.02; gy -= Math.sin(ct * Math.PI) * H() * 0.015; }
+      else if (state === 'reeling') { gy += Math.sin(performance.now() / 130) * 2; }
+      return { x: gx, y: gy };
+    }
     function rodTip(angle) {
       var g = rodGrip(), len = W() * 0.52;
       return { x: g.x + Math.cos(angle) * len, y: g.y + Math.sin(angle) * len };
@@ -1782,22 +1797,62 @@
       var grip = rodGrip();
       var tip = rodTip(angle);
       var bend = state === 'reeling' && fight ? (fight.inZone ? 0.055 : 0.028) * w : 0;
+      /* 竿尾从握把向小熊肚子方向伸出一截，像真握在爪里 */
+      var butt = { x: grip.x - Math.cos(angle) * w * 0.085, y: grip.y - Math.sin(angle) * w * 0.085 };
       ctx.lineCap = 'round';
       ctx.strokeStyle = 'rgba(60,35,10,0.35)'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(grip.x, grip.y + 3);
+      ctx.beginPath(); ctx.moveTo(butt.x, butt.y + 3);
       ctx.quadraticCurveTo((grip.x + tip.x) / 2, (grip.y + tip.y) / 2 - bend + 3, tip.x, tip.y + bend * 0.7 + 3);
       ctx.stroke();
-      var rodGrad = ctx.createLinearGradient(grip.x, grip.y, tip.x, tip.y);
-      rodGrad.addColorStop(0, '#8a5a2b'); rodGrad.addColorStop(0.6, '#c98d4b'); rodGrad.addColorStop(1, '#e8b877');
+      var rodGrad = ctx.createLinearGradient(butt.x, butt.y, tip.x, tip.y);
+      rodGrad.addColorStop(0, '#6e451f'); rodGrad.addColorStop(0.25, '#8a5a2b');
+      rodGrad.addColorStop(0.65, '#c98d4b'); rodGrad.addColorStop(1, '#e8b877');
       ctx.strokeStyle = rodGrad; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(grip.x, grip.y);
+      ctx.beginPath(); ctx.moveTo(butt.x, butt.y);
       ctx.quadraticCurveTo((grip.x + tip.x) / 2, (grip.y + tip.y) / 2 - bend, tip.x, tip.y + bend * 0.7);
       ctx.stroke();
-      /* 线轮 */
+      /* 竿身高光细线 */
+      ctx.strokeStyle = 'rgba(255,240,210,0.55)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(grip.x, grip.y - 1.6);
+      ctx.quadraticCurveTo((grip.x + tip.x) / 2, (grip.y + tip.y) / 2 - bend - 1.6, tip.x, tip.y + bend * 0.7 - 1.2);
+      ctx.stroke();
+      /* 导线环 */
+      ctx.strokeStyle = 'rgba(90,100,110,0.9)'; ctx.lineWidth = 1.6;
+      [0.32, 0.55, 0.78, 0.94].forEach(function (fr) {
+        var qx = (1 - fr) * (1 - fr) * butt.x + 2 * (1 - fr) * fr * ((grip.x + tip.x) / 2) + fr * fr * tip.x;
+        var qy = (1 - fr) * (1 - fr) * butt.y + 2 * (1 - fr) * fr * ((grip.y + tip.y) / 2 - bend) + fr * fr * (tip.y + bend * 0.7);
+        ctx.beginPath(); ctx.arc(qx, qy + 4.5, 3.2, 0, Math.PI * 2); ctx.stroke();
+      });
+      /* 线轮：挂在握把下方 */
+      var reelX = grip.x + Math.cos(angle) * w * 0.035, reelY = grip.y + 13;
+      ctx.strokeStyle = '#5d6b7a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(grip.x + Math.cos(angle) * w * 0.02, grip.y + 3);
+      ctx.lineTo(reelX, reelY - 4); ctx.stroke();
       ctx.fillStyle = '#5d6b7a';
-      ctx.beginPath(); ctx.arc(grip.x + 6, grip.y + 12, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#a8c4d9';
-      ctx.beginPath(); ctx.arc(grip.x + 3, grip.y + 9, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(reelX, reelY, 9.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8fa9bd';
+      ctx.beginPath(); ctx.arc(reelX, reelY, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d7e6f2';
+      ctx.beginPath(); ctx.arc(reelX - 2.5, reelY - 2.5, 2.6, 0, Math.PI * 2); ctx.fill();
+      /* 爪子盖住握把：棕色肉垫椭圆 + 指缝，营造真握着的感觉（深色夜钓同色） */
+      ctx.save();
+      ctx.translate(grip.x, grip.y); ctx.rotate(angle + 0.5);
+      ctx.fillStyle = 'rgba(70,45,20,0.28)';
+      ctx.beginPath(); ctx.ellipse(1.5, 3.5, w * 0.034, w * 0.026, 0, 0, Math.PI * 2); ctx.fill();
+      var pawG = ctx.createRadialGradient(-w * 0.01, -w * 0.012, 2, 0, 0, w * 0.04);
+      pawG.addColorStop(0, '#a97c50'); pawG.addColorStop(0.7, '#8a5f38'); pawG.addColorStop(1, '#6e4a28');
+      ctx.fillStyle = pawG;
+      ctx.beginPath(); ctx.ellipse(0, 0, w * 0.034, w * 0.027, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(80,52,26,0.65)'; ctx.lineWidth = 1.6;
+      [-0.014, 0, 0.014].forEach(function (off) {
+        ctx.beginPath();
+        ctx.moveTo(w * off, -w * 0.02);
+        ctx.quadraticCurveTo(w * (off + 0.004), 0, w * off, w * 0.02);
+        ctx.stroke();
+      });
+      ctx.fillStyle = 'rgba(255,235,210,0.5)';
+      ctx.beginPath(); ctx.ellipse(-w * 0.013, -w * 0.013, w * 0.011, w * 0.006, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
       var tipX = tip.x, tipY = tip.y + bend * 0.7;
       /* 鱼线 + 浮漂 */
       ctx.strokeStyle = 'rgba(90,90,90,0.75)'; ctx.lineWidth = 1.4;
