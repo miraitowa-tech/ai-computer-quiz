@@ -400,7 +400,15 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       busy = true;
       lastActionAt[name] = Date.now();
       if (play(name, false)) {
-        if (name === 'Tantrum') showAnger(); else hideAnger();
+        if (name === 'Tantrum') {
+          showAnger();
+          /* Hard stop: play exactly once, then back to Idle. Never loop
+             or auto-replay; doing it again requires 5 fresh pokes. */
+          clearTimeout(window.__tantrumStopTimer);
+          window.__tantrumStopTimer = setTimeout(function () {
+            if (currentAnim === 'Tantrum') toIdle();
+          }, 4700);
+        } else hideAnger();
         say(phrase != null ? phrase : PHRASES[name]);
         return true;
       }
@@ -661,9 +669,9 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         var pokeGap = nowC - lastPokeAt;
         lastPokeAt = nowC;
         if (nowC < tantrumUntil) return; /* tantrum playing: no stacking */
-        /* Re-arm only after a real pause (>2s) AND the 3min post-tantrum
-           cooldown has passed, so nonstop poking triggers it just once. */
-        if (!tantrumArmed && pokeGap > 2000 && nowC >= tantrumCooldownUntil) {
+        /* Re-arm only after a real pause (>2s) AND the animation has finished, so it plays once and stops; doing it
+           again requires 5 fresh pokes. Clicks during it don't count. */
+        if (!tantrumArmed && nowC >= tantrumCooldownUntil) {
           tantrumArmed = true;
           clickTimes = [];
           saveTantrum();
@@ -686,7 +694,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
           clickTimes = [];
           clearTimeout(dblTimer);
           tantrumUntil = nowC + 4600;
-          tantrumCooldownUntil = tantrumUntil + 180000; /* 3 min: once, not repeatedly */
+          tantrumCooldownUntil = tantrumUntil; /* re-arm when animation ends; 5 fresh pokes to redo */
           tantrumArmed = false;
           saveTantrum();
           var lines = ['哼！不理你了！', '耳朵都气掉了！', '别戳啦，我生气了！'];
