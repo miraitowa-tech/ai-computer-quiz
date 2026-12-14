@@ -94,6 +94,31 @@
       sfxMaster.connect(sfxLP); sfxLP.connect(sfxCtx.destination);
     } catch (e) { sfxCtx = null; }
   }
+  /* 真实采样音效（assets/game-sfx.js base64 内嵌，CC0 来源见该文件头）：
+     洗澡水流/钓鱼抛竿落水/上鱼水花/摇签筒，用户试听选定；其余保留柔和合成 */
+  var sfxSampleBufs = {}, sfxSampleLoading = {};
+  function sfxSamplePlay(buf, vol) {
+    var src = sfxCtx.createBufferSource(); src.buffer = buf;
+    var g = sfxCtx.createGain(); g.gain.value = vol || 0.9;
+    src.connect(g); g.connect(sfxCtx.destination); /* 采样不走主低通，保持真实感 */
+    src.start();
+  }
+  function sfxSample(name, vol) {
+    if (!sfxCtx || sfxMuted) return;
+    if (sfxSampleBufs[name]) { sfxSamplePlay(sfxSampleBufs[name], vol); return; }
+    var b64 = window.__gameSfxSamples && window.__gameSfxSamples[name];
+    if (!b64) return;
+    if (!sfxSampleLoading[name]) {
+      try {
+        var bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        sfxSampleLoading[name] = sfxCtx.decodeAudioData(bytes.buffer).then(function (buf) {
+          sfxSampleBufs[name] = buf; return buf;
+        }).catch(function () { return null; });
+      } catch (e) { return; }
+    }
+    sfxSampleLoading[name].then(function (buf) { if (buf && !sfxMuted) sfxSamplePlay(buf, vol); });
+  }
   document.addEventListener('pointerdown', sfxInit, true);
   document.addEventListener('keydown', sfxInit, true);
   function sfxTone(freq, dur, type, vol, slideTo, delay) {
@@ -136,7 +161,7 @@
   function sfx(name, arg) {
     if (sfxMuted || !sfxCtx) return;
     var now = performance.now();
-    var throttle = { dig: 110, water: 650, splashIn: 450, slice: 60, slide: 120 }[name] || 0;
+    var throttle = { dig: 110, water: 650, splashIn: 1400, slice: 60, slide: 120 }[name] || 0; /* splashIn 采样长1.4s，节流防叠 */
     if (throttle && sfxLast[name] && now - sfxLast[name] < throttle) return;
     sfxLast[name] = now;
     switch (name) {
@@ -155,24 +180,22 @@
       case 'correct': sfxArp([659, 784, 988, 1318], 0.09, 0.15); break;
       case 'dig': sfxNoise(0.14, 420, 0.1, 'lowpass', 220); break;
       case 'water': sfxNoise(0.5, 900, 0.045, 'bandpass', 600, 0, 0.7); break;
-      case 'splashIn': sfxNoise(0.3, 1100, 0.1, 'bandpass', 500, 0, 0.8);
-        sfxTone(880, 0.12, 'sine', 0.06, 1320, 0.06); break;
+      case 'splashIn': sfxSample('bathWater', 0.9); break; /* 真实水流进缸采样 */
       case 'duck': sfxTone(740, 0.1, 'square', 0.05, 520); sfxTone(740, 0.12, 'square', 0.05, 520, 0.13); break;
       case 'full': sfxNoise(0.6, 1000, 0.12, 'bandpass', 450, 0, 0.7);
         sfxArp([659, 784, 1046, 1318], 0.12, 0.15); break;
       case 'slice': sfxNoise(0.14, 2400, 0.12, 'highpass', 900);
         if (arg >= 3) sfxTone(700 + Math.min(arg, 10) * 90, 0.16, 'triangle', 0.13); break;
       case 'boom': sfxTone(120, 0.45, 'sine', 0.3, 45); sfxNoise(0.4, 380, 0.2, 'lowpass', 90); break;
-      case 'cast': sfxNoise(0.35, 600, 0.09, 'bandpass', 2200, 0, 1.6); break;
-      case 'splash': sfxNoise(0.35, 1000, 0.13, 'bandpass', 420, 0, 0.8);
-        sfxTone(660, 0.1, 'sine', 0.05, 990, 0.08); break;
+      case 'cast': sfxSample('fishCast', 0.95); break; /* 真实抛竿+落水采样，含落水扑通 */
+      case 'splash': break; /* 落水声已含在 fishCast 采样尾部，不再叠合成 */
       case 'bite': sfxTone(1175, 0.12, 'triangle', 0.18); sfxTone(1175, 0.16, 'triangle', 0.18, null, 0.16); break;
       case 'hook': sfxTone(784, 0.14, 'triangle', 0.16, 1175); sfxNoise(0.2, 1200, 0.08, 'bandpass', 500); break;
-      case 'land': sfxArp([587, 740, 880, 1175], 0.1, 0.15); sfxNoise(0.35, 1000, 0.09, 'bandpass', 450, 0, 0.8); break;
+      case 'land': sfxSample('fishLand', 0.95); sfxArp([587, 740, 880, 1175], 0.1, 0.1); break; /* 真实上鱼水花+轻琶音 */
       case 'lose': sfxArp([440, 349, 262], 0.14, 0.11, 'triangle'); break;
       case 'flip': sfxNoise(0.1, 1600, 0.08, 'bandpass', 2600, 0, 1.5); sfxTone(880, 0.07, 'triangle', 0.06); break;
       case 'match': sfxTone(988, 0.16, 'sine', 0.15); sfxTone(1318, 0.24, 'sine', 0.13, null, 0.09); break;
-      case 'shake': for (var i = 0; i < 5; i++) sfxNoise(0.06, 2600, 0.09, 'highpass', null, i * 0.11); break;
+      case 'shake': sfxSample('fortuneShake', 0.95); break; /* 真实摇签筒采样，长1.3s */
       case 'reveal': sfxArp([784, 988, 1175, 1568], 0.13, 0.14, 'sine'); break;
     }
   }
@@ -2483,7 +2506,11 @@
     head.btn.onclick = function () {
       head.btn.disabled = true;
       sfx('shake');
-      box.innerHTML = ico3d('i', 4, 'pg-ico-fortune') + '<br>熊正在摇签筒…';
+      /* 摇签筒动画与采样时长对齐（1.3s）：签筒左右摇晃、签子跳动、一根签飞出 */
+      box.innerHTML = '<span class="pg-fortune-shake">' +
+        '<span class="pg-stick pg-stick-a"></span><span class="pg-stick pg-stick-b"></span>' +
+        '<span class="pg-stick pg-stick-c"></span><span class="pg-stick pg-stick-fly"></span>' +
+        ico3d('i', 4, 'pg-ico-fortune') + '</span><br>熊正在摇签筒…';
       act('Offer');
       setTimeout(function () {
         sfx('reveal');
@@ -2494,7 +2521,7 @@
         msg.textContent = (r.awarded ? '奖励火星 +' + r.awarded + ' ⭐' : (r.note || '')) + bonusTxt(r) + '，明天再来抽哦';
         head.btn.textContent = '已抽过';
         act('Heart');
-      }, 700);
+      }, 1300); /* 与摇筒音效/动画 1.3s 对齐后揭晓 */
     };
   }
 

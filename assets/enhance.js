@@ -125,7 +125,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       var st = JSON.parse(localStorage.getItem('englishListeningStateV1') || '{}');
       DATA.forEach(function (sec) {
         var rec = st['unit' + sec.unit + '_' + sec.part.toLowerCase()];
-        if (!rec || !rec.answers) return;
+        if (!rec || rec.cleared || !rec.answers) return;
         sec.questions.forEach(function (q, i) {
           if (rec.answers[i] !== undefined && rec.answers[i] !== q.answer) {
             schedule('l:' + sec.unit + '-' + sec.part + '-' + i,
@@ -166,7 +166,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
           var rec = ls['unit' + sec.unit + '_' + sec.part.toLowerCase()];
           rows.push({
             name: '听力 · Unit ' + sec.unit + ' ' + sec.part,
-            done: rec ? rec.score : 0, total: sec.questions.length
+            done: (rec && !rec.cleared) ? rec.score : 0, total: sec.questions.length
           });
         });
       } catch (e) {}
@@ -788,7 +788,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       });
     }
     function fetchB64() {
-      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=143', { cache: 'no-cache' })
+      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=145', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
     }
     function tryStrategy(n) {
@@ -798,7 +798,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
       if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
         /* SW intercepts this and serves decoded binary GLB (no Blob) */
-        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=143');
+        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=145');
       } else if (n <= 1) {
         fetchB64().then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -1310,7 +1310,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     Object.keys(done).forEach(function (k) { if (k[0] === 't') t++; else if (k[0] === 'c') c++; });
     return {
       transDone: t, clozeDone: c, doneTotal: t + c,
-      listenDone: Math.min(12, Object.keys(ls).length),
+      listenDone: Math.min(12, Object.keys(ls).filter(function (k) { return ls[k] && !ls[k].cleared; }).length),
       favorites: (st.favorites || []).length, wrong: (st.wrong || []).length,
       xp: Number(gs.xp) || 0, bestStreak: Number(gs.bestStreak) || 0,
       unlockedCount: Object.keys(ach.unlocked).length, state: st
