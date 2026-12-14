@@ -19,7 +19,7 @@
     if (modelSrcCache) { cb(modelSrcCache); return; }
     if (window.__petModelSrc) { modelSrcCache = window.__petModelSrc; cb(modelSrcCache); return; }
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=142'; cb(modelSrcCache); return;
+      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=143'; cb(modelSrcCache); return;
     }
     modelSrcWaiters.push(cb);
     if (modelSrcWaiters.length > 1) return;
@@ -29,7 +29,7 @@
         modelSrcCache = window.__petModelSrc;
         modelSrcWaiters.forEach(function (f) { f(modelSrcCache); }); modelSrcWaiters = [];
       } else if (++tries < 20) setTimeout(poll, 300);
-      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=142', { cache: 'no-cache' })
+      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=143', { cache: 'no-cache' })
         .then(function (r) { return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -88,8 +88,10 @@
     try {
       sfxCtx = new AC();
       sfxMaster = sfxCtx.createGain();
-      sfxMaster.gain.value = 0.55;
-      sfxMaster.connect(sfxCtx.destination);
+      sfxMaster.gain.value = 0.32; /* 柔和版：主音量降低 */
+      var sfxLP = sfxCtx.createBiquadFilter(); /* 主低通滤掉刺耳高频 */
+      sfxLP.type = 'lowpass'; sfxLP.frequency.value = 2600; sfxLP.Q.value = 0.4;
+      sfxMaster.connect(sfxLP); sfxLP.connect(sfxCtx.destination);
     } catch (e) { sfxCtx = null; }
   }
   document.addEventListener('pointerdown', sfxInit, true);
@@ -98,11 +100,12 @@
     if (!sfxCtx || sfxMuted) return;
     var t = sfxCtx.currentTime + (delay || 0);
     var o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
-    o.type = type || 'sine';
+    o.type = (!type || type === 'square') ? 'sine' : type; /* 去尖锐方波 */
+    freq *= 0.82; if (slideTo) slideTo *= 0.82; /* 频率整体下移 */
     o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol || 0.18, t + 0.012);
+    g.gain.exponentialRampToValueAtTime((vol || 0.18) * 0.85, t + 0.04); /* 起音放缓 */
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(sfxMaster);
     o.start(t); o.stop(t + dur + 0.05);
@@ -116,11 +119,13 @@
     for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     var src = sfxCtx.createBufferSource(); src.buffer = buf;
     var f = sfxCtx.createBiquadFilter();
-    f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 0.9;
+    f.type = (!type || type === 'highpass') ? 'bandpass' : type; /* 去高频噪声 */
+    freq *= 0.55; if (slideTo) slideTo *= 0.55; /* 噪声更闷更柔 */
+    f.frequency.setValueAtTime(freq, t); f.Q.value = Math.min(q || 0.9, 0.9);
     if (slideTo) f.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), t + dur);
     var g = sfxCtx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.015);
+    g.gain.exponentialRampToValueAtTime((vol || 0.15) * 0.75, t + 0.045);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f); f.connect(g); g.connect(sfxMaster);
     src.start(t); src.stop(t + dur + 0.05);
@@ -794,6 +799,7 @@
     /* 浴缸里坐的是真 GLB 3D 模型熊，浴缸前壁 DOM 盖住下半身 */
     var bathBear = el('div', 'pg-bath-bear');
     var bathBearMv = bear3d('pg-bear3d-bath', 'Idle');
+    bathBearMv.setAttribute('camera-orbit', '0deg 84deg 19.5m'); /* 稍拉远，爱心道具完整入框 */
     bathBear.appendChild(bathBearMv);
     var tubFront = el('div', 'pg-tub-front', '<div class="pg-tub-water"></div>');
     var tubWater = tubFront.firstChild;
@@ -811,7 +817,7 @@
     var collected = 0, lost = 0, ducksGot = 0, dug = false, stillMs = 0, finished = false;
     var duckImg = new Image(); duckImg.src = ICON_IN;
     var terrain = document.createElement('canvas');
-    var TSCALE = 12; /* 地形 12 倍高清预渲染（960x1440），鳄鱼洗澡式质感 */
+    var TSCALE = 10; /* 地形 10 倍预渲染（800x1200），观感不降、挖土重绘更轻 */
     terrain.width = BATH_COLS * TSCALE; terrain.height = BATH_ROWS * TSCALE;
     /* 泥土噪点纹理贴图（预渲染一次，pattern 平铺） */
     var dirtTile = document.createElement('canvas');
@@ -873,29 +879,30 @@
     var dirtBody = mkCanvas(BATH_COLS * TSCALE, BATH_ROWS * TSCALE);
     var rockBody = mkCanvas(BATH_COLS * TSCALE, BATH_ROWS * TSCALE);
     var waterBody = mkCanvas(320, 480);
+    var maskGrid = mkCanvas(BATH_COLS, BATH_ROWS);
+    var maskImg = maskGrid.getContext('2d').createImageData(BATH_COLS, BATH_ROWS);
     function smoothMask(val, strong) {
-      var g = maskSrc.getContext('2d');
-      g.clearRect(0, 0, MW, MH); g.fillStyle = '#fff';
-      for (var y = 0; y < BATH_ROWS; y++)
-        for (var x = 0; x < BATH_COLS; x++)
-          if (L.grid[y * BATH_COLS + x] === val) g.fillRect(x * 2, y * 2, 2, 2);
-      var a = maskA.getContext('2d');
-      a.clearRect(0, 0, BATH_COLS, BATH_ROWS);
-      a.imageSmoothingEnabled = true; a.imageSmoothingQuality = 'high';
-      a.drawImage(maskSrc, 0, 0, BATH_COLS, BATH_ROWS);
-      var src = maskA;
+      /* ImageData 一次写格子，比逐格 fillRect 快得多 */
+      var data = maskImg.data;
+      for (var i = 0, n = BATH_COLS * BATH_ROWS; i < n; i++) {
+        var o = i * 4;
+        if (L.grid[i] === val) { data[o] = data[o + 1] = data[o + 2] = data[o + 3] = 255; }
+        else data[o + 3] = 0;
+      }
+      maskGrid.getContext('2d').putImageData(maskImg, 0, 0);
+      var src = maskGrid;
       if (strong) {
         var b = maskB.getContext('2d');
         b.clearRect(0, 0, 40, 60);
-        b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high';
-        b.drawImage(maskA, 0, 0, 40, 60);
+        b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'medium';
+        b.drawImage(maskGrid, 0, 0, 40, 60);
         src = maskB;
       }
-      var o = maskOut.getContext('2d');
-      o.clearRect(0, 0, MW, MH);
-      o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high';
+      var o2 = maskOut.getContext('2d');
+      o2.clearRect(0, 0, MW, MH);
+      o2.imageSmoothingEnabled = true; o2.imageSmoothingQuality = 'medium';
       /* 多次叠加同一模糊遮罩陡化 alpha 曲线：边缘圆润但不发虚 */
-      for (var i = 0; i < 4; i++) o.drawImage(src, 0, 0, MW, MH);
+      for (var k = 0; k < 3; k++) o2.drawImage(src, 0, 0, MW, MH);
       return maskOut;
     }
     function tintedMask(mask, color) {
@@ -920,16 +927,12 @@
         g.fillRect(fx * W2 - r, fy * H2 - r, r * 2, r * 2);
       }
     }
-    function renderTerrain() {
-      var g2 = terrain.getContext('2d');
-      var TW = terrain.width, TH = terrain.height;
-      g2.clearRect(0, 0, TW, TH);
-      g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high';
-      /* ---- 泥土：连续渐变+柔和色斑，遮罩裁出圆润轮廓 ---- */
-      var dm = dirtMaskC.getContext('2d');
-      dm.clearRect(0, 0, MW, MH); dm.drawImage(smoothMask(B_DIRT, true), 0, 0);
-      var d = dirtBody.getContext('2d');
-      d.clearRect(0, 0, TW, TH);
+    /* 土/岩纹理只预渲染一次，挖土时只做遮罩裁切合成 */
+    var dirtTex = mkCanvas(BATH_COLS * TSCALE, BATH_ROWS * TSCALE);
+    var rockTex = mkCanvas(BATH_COLS * TSCALE, BATH_ROWS * TSCALE);
+    (function () {
+      var TW = dirtTex.width, TH = dirtTex.height;
+      var d = dirtTex.getContext('2d');
       var dg = d.createLinearGradient(0, 0, 0, TH);
       dg.addColorStop(0, '#c0935f'); dg.addColorStop(0.45, '#9a6c3d'); dg.addColorStop(1, '#744a26');
       d.fillStyle = dg; d.fillRect(0, 0, TW, TH);
@@ -939,25 +942,60 @@
       d.fillStyle = d.createPattern(dirtTile, 'repeat');
       d.fillRect(0, 0, TW, TH);
       d.globalAlpha = 1;
+      var rk = rockTex.getContext('2d');
+      var rg2 = rk.createLinearGradient(0, 0, 0, TH);
+      rg2.addColorStop(0, '#aeb6bf'); rg2.addColorStop(0.5, '#868e98'); rg2.addColorStop(1, '#626a73');
+      rk.fillStyle = rg2; rk.fillRect(0, 0, TW, TH);
+      softBlotches(rk, TW, TH, 40,
+        ['rgba(255,255,255,0.14)', 'rgba(40,48,58,0.16)'], 31);
+    })();
+    function renderTerrain(dirty) {
+      var g2 = terrain.getContext('2d');
+      var TW = terrain.width, TH = terrain.height;
+      /* 脏区：挖土只重绘手指附近一块，不再全图 800x1200 合成 */
+      var cx0 = 0, cy0 = 0, cx1 = TW, cy1 = TH;
+      if (dirty) {
+        var pad = 7 * TSCALE;
+        cx0 = Math.max(0, dirty.x0 * TSCALE - pad);
+        cy0 = Math.max(0, dirty.y0 * TSCALE - pad);
+        cx1 = Math.min(TW, (dirty.x1 + 1) * TSCALE + pad);
+        cy1 = Math.min(TH, (dirty.y1 + 1) * TSCALE + pad);
+      }
+      var cw2 = cx1 - cx0, ch2 = cy1 - cy0;
+      g2.save();
+      g2.beginPath(); g2.rect(cx0, cy0, cw2, ch2); g2.clip();
+      g2.clearRect(cx0, cy0, cw2, ch2);
+      g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'medium';
+      /* ---- 泥土：预渲染纹理 + 平滑遮罩裁出圆润轮廓 ---- */
+      var dm = dirtMaskC.getContext('2d');
+      dm.clearRect(0, 0, MW, MH); dm.drawImage(smoothMask(B_DIRT, true), 0, 0);
+      var d = dirtBody.getContext('2d');
+      d.save();
+      d.beginPath(); d.rect(cx0, cy0, cw2, ch2); d.clip();
+      d.clearRect(cx0, cy0, cw2, ch2);
+      d.drawImage(dirtTex, cx0, cy0, cw2, ch2, cx0, cy0, cw2, ch2);
       d.globalCompositeOperation = 'destination-in';
-      d.imageSmoothingEnabled = true; d.imageSmoothingQuality = 'high';
+      d.imageSmoothingEnabled = true; d.imageSmoothingQuality = 'medium';
       d.drawImage(dirtMaskC, 0, 0, TW, TH);
       d.globalCompositeOperation = 'source-over';
+      d.restore();
       /* 轮廓投影+顶部受光，挖开的通道边缘有湿土立体感 */
       g2.globalAlpha = 0.30;
       g2.drawImage(tintedMask(dirtMaskC, '#3a2410'), 0, 8, TW, TH);
       g2.globalAlpha = 0.20;
       g2.drawImage(tintedMask(dirtMaskC, '#ffe2b4'), 0, -6, TW, TH);
       g2.globalAlpha = 1;
-      g2.drawImage(dirtBody, 0, 0);
-      /* ---- 草皮：沿地表连续平滑曲线 ---- */
+      g2.drawImage(dirtBody, cx0, cy0, cw2, ch2, cx0, cy0, cw2, ch2);
+      /* ---- 草皮：沿地表连续平滑曲线（只算脏区列） ---- */
+      var gx0 = dirty ? Math.max(0, dirty.x0 - 8) : 0;
+      var gx1 = dirty ? Math.min(BATH_COLS - 1, dirty.x1 + 8) : BATH_COLS - 1;
       for (var pass = 0; pass < 2; pass++) {
         g2.strokeStyle = pass ? '#8fce6b' : '#5da34a';
         g2.lineWidth = pass ? 5 : 11;
         g2.lineCap = 'round'; g2.lineJoin = 'round';
         g2.beginPath();
         var pen = false, prevY = 0;
-        for (var x = 0; x < BATH_COLS; x++) {
+        for (var x = gx0; x <= gx1; x++) {
           var topY = -1;
           for (var y = 0; y <= 40; y++) {
             if (L.grid[y * BATH_COLS + x] === B_DIRT &&
@@ -970,26 +1008,26 @@
         }
         g2.stroke();
       }
-      /* ---- 岩石：整块平滑灰岩，不再逐格贴图 ---- */
+      /* ---- 岩石：整块平滑灰岩（挖土不改变岩石，但脏区内需补回） ---- */
       var rm = rockMaskC.getContext('2d');
       rm.clearRect(0, 0, MW, MH); rm.drawImage(smoothMask(B_ROCK, true), 0, 0);
       var rk = rockBody.getContext('2d');
-      rk.clearRect(0, 0, TW, TH);
-      var rg2 = rk.createLinearGradient(0, 0, 0, TH);
-      rg2.addColorStop(0, '#aeb6bf'); rg2.addColorStop(0.5, '#868e98'); rg2.addColorStop(1, '#626a73');
-      rk.fillStyle = rg2; rk.fillRect(0, 0, TW, TH);
-      softBlotches(rk, TW, TH, 40,
-        ['rgba(255,255,255,0.14)', 'rgba(40,48,58,0.16)'], 31);
+      rk.save();
+      rk.beginPath(); rk.rect(cx0, cy0, cw2, ch2); rk.clip();
+      rk.clearRect(cx0, cy0, cw2, ch2);
+      rk.drawImage(rockTex, cx0, cy0, cw2, ch2, cx0, cy0, cw2, ch2);
       rk.globalCompositeOperation = 'destination-in';
-      rk.imageSmoothingEnabled = true; rk.imageSmoothingQuality = 'high';
+      rk.imageSmoothingEnabled = true; rk.imageSmoothingQuality = 'medium';
       rk.drawImage(rockMaskC, 0, 0, TW, TH);
       rk.globalCompositeOperation = 'source-over';
+      rk.restore();
       g2.globalAlpha = 0.35;
       g2.drawImage(tintedMask(rockMaskC, '#2c333c'), 0, 6, TW, TH);
       g2.globalAlpha = 0.28;
       g2.drawImage(tintedMask(rockMaskC, '#ffffff'), -4, -6, TW, TH);
       g2.globalAlpha = 1;
-      g2.drawImage(rockBody, 0, 0);
+      g2.drawImage(rockBody, cx0, cy0, cw2, ch2, cx0, cy0, cw2, ch2);
+      g2.restore();
     }
     function newLayout() {
       L = bathGenLayout();
@@ -1000,6 +1038,7 @@
       bathBear.style.left = (centerPct - 16) + '%';
       tubFront.style.left = (centerPct - 19) + '%';
       tubWater.style.height = '0%';
+      bathBear.classList.remove('heart');
       bearPlay(bathBearMv, 'Idle', true);
       renderTerrain();
       draw();
@@ -1013,7 +1052,7 @@
       sky.addColorStop(0, '#cdeffd'); sky.addColorStop(0.55, '#fdf3df'); sky.addColorStop(1, '#f7e3c3');
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
+      ctx.imageSmoothingQuality = 'medium';
       ctx.drawImage(terrain, 0, 0, W, H);
       /* 水：metaball 式平滑融合渲染，半透明亮蓝+表面高光，不再是方块 */
       var nowMs = performance.now();
@@ -1025,7 +1064,7 @@
       waterGrad.addColorStop(1, 'rgba(30,112,208,0.94)');
       wb.fillStyle = waterGrad; wb.fillRect(0, 0, 320, 480);
       wb.globalCompositeOperation = 'destination-in';
-      wb.imageSmoothingEnabled = true; wb.imageSmoothingQuality = 'high';
+      wb.imageSmoothingEnabled = true; wb.imageSmoothingQuality = 'medium';
       var wmask = smoothMask(B_WATER, false);
       wb.drawImage(wmask, 0, 0, 320, 480);
       wb.globalCompositeOperation = 'source-over';
@@ -1112,8 +1151,12 @@
       if (pct >= 100) {
         sfx('full');
         msg.textContent = '洗香香啦🛁 浴缸满啦！';
+        bathBear.classList.add('heart'); /* 抬到浴缸前壁之上，爱心不被裁切 */
         bearPlay(bathBearMv, 'Heart', false);
-        setTimeout(function () { bearPlay(bathBearMv, 'Happy', true); }, 1800);
+        setTimeout(function () {
+          bathBear.classList.remove('heart');
+          bearPlay(bathBearMv, 'Happy', true);
+        }, 1900);
         act('Heart');
         setTimeout(function () { act('Cheer'); }, 500);
       }
@@ -1145,7 +1188,7 @@
       if (dug && remaining <= 14) { endGame('水流完啦'); return; }
       raf = requestAnimationFrame(loop);
     }
-    var digging = false, lastGX = null, lastGY = null;
+    var digging = false, lastGX = null, lastGY = null, digDirty = null, digRaf = 0;
     function digAt(gx, gy) {
       var R = 4, changed = false;
       for (var dy = -R; dy <= R; dy++)
@@ -1157,7 +1200,19 @@
             L.grid[y * BATH_COLS + x] = B_EMPTY; changed = true;
           }
         }
-      if (changed) { dug = true; sfx('dig'); renderTerrain({ x0: gx - R, y0: gy - R, x1: gx + R, y1: gy + R }); }
+      if (changed) {
+        dug = true; sfx('dig');
+        /* 脏区合并 + rAF 节流：一帧最多重绘一次地形 */
+        if (!digDirty) digDirty = { x0: gx - R, y0: gy - R, x1: gx + R, y1: gy + R };
+        else {
+          digDirty.x0 = Math.min(digDirty.x0, gx - R); digDirty.y0 = Math.min(digDirty.y0, gy - R);
+          digDirty.x1 = Math.max(digDirty.x1, gx + R); digDirty.y1 = Math.max(digDirty.y1, gy + R);
+        }
+        if (!digRaf) digRaf = requestAnimationFrame(function () {
+          digRaf = 0;
+          if (digDirty && L) { renderTerrain(digDirty); digDirty = null; }
+        });
+      }
     }
     function pointerPos(e) {
       var r = stage.getBoundingClientRect();
@@ -1170,7 +1225,7 @@
       if (!run) return;
       digging = true;
       var p = pointerPos(e); lastGX = p.gx; lastGY = p.gy;
-      digAt(p.gx, p.gy); draw();
+      digAt(p.gx, p.gy);
     });
     stage.addEventListener('pointermove', function (e) {
       if (!run || !digging) return;
@@ -1180,7 +1235,6 @@
         digAt(Math.round(lastGX + (p.gx - lastGX) * i / steps),
               Math.round(lastGY + (p.gy - lastGY) * i / steps));
       lastGX = p.gx; lastGY = p.gy;
-      draw();
     });
     function endDig() { digging = false; lastGX = null; lastGY = null; }
     stage.addEventListener('pointerup', endDig);

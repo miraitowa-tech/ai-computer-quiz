@@ -182,7 +182,8 @@ html.dark .pg-bear3d,html.dark .pg-ico3d{filter:invert(1) hue-rotate(180deg)}
 .pg-hammer{opacity:0}
 .pg-hammer.idle{opacity:.95}
 /* 洗澡 GLB 熊 + 浴缸前壁 */
-.pg-bath-bear{position:absolute;bottom:1%;width:32%;height:30%;z-index:2;pointer-events:none}
+.pg-bath-bear{position:absolute;bottom:3%;width:32%;height:30%;z-index:2;pointer-events:none;transition:transform .35s ease}
+.pg-bath-bear.heart{z-index:4;transform:translateY(-18%)}/* 爱心动作时抬到浴缸前壁之上，完整显示不被裁切 */
 .pg-bath-bear .pg-bear3d-bath{width:100%;height:100%}
 .pg-tub-front{position:absolute;bottom:0;width:38%;height:11.5%;z-index:3;pointer-events:none;border-radius:14px 14px 26px 26px;background:linear-gradient(#ffffff,#dceefb 55%,#b9d9f2);border:3px solid #9fc6e8;box-shadow:0 8px 16px rgba(70,110,150,.35),inset 0 3px 5px #fff;overflow:hidden}
 .pg-tub-water{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(rgba(110,200,250,.85),rgba(35,120,210,.9));transition:height .5s ease}
