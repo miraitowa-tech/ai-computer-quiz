@@ -53,6 +53,7 @@
   function bear3d(cls, anim) {
     var mv = document.createElement('model-viewer');
     mv.className = 'pg-bear3d ' + (cls || '');
+    mv.innerHTML = '<div slot="progress-bar"></div>'; /* 隐藏默认加载进度条横线 */
     mv.setAttribute('alt', '轻松熊3D模型');
     mv.setAttribute('camera-orbit', '0deg 84deg 17.5m');
     mv.setAttribute('field-of-view', '28deg');

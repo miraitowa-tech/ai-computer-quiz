@@ -310,6 +310,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '<div id="petFallback">🐻</div><div id="petHit"></div>';
     var mv = document.createElement('model-viewer');
     mv.id = 'petModel';
+    mv.innerHTML = '<div slot="progress-bar"></div>'; /* 隐藏默认加载进度条横线 */
     mv.setAttribute('alt', '轻松熊学习伙伴');
     setOrbit('0deg 84deg 17.5m');
     mv.setAttribute('field-of-view', '28deg');
@@ -788,7 +789,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       });
     }
     function fetchB64() {
-      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=145', { cache: 'no-cache' })
+      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=146', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
     }
     function tryStrategy(n) {
@@ -798,7 +799,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
       if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
         /* SW intercepts this and serves decoded binary GLB (no Blob) */
-        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=145');
+        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=146');
       } else if (n <= 1) {
         fetchB64().then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));

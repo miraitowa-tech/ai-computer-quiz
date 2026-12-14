@@ -128,6 +128,9 @@ html.dark model-viewer,html.dark img,html.dark video,html.dark canvas{filter:inv
 #petDock.dragging{cursor:grabbing;transition:none}
 #petDock model-viewer{display:block;width:100%;height:100%;background:transparent;
   --poster-color:transparent;pointer-events:none}
+/* model-viewer 默认加载进度条会像一条灰横线压在小熊头上，隐藏 */
+model-viewer::part(default-progress-bar){display:none!important}
+model-viewer{--progress-bar-height:0px;--progress-bar-color:transparent}
 #petFallback{position:absolute;inset:0;display:grid;place-items:center;font-size:52px;
   pointer-events:none;transition:opacity .35s}
 #petDock.loaded #petFallback{opacity:0}
