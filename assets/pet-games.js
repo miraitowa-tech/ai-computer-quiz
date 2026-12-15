@@ -237,7 +237,7 @@
     return '（今日好感/经验已满）';
   }
   /* ---------- 统一结束结算弹窗（八游戏共用） ---------- */
-  var uiReplay = null, uiBack = null, uiIsOpen = null, resultTimer = null;
+  var uiReplay = null, uiBack = null, uiIsOpen = null, uiInGames = null, uiGoStudy = null, resultTimer = null;
   function gameName(id) {
     for (var i = 0; i < GAMES.length; i++) if (GAMES[i][0] === id) return GAMES[i][2];
     return id;
@@ -246,6 +246,104 @@
     if (resultTimer) { clearTimeout(resultTimer); resultTimer = null; }
     var m = document.querySelector('.pg-result');
     if (m) m.remove();
+  }
+
+  /* ---------- 防沉迷提醒：连续在小游戏界面满5分钟，结算弹窗关闭后提醒，每天最多2次 ---------- */
+  var REST_LIMIT_MS = 5 * 60 * 1000;
+  var restStart = 0, restDue = false;
+  function restToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function restCount() {
+    try {
+      var v = JSON.parse(localStorage.getItem('quizGameRestV1') || '{}');
+      return v.date === restToday() ? (v.count || 0) : 0;
+    } catch (e) { return 0; }
+  }
+  function restBump() {
+    try { localStorage.setItem('quizGameRestV1', JSON.stringify({ date: restToday(), count: restCount() + 1 })); } catch (e) {}
+  }
+  function restLimit() {
+    try {
+      var v = parseInt(localStorage.getItem('quizGameRestLimitMs') || '', 10);
+      if (v > 0) return v; /* 测试钩子：本地可调小阈值验证 */
+    } catch (e) {}
+    return REST_LIMIT_MS;
+  }
+  setInterval(function () {
+    var inGames = uiInGames && uiInGames();
+    if (!inGames) { restStart = 0; restDue = false; return; } /* 离开小游戏清零 */
+    if (!restStart) restStart = Date.now();
+    if (!restDue && restCount() < 2 && Date.now() - restStart >= restLimit()) restDue = true;
+  }, 1000);
+  function hideRest() {
+    var m = document.querySelector('.pg-rest');
+    if (m) m.remove();
+  }
+  /* 结算弹窗关闭时调用：到期则弹提醒并接管后续动作（再玩一会儿=执行原动作并重新计时） */
+  function maybeRest(nextAction) {
+    if (!restDue || restCount() >= 2) { nextAction(); return; }
+    restDue = false;
+    restBump();
+    hideRest();
+    var m = el('div', 'pg-result pg-rest',
+      '<div class="pg-result-card" role="dialog" aria-label="休息提醒">' +
+      '<div class="pg-result-title">🐻 轻松熊提醒</div>' +
+      '<div class="pg-rest-bear" aria-hidden="true"></div>' +
+      '<div class="pg-result-score" style="font-size:21px;line-height:1.5">玩够啦，去刷两道题吧🐻</div>' +
+      '<div class="pg-result-btns">' +
+      '<button type="button" class="pg-result-again pg-rest-study">去刷题</button>' +
+      '<button type="button" class="pg-result-back pg-rest-more">再玩一会儿</button></div></div>');
+    var host = document.getElementById('petGameFull');
+    if (!host || !host.classList.contains('open')) host = document.getElementById('petGames') || document.body;
+    host.appendChild(m);
+    /* 弹窗中间真3D轻松熊 Heart 爱心动作；加载失败不挡文案按钮 */
+    try {
+      var bearBox = m.querySelector('.pg-rest-bear');
+      var mv = document.createElement('model-viewer');
+      mv.innerHTML = '<div slot="progress-bar"></div>';
+      mv.setAttribute('alt', '轻松熊');
+      mv.setAttribute('camera-orbit', '0deg 84deg 5.9m');
+      mv.setAttribute('field-of-view', '28deg');
+      mv.setAttribute('interaction-prompt', 'none');
+      mv.setAttribute('shadow-intensity', '0');
+      mv.setAttribute('exposure', '0.8');
+      mv.setAttribute('environment-intensity', '0.6');
+      mv.setAttribute('loading', 'eager');
+      mv.addEventListener('load', function () {
+        try {
+          if (mv.availableAnimations && mv.availableAnimations.indexOf('Heart') >= 0) {
+            mv.animationName = 'Heart';
+            mv.currentTime = 0;
+            mv.play({ repetitions: Infinity });
+          }
+        } catch (e) {}
+      });
+      mv.addEventListener('error', function () { try { mv.remove(); } catch (e) {} });
+      bearBox.appendChild(mv);
+      var pet = document.getElementById('petModel');
+      var src = pet && (pet.src || pet.getAttribute('src'));
+      if (src) mv.setAttribute('src', src);
+      else {
+        fetch('assets/rilakkuma/rilakkuma.glb.b64?v=149').then(function (r) {
+          if (!r.ok) throw new Error(r.status); return r.text();
+        }).then(function (b64) {
+          var bin = atob(b64.replace(/\s+/g, ''));
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          if (mv.isConnected) mv.setAttribute('src', URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' })));
+        }).catch(function () { try { mv.remove(); } catch (e) {} });
+      }
+    } catch (e) {}
+    m.querySelector('.pg-rest-study').onclick = function () {
+      hideRest(); restStart = 0; restDue = false; sfx('click');
+      if (uiGoStudy) uiGoStudy();
+    };
+    m.querySelector('.pg-rest-more').onclick = function () {
+      hideRest(); restStart = Date.now(); restDue = false; sfx('click');
+      nextAction();
+    };
   }
   function showResult(id, scoreLabel, r) {
     hideResult();
@@ -281,12 +379,12 @@
       var again = m.querySelector('.pg-result-again');
       if (id === 'fortune') { again.disabled = true; again.textContent = '明天再来'; }
       again.onclick = function () {
-        hideResult(); sfxInit(); sfx('start');
-        if (uiReplay) uiReplay();
+        hideResult();
+        maybeRest(function () { sfxInit(); sfx('start'); if (uiReplay) uiReplay(); });
       };
       m.querySelector('.pg-result-back').onclick = function () {
-        hideResult(); sfx('click');
-        if (uiBack) uiBack();
+        hideResult();
+        maybeRest(function () { sfx('click'); if (uiBack) uiBack(); });
       };
     }, 650);
   }
@@ -2671,7 +2769,7 @@
       act('Wave');
     }
     function closeAll() {
-      hideResult();
+      hideResult(); hideRest(); restStart = 0; restDue = false;
       stopAll();
       full.classList.remove('open');
       backdrop.classList.remove('open');
@@ -2683,6 +2781,14 @@
       full.classList.remove('open');
     }
     uiIsOpen = function () { return full.classList.contains('open'); };
+    uiInGames = function () { return box.classList.contains('open') || full.classList.contains('open'); };
+    uiGoStudy = function () {
+      closeAll();
+      var homeBtn = document.querySelector('.bottom-nav [data-view="home"]');
+      if (homeBtn) homeBtn.click();
+      else { try { location.hash = '#home'; } catch (e) {} }
+      window.scrollTo(0, 0);
+    };
     uiBack = function () { backToGrid(); };
     uiReplay = function () {
       if (currentGame < 0) return;

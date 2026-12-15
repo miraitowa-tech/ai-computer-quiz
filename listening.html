@@ -19,16 +19,26 @@
 .q-play-dur{color:var(--muted);font-size:12px}
 html.dark .q-play-btn{background:#e9dcc4;border-color:#a98a5f;color:#4a3520}
 html.dark .q-play-btn.seg-active,html.dark .enhance-btn.seg-active{background:#5d7d63;border-color:#5d7d63;color:#fff}
-html.dark .q-play-dur{color:#5f4a2c}</style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: https://quiz-api-proxy.pages.dev https://raw.githubusercontent.com https://unpkg.com https://api.open-meteo.com https://ipapi.co; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+html.dark .q-play-dur{color:#5f4a2c}
+.transcript-card{padding:10px 14px}
+.transcript-btn{width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font-weight:800;font-size:15px;padding:6px 2px;text-align:left;cursor:pointer}
+.transcript-btn .t-arrow{margin-left:auto;color:var(--muted);font-size:13px;font-weight:700}
+.transcript-body{border-top:1px dashed var(--line);margin-top:8px;padding-top:10px;line-height:1.75;font-size:15px;color:var(--ink)}
+.transcript-body p{margin:0 0 10px}
+.transcript-body p:last-child{margin-bottom:2px}
+.result-transcript{margin-top:18px;background:#f2f5ed;border-radius:14px;padding:8px 14px}
+.result-transcript .transcript-body{border-top-color:#d8e2d5}
+</style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: https://quiz-api-proxy.pages.dev https://raw.githubusercontent.com https://unpkg.com https://api.open-meteo.com https://ipapi.co; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="英语听力训练：Unit 1–6，含间隔复习与云端同步。">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="英语题库"><meta name="theme-color" content="#b98a4a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=149">
+<link rel="stylesheet" href="assets/enhance.css?v=152">
 </head><body><main class="wrap"><header class="topbar"><a class="back-home" href="english.html#home" aria-label="返回首页">‹ 返回</a><div class="topbar-title">🎧 Further Listening</div><span class="muted">Unit 1–6</span><div class="topbar-actions"></div></header>
 <section id="home" class="card"><div class="row"><label>内容</label><select id="listenScope" class="speed"><option value="all">全部内容</option></select><span class="grow"></span><button type="button" id="listenShuffle" class="enhance-btn">🔀 打乱顺序</button><button type="button" id="listenRestart" class="enhance-btn">重新开始</button></div><div id="unitGrid" class="unitgrid" style="margin-top:13px"></div></section>
 <section id="work" class="hidden"><div class="row" style="margin:10px 2px"><button class="back" id="backHome">← 所有单元</button><span class="grow"></span><button type="button" class="back" id="sectionRestart">↻ 重新开始本章</button><span class="locked" id="stateLabel">答题中</span></div>
 <div class="card"><div class="row"><strong id="sectionTitle">Unit 1 · Conversation</strong><span class="grow"></span><span class="muted" id="countLabel"></span></div>
 </div>
+<div class="card transcript-card" id="transcriptCard"><button type="button" class="transcript-btn" id="transcriptBtn" aria-expanded="false">📖 听力原文<span class="t-arrow" id="transcriptArrow">展开 ▾</span></button><div class="transcript-body hidden" id="transcriptBody"></div></div>
 <div class="player-dock"><div class="player" id="player">
 <div class="player-row"><button class="play" id="playBtn" aria-label="播放">▶</button><span class="time" id="currentTime">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放进度"><span class="time" id="duration">--:--</span><select id="speed" class="speed" aria-label="播放速度"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></div>
 <div class="player-row"><button type="button" class="enhance-btn" id="articleBtn">🎧 文章</button><button type="button" class="enhance-btn" id="skipBack">⏪ 5秒</button><button type="button" class="enhance-btn" id="skipFwd">5秒 ⏩</button><button type="button" class="enhance-btn loop-btn" id="loopBtn" aria-pressed="false">🔁 循环精听</button><span class="grow"></span><span class="player-status" id="playerStatus" role="status"></span></div>
@@ -107,7 +117,7 @@ function renderHome(){
 function openSection(s){
  current=s;qIndex=0;showAns={};const k=key(s);submitted=isDone(k);answers=submitted?(state[k].answers||{}):{};
  $("home").classList.add("hidden");$("work").classList.remove("hidden");$("result").classList.add("hidden");
- $("sectionTitle").textContent="Unit "+s.unit+" · "+s.part;$("countLabel").textContent=s.questions.length+" 题";
+ $("sectionTitle").textContent="Unit "+s.unit+" · "+s.part;$("countLabel").textContent=s.questions.length+" 题";renderTranscript();
  $("stateLabel").textContent=submitted?"已提交 · 答案已锁定":"答题中";
  const a=$("audio");sectionSeq++;stopQuestion();a.pause();a.loop=false;let lb=$("loopBtn");if(lb){lb.setAttribute("aria-pressed","false");lb.classList.remove("primary")}a.removeAttribute("src");a.load();a.playbackRate=Number($("speed").value)||1;$("playBtn").textContent="▶";$("seek").value=0;$("currentTime").textContent="0:00";$("duration").textContent="--:--";$("playerStatus").textContent="音频加载中…";refreshAudioUI();
  const sec=sectionSeq;
@@ -159,10 +169,10 @@ function renderResult(){
  current.questions.forEach((q,i)=>{const mine=r.answers[i];const qd=(Q_DUR[key(current)]||[])[i];review+='<div class="question"><div class="q-play-row"><button type="button" class="q-play-btn" data-qplay="'+i+'" aria-label="只听第'+(i+1)+'题的题目音频">🔊 听第'+(i+1)+'题</button><span class="q-play-dur">'+(qd?'约 '+Math.round(qd)+' 秒':'')+'</span></div><div class="qtitle">'+(i+1)+'. '+q.q+'</div><div class="answerline">我的答案：'+(mine===undefined?'未作答':'ABCD'[mine])+'　正确答案：'+'ABCD'[q.answer]+'</div>';q.options.forEach((opt,j)=>{let cls='choice';if(j===q.answer)cls+=' correct';if(j===mine&&mine!==q.answer)cls+=' wrong';review+='<div class="'+cls+'" style="cursor:default"><span class="letter">'+'ABCD'[j]+'</span><span>'+opt+'</span></div>'});review+='</div>'});
  const idx=DATA.indexOf(current),hasNext=idx>=0&&idx<DATA.length-1;
  const actions='<div class="result-actions"><button type="button" class="redo-btn">↻ 再做一遍</button><button type="button" class="next-btn"'+(hasNext?'':' disabled')+'>'+(hasNext?'下一章节 →':'已是最后一章')+'</button></div>';
- box.innerHTML='<div class="resulthead"><div class="muted">本部分成绩</div><div class="score">'+r.score+' / '+r.total+'</div><span class="locked">已提交</span></div>'+actions+review+'<div class="summary"><strong>听力内容梗概</strong><div style="margin-top:6px">'+current.summary+'</div></div>'+actions+'<div class="row" style="margin-top:14px"><button class="back" id="returnHome">返回单元列表</button></div>';
+ box.innerHTML='<div class="resulthead"><div class="muted">本部分成绩</div><div class="score">'+r.score+' / '+r.total+'</div><span class="locked">已提交</span></div>'+actions+review+transcriptHtml()+'<div class="summary"><strong>听力内容梗概</strong><div style="margin-top:6px">'+current.summary+'</div></div>'+actions+'<div class="row" style="margin-top:14px"><button class="back" id="returnHome">返回单元列表</button></div>';
  box.querySelectorAll(".redo-btn").forEach(b=>b.onclick=()=>{state[key(current)]={cleared:true,completedAt:new Date().toISOString()};save();renderHome();openSection(current);window.scrollTo({top:0,behavior:"smooth"})});
  box.querySelectorAll(".next-btn").forEach(b=>b.onclick=()=>{if(hasNext){openSection(DATA[idx+1]);window.scrollTo({top:0,behavior:"smooth"})}});
- box.querySelectorAll("[data-qplay]").forEach(b=>b.onclick=()=>playQuestion(+b.getAttribute("data-qplay")));refreshAudioUI();
+ $("transcriptCard").classList.add("hidden");box.querySelectorAll("[data-transcript-toggle]").forEach(b=>bindTranscriptToggle(b,b.nextElementSibling,b.querySelector(".t-arrow")));box.querySelectorAll("[data-qplay]").forEach(b=>b.onclick=()=>playQuestion(+b.getAttribute("data-qplay")));refreshAudioUI();
  $("returnHome").onclick=()=>{$("audio").pause();stopQuestion();sectionSeq++;$("work").classList.add("hidden");$("home").classList.remove("hidden");renderHome()}
 }
 $("submitBtn").onclick=finish;$("sectionRestart").onclick=()=>{if(current)restartSection(current,true)};$("backHome").onclick=()=>{if(!submitted&&Object.keys(answers).length){if(!confirm("退出本部分？当前未提交答案不会保存。"))return} $("audio").pause();stopQuestion();sectionSeq++;$("work").classList.add("hidden");$("home").classList.remove("hidden");renderHome()};
@@ -186,6 +196,14 @@ $("seek").addEventListener("input",()=>{seeking=true;const a=$("audio");if(a.dur
 $("seek").addEventListener("change",()=>{const a=$("audio");if(a.duration)a.currentTime=(Number($("seek").value)/1000)*a.duration;seeking=false});
 window.addEventListener("pointerup",()=>{if(seeking&&document.activeElement!==$("seek"))seeking=false});
 $("speed").onchange=()=>{const v=Number($("speed").value);$("audio").playbackRate=v;qAudio.playbackRate=v};
+
+/* 听力原文：做题时默认折叠，点开看全文；交卷后结果页同样折叠 */
+function escHtml(t){return String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function transcriptParas(){return (current&&current.transcript?current.transcript:"").split("\n").filter(Boolean).map(p=>"<p>"+escHtml(p)+"</p>").join("")}
+function transcriptHtml(){if(!current||!current.transcript)return "";return '<div class="result-transcript"><button type="button" class="transcript-btn" data-transcript-toggle aria-expanded="false">📖 听力原文<span class="t-arrow">展开 ▾</span></button><div class="transcript-body hidden">'+transcriptParas()+'</div></div>'}
+function bindTranscriptToggle(btn,body,arrow){if(!btn||!body)return;btn.onclick=()=>{const open=body.classList.toggle("hidden")===false;btn.setAttribute("aria-expanded",String(open));if(arrow)arrow.textContent=open?"收起 ▴":"展开 ▾"}}
+function renderTranscript(){const card=$("transcriptCard");if(!card)return;card.classList.toggle("hidden",submitted||!current||!current.transcript);const body=$("transcriptBody");body.innerHTML=transcriptParas();body.classList.add("hidden");$("transcriptBtn").setAttribute("aria-expanded","false");$("transcriptArrow").textContent="展开 ▾"}
+bindTranscriptToggle($("transcriptBtn"),$("transcriptBody"),$("transcriptArrow"));
 renderHome();
-</script><script src="assets/enhance.js?v=149"></script>
+</script><script src="assets/enhance.js?v=152"></script>
 </body></html>
