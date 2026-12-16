@@ -239,6 +239,7 @@
   /* ---------- 统一结束结算弹窗（八游戏共用） ---------- */
   var uiReplay = null, uiBack = null, uiIsOpen = null, uiInGames = null, uiGoStudy = null, resultTimer = null;
   function gameName(id) {
+    if (id === 'runner') return '轻松熊快跑';
     for (var i = 0; i < GAMES.length; i++) if (GAMES[i][0] === id) return GAMES[i][2];
     return id;
   }
@@ -2682,7 +2683,227 @@
     };
   }
 
-  var BUILDERS = [gameCatch, gameWhack, gameShell, gameBath, gameSlice, gameFish, gameMemory, gameFortune];
+
+  /* ---------- 9 轻松熊快跑（长条入口，不进八个列表） ----------
+     三条道跑酷：滑动/按钮/键盘换道、上滑跳、下滑滑铲；
+     躲木箱/木桩/石头/晾衣杆，吃三色团子，蜂蜜罐+5，越跑越快。
+     熊是真 GLB 3D 模型（bear3d），奖励/结算/防沉迷走统一通道。 */
+  function gameRunner(panel) {
+    var head = bar('轻松熊快跑', '开始跑');
+    var stage = el('div', 'pg-stage pg-run-stage');
+    var cv = document.createElement('canvas');
+    cv.className = 'pg-run-cv';
+    stage.appendChild(cv);
+    var bear = bear3d('pg-run-bear', 'PlaySelf');
+    stage.appendChild(bear);
+    var hud = el('div', 'pg-run-hud', '0m · 得分 0');
+    stage.appendChild(hud);
+    var msg = el('div', 'pg-msg', '滑动换道 · 上滑跳 · 下滑滑铲，吃团子躲木箱');
+    var ctrls = el('div', 'pg-run-ctrls',
+      '<button type="button" data-a="left" aria-label="向左">◀</button>' +
+      '<button type="button" data-a="jump" aria-label="跳">跳</button>' +
+      '<button type="button" data-a="slide" aria-label="滑铲">滑铲</button>' +
+      '<button type="button" data-a="right" aria-label="向右">▶</button>');
+    panel.appendChild(head.bar); panel.appendChild(stage);
+    panel.appendChild(ctrls); panel.appendChild(msg);
+    var ctx = cv.getContext('2d');
+    var raf = 0, running = false, last = 0, spawnT = 0;
+    var lane = 1, laneX = 1, jumpT = -1, slideT = -1;
+    var dist = 0, score = 0, speed = 0, items = [], bob = 0;
+    var LANE_X = [0.22, 0.5, 0.78];
+    function resize() {
+      var r = stage.getBoundingClientRect();
+      cv.width = Math.max(280, r.width); cv.height = Math.max(320, r.height);
+    }
+    function reset() {
+      lane = 1; laneX = 1; jumpT = -1; slideT = -1;
+      dist = 0; score = 0; speed = 0.55; items = []; spawnT = 0.6; bob = 0;
+      hud.textContent = '0m · 得分 0';
+      msg.textContent = '滑动换道 · 上滑跳 · 下滑滑铲，吃团子躲木箱';
+    }
+    function spawn() {
+      var r = Math.random();
+      var kind = r < 0.52 ? 'obs' : (r < 0.92 ? 'dango' : 'honey');
+      var obs = ['crate', 'stump', 'stone', 'pole'][(Math.random() * 4) | 0];
+      items.push({ kind: kind, obs: obs, lane: (Math.random() * 3) | 0, z: 1, got: false });
+      if (kind === 'dango' && Math.random() < 0.6)
+        items.push({ kind: 'dango', lane: items[items.length - 1].lane, z: 1.14, got: false });
+    }
+    function proj(it) {
+      var w = cv.width, h = cv.height, horizon = h * 0.30;
+      var t = 1 - it.z; /* 0远 1近 */
+      var y = horizon + Math.pow(t, 1.7) * (h * 0.66);
+      var spread = 0.16 + t * 0.84;
+      var x = w * (0.5 + (LANE_X[it.lane] - 0.5) * spread);
+      var sc = 0.25 + t * 1.15;
+      return { x: x, y: y, sc: sc, t: t };
+    }
+    function drawItem(it) {
+      var q = proj(it), x = q.x, y = q.y, u = 34 * q.sc;
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = 'rgba(90,60,30,.25)';
+      ctx.beginPath(); ctx.ellipse(0, 2, u * 0.55, u * 0.16, 0, 0, 7); ctx.fill();
+      if (it.kind === 'dango') {
+        var cols = ['#ff9fb2', '#fff6e8', '#9ccc65'];
+        ctx.strokeStyle = '#b07a45'; ctx.lineWidth = Math.max(2, u * 0.09);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -u * 1.9); ctx.stroke();
+        for (var i = 0; i < 3; i++) {
+          ctx.fillStyle = cols[i];
+          ctx.beginPath(); ctx.arc(0, -u * (0.55 + i * 0.52), u * 0.34, 0, 7); ctx.fill();
+        }
+      } else if (it.kind === 'honey') {
+        ctx.fillStyle = '#f4a940';
+        ctx.beginPath(); ctx.roundRect(-u * 0.42, -u * 1.05, u * 0.84, u * 1.05, u * 0.25); ctx.fill();
+        ctx.fillStyle = '#c97b1e'; ctx.fillRect(-u * 0.46, -u * 1.22, u * 0.92, u * 0.24);
+        ctx.fillStyle = '#fff3d6'; ctx.font = '700 ' + (u * 0.5) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText('蜜', 0, -u * 0.38);
+      } else if (it.obs === 'crate') {
+        ctx.fillStyle = '#c98d4e'; ctx.fillRect(-u * 0.62, -u * 1.24, u * 1.24, u * 1.24);
+        ctx.strokeStyle = '#8a5a28'; ctx.lineWidth = Math.max(2, u * 0.1);
+        ctx.strokeRect(-u * 0.62, -u * 1.24, u * 1.24, u * 1.24);
+        ctx.beginPath(); ctx.moveTo(-u * 0.62, -u * 1.24); ctx.lineTo(u * 0.62, 0);
+        ctx.moveTo(u * 0.62, -u * 1.24); ctx.lineTo(-u * 0.62, 0); ctx.stroke();
+      } else if (it.obs === 'stump') {
+        ctx.fillStyle = '#8a5a35'; ctx.fillRect(-u * 0.5, -u * 0.95, u, u * 0.95);
+        ctx.fillStyle = '#d9b98a';
+        ctx.beginPath(); ctx.ellipse(0, -u * 0.95, u * 0.5, u * 0.2, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#b07a45'; ctx.lineWidth = Math.max(1.5, u * 0.06);
+        ctx.beginPath(); ctx.ellipse(0, -u * 0.95, u * 0.3, u * 0.12, 0, 0, 7); ctx.stroke();
+      } else if (it.obs === 'stone') {
+        ctx.fillStyle = '#9aa0a6';
+        ctx.beginPath(); ctx.ellipse(0, -u * 0.42, u * 0.66, u * 0.48, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#b8bec4';
+        ctx.beginPath(); ctx.ellipse(-u * 0.2, -u * 0.62, u * 0.34, u * 0.24, -0.4, 0, 7); ctx.fill();
+      } else { /* 晾衣杆：高杆横梁，要滑铲 */
+        ctx.strokeStyle = '#7a5a38'; ctx.lineWidth = Math.max(3, u * 0.14);
+        ctx.beginPath(); ctx.moveTo(-u * 0.85, 0); ctx.lineTo(-u * 0.85, -u * 2.5);
+        ctx.moveTo(u * 0.85, 0); ctx.lineTo(u * 0.85, -u * 2.5);
+        ctx.moveTo(-u * 0.95, -u * 2.42); ctx.lineTo(u * 0.95, -u * 2.42); ctx.stroke();
+        ctx.fillStyle = '#7ec8e3'; ctx.fillRect(-u * 0.6, -u * 2.42, u * 0.55, u * 0.85);
+        ctx.fillStyle = '#ffb2c1'; ctx.fillRect(u * 0.08, -u * 2.42, u * 0.55, u * 0.7);
+      }
+      ctx.restore();
+    }
+    function draw() {
+      var w = cv.width, h = cv.height, horizon = h * 0.30;
+      var sky = ctx.createLinearGradient(0, 0, 0, horizon);
+      sky.addColorStop(0, '#bfe6ff'); sky.addColorStop(1, '#eaf7ff');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, w, horizon);
+      ctx.fillStyle = '#8fd07a'; ctx.fillRect(0, horizon, w, h - horizon);
+      /* 远山与树 */
+      ctx.fillStyle = '#a8d8a0';
+      ctx.beginPath(); ctx.moveTo(0, horizon);
+      ctx.quadraticCurveTo(w * 0.25, horizon - h * 0.10, w * 0.5, horizon);
+      ctx.quadraticCurveTo(w * 0.75, horizon - h * 0.13, w, horizon);
+      ctx.closePath(); ctx.fill();
+      /* 跑道 */
+      ctx.fillStyle = '#e8c98f';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.36, horizon); ctx.lineTo(w * 0.64, horizon);
+      ctx.lineTo(w * 1.02, h); ctx.lineTo(-w * 0.02, h);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.lineWidth = 3; ctx.setLineDash([16, 20]);
+      ctx.lineDashOffset = -(dist * 14 % 36);
+      [0.36, 0.64].forEach(function (f) {
+        ctx.beginPath();
+        ctx.moveTo(w * (0.5 + (f - 0.5) * 0.16), horizon);
+        ctx.lineTo(w * f, h); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      items.slice().sort(function (a, b) { return b.z - a.z; }).forEach(drawItem);
+    }
+    function placeBear() {
+      var jumpY = jumpT >= 0 ? Math.sin(Math.min(1, jumpT) * Math.PI) * 92 : 0;
+      var bobY = running && jumpT < 0 && slideT < 0 ? Math.abs(Math.sin(bob)) * 7 : 0;
+      var x = LANE_X[0] + (LANE_X[2] - LANE_X[0]) * (laneX / 2);
+      bear.style.left = (x * 100) + '%';
+      bear.style.transform = 'translate(-50%,' + (-jumpY - bobY) + 'px)' +
+        (slideT >= 0 ? ' scaleY(.62)' : '');
+    }
+    function endRun() {
+      running = false;
+      cancelAnimationFrame(raf);
+      bearPlay(bear, 'Sad', false);
+      act('Comfort');
+      finish('runner', score, msg, '撞到啦！跑了 ' + Math.floor(dist) + ' 米，');
+      head.btn.disabled = false; head.btn.textContent = '再跑一次';
+    }
+    function step(ts) {
+      if (!running) return;
+      var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+      speed = Math.min(1.45, speed + dt * 0.022);
+      dist += speed * dt * 16;
+      bob += dt * 11;
+      laneX += (lane - laneX) * Math.min(1, dt * 11);
+      if (jumpT >= 0) { jumpT += dt / 0.58; if (jumpT >= 1) jumpT = -1; }
+      if (slideT >= 0) { slideT += dt / 0.62; if (slideT >= 1) slideT = -1; }
+      spawnT -= dt;
+      if (spawnT <= 0) { spawn(); spawnT = Math.max(0.55, 1.05 - speed * 0.32) * (0.8 + Math.random() * 0.5); }
+      var hit = false;
+      items.forEach(function (it) {
+        it.z -= speed * dt * 0.62;
+        if (it.got || it.z > 0.055 || it.z < -0.05) return;
+        if (Math.abs(laneX - it.lane) > 0.45) return;
+        if (it.kind === 'dango' || it.kind === 'honey') {
+          it.got = true;
+          score += it.kind === 'honey' ? 5 : 2;
+          sfx(it.kind === 'honey' ? 'star' : 'ding');
+          hud.textContent = Math.floor(dist) + 'm · 得分 ' + score;
+        } else if (it.obs === 'pole') {
+          if (slideT < 0) hit = true;
+        } else if (jumpT < 0 || jumpT > 0.82) hit = true;
+      });
+      items = items.filter(function (it) { return it.z > -0.12 && !it.got; });
+      draw(); placeBear();
+      hud.textContent = Math.floor(dist) + 'm · 得分 ' + score;
+      if (hit) { sfx('miss'); endRun(); return; }
+      raf = requestAnimationFrame(step);
+    }
+    function start() {
+      resize(); reset(); draw(); placeBear();
+      running = true; last = performance.now();
+      bearPlay(bear, 'PlaySelf', true);
+      head.btn.disabled = true; head.btn.textContent = '跑起来啦';
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(step);
+    }
+    function stop() { running = false; cancelAnimationFrame(raf); }
+    onStop(stop);
+    head.btn.onclick = start;
+    function move(a) {
+      if (!running) return;
+      if (a === 'left') lane = Math.max(0, lane - 1);
+      else if (a === 'right') lane = Math.min(2, lane + 1);
+      else if (a === 'jump' && jumpT < 0) { jumpT = 0; slideT = -1; sfx('jump'); }
+      else if (a === 'slide' && slideT < 0) { slideT = 0; if (jumpT >= 0) jumpT = 0.9; sfx('whoosh'); }
+    }
+    ctrls.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (b) { sfxInit(); move(b.dataset.a); }
+    });
+    var tx = 0, ty = 0;
+    stage.addEventListener('touchstart', function (e) {
+      tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+    }, { passive: true });
+    stage.addEventListener('touchend', function (e) {
+      var dx = e.changedTouches[0].clientX - tx;
+      var dy = e.changedTouches[0].clientY - ty;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      sfxInit();
+      if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+      else move(dy < 0 ? 'jump' : 'slide');
+    }, { passive: true });
+    document.addEventListener('keydown', function (e) {
+      if (!panel.classList.contains('on') || !running) return;
+      var m = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'slide' }[e.key];
+      if (m) { e.preventDefault(); move(m); }
+    });
+    resize(); reset(); draw(); placeBear();
+  }
+
+  var BUILDERS = [gameCatch, gameWhack, gameShell, gameBath, gameSlice, gameFish, gameMemory, gameFortune, gameRunner];
+  var ALL_GAMES = GAMES.concat([['runner', '', '轻松熊快跑']]);
 
   function init() {
     if (document.getElementById('petGames')) return true;
@@ -2703,6 +2924,15 @@
       '<div class="pg-head"><span class="pg-title">🎮 小游戏乐园</span>' +
       '<span class="pg-head-btns"></span></div>' +
       '<div class="pg-sub">点一个游戏，全屏陪小熊玩 · 每游戏每天前3局有火星奖励，单局最高5星</div>';
+    /* 轻松熊快跑长条入口：单独放在八个小游戏上方，不进列表 */
+    var runBar = el('button', 'pg-runbar',
+      '<span class="pg-runbar-txt"><b>轻松熊快跑</b><small>躲木箱 · 吃团子 · 越跑越快</small></span>' +
+      '<span class="pg-runbar-bear"></span>' +
+      '<span class="pg-runbar-go">开始跑 ›</span>');
+    runBar.type = 'button';
+    runBar.setAttribute('aria-label', '玩轻松熊快跑');
+    runBar.querySelector('.pg-runbar-bear').appendChild(bear3d('pg-runbar-mv', 'PlaySelf'));
+    box.appendChild(runBar);
     var grid = el('div', 'pg-grid');
     box.appendChild(grid);
     var selBtns = box.querySelector('.pg-head-btns');
@@ -2724,7 +2954,7 @@
     full.querySelector('.pg-full-sfx').appendChild(sfxToggleBtn());
     var fullTitle = full.querySelector('.pg-full-title');
     var panels = [], gates = [], currentGame = -1;
-    GAMES.forEach(function (g, i) {
+    ALL_GAMES.forEach(function (g, i) {
       var p = el('div', 'pg-panel');
       panelsWrap.appendChild(p);
       panels.push(p);
@@ -2744,19 +2974,21 @@
       };
       gates.push(gate);
     });
+    function openGame(i) {
+      sfxInit(); sfx('click');
+      stopAll();
+      currentGame = i;
+      fullTitle.textContent = ALL_GAMES[i][2];
+      panels.forEach(function (p, j) { p.classList.toggle('on', i === j); });
+      gates.forEach(function (gt, j) { gt.classList.toggle('show', i === j); });
+      full.classList.add('open');
+    }
+    runBar.onclick = function () { openGame(8); };
     GAMES.forEach(function (g, i) {
       var b = el('button', '',
         ico3d('g', i, 'pg-ico-main') + '<span class="pg-name">' + g[2] + '</span>');
       b.type = 'button';
-      b.onclick = function () {
-        sfxInit(); sfx('click');
-        stopAll();
-        currentGame = i;
-        fullTitle.textContent = g[2];
-        panels.forEach(function (p, j) { p.classList.toggle('on', i === j); });
-        gates.forEach(function (gt, j) { gt.classList.toggle('show', i === j); });
-        full.classList.add('open');
-      };
+      b.onclick = function () { openGame(i); };
       grid.appendChild(b);
     });
     document.body.appendChild(backdrop);

@@ -359,3 +359,22 @@ html.dark .pg-result-remain{border-top-color:#6b5226}
 .pg-rest-bear{width:150px;height:150px;margin:0 auto;pointer-events:none}
 .pg-rest-bear model-viewer{display:block;width:100%;height:100%;background:transparent;--poster-color:transparent;pointer-events:none}
 html.dark .pg-rest-bear model-viewer{filter:none}
+
+/* 轻松熊快跑长条入口（八个小游戏上方）+ 跑酷舞台 */
+.pg-runbar{display:flex;align-items:center;gap:8px;width:100%;border:none;cursor:pointer;text-align:left;border-radius:20px;padding:10px 14px;margin:2px 0 14px;background:linear-gradient(180deg,#bfe6ff 0%,#dff3ff 52%,#9bd67f 53%,#7cc465 100%);box-shadow:0 6px 16px rgba(90,140,60,.25);-webkit-tap-highlight-color:transparent;outline:none;font-family:inherit}
+.pg-runbar-txt{flex:1;min-width:0;color:#5b3a1a}
+.pg-runbar-txt b{display:block;font-size:21px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.pg-runbar-txt small{display:block;font-size:12.5px;font-weight:700;color:#4a6b2f;margin-top:3px;white-space:nowrap}
+.pg-runbar-bear{flex:0 0 auto;width:86px;height:86px;pointer-events:none}
+.pg-runbar-mv{display:block;width:86px;height:86px;pointer-events:none}
+.pg-runbar-go{flex:0 0 auto;background:#ff8c42;color:#fff;font-weight:900;font-size:15px;padding:11px 16px;border-radius:999px;box-shadow:0 4px 10px rgba(255,140,66,.45);white-space:nowrap}
+.pg-runbar:active{transform:scale(.985)}
+.pg-run-stage{background:#bfe6ff}
+.pg-run-cv{position:absolute;inset:0;width:100%;height:100%}
+.pg-run-bear{display:block;position:absolute;bottom:4%;left:50%;width:132px;height:132px;margin-left:0;transform:translate(-50%,0);pointer-events:none;z-index:3;transition:none}
+.pg-run-hud{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(255,250,240,.92);color:#6c5437;font-weight:900;font-size:15px;padding:6px 16px;border-radius:999px;z-index:4;white-space:nowrap}
+.pg-run-ctrls{display:flex;gap:10px;margin-top:12px}
+.pg-run-ctrls button{flex:1;padding:14px 0;border:1px solid #f0ddc0;background:#fffaf0;border-radius:16px;color:#6c5437;font-size:16px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;font-family:inherit}
+.pg-run-ctrls button:active{background:#ffe9c9}
+html.dark .pg-run-ctrls button{background:#2a2118;border-color:#4a3a26;color:#ead7b8}
+@media(max-width:380px){.pg-runbar-txt b{font-size:18px}.pg-runbar-bear,.pg-runbar-mv{width:72px;height:72px}.pg-runbar-go{padding:9px 12px;font-size:14px}}
