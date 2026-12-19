@@ -1831,7 +1831,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
 
     /* 给茜茜的信封信：只对茜茜账号显示，考完不消失 */
     (function(){
-      var LETTER_USERS=['贾宽程'];
+      var LETTER_USERS=['茜茜'];
       function showLetter(){
       var st=document.createElement('style');st.textContent=
       '.ph-letter-env{position:absolute;top:62px;right:6px;z-index:6;width:58px;height:46px;border:0;background:none;cursor:pointer;animation:phEnvBob 2.2s ease-in-out infinite;padding:0;pointer-events:auto}'+
