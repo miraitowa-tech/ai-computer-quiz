@@ -1870,13 +1870,18 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '<p>好啦，不打扰你复习了。想聊天的时候就来戳戳我，我都在。</p>'+
       '<p class="sign">—— 轻松熊<br>2026.12.19</p><button type="button" class="close">收好啦</button></div>';
       document.body.appendChild(mask);
+
+      function letterToast(){var t=document.createElement('div');t.textContent='💌 信已存到个人主页，想看随时去那里打开';
+        t.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);background:rgba(91,70,50,.94);color:#fff;padding:12px 18px;border-radius:999px;font-size:14px;z-index:220;opacity:0;transition:all .35s ease;box-shadow:0 12px 30px rgba(80,55,25,.35);white-space:nowrap;max-width:92vw';
+        document.body.appendChild(t);requestAnimationFrame(function(){t.style.opacity='1';t.style.transform='translateX(-50%) translateY(0)'});
+        setTimeout(function(){t.style.opacity='0';t.style.transform='translateX(-50%) translateY(16px)';setTimeout(function(){t.remove()},400)},3400)}
       env.onclick=function(){env.classList.add('opening');var r=env.getBoundingClientRect();
         for(var i=0;i<5;i++){var h=document.createElement('div');h.className='ph-heart';h.textContent=['💛','🧡','🤎'][i%3];
         h.style.left=(r.left+6+Math.random()*40)+'px';h.style.top=(r.top-4)+'px';h.style.fontSize=(14+Math.random()*10)+'px';
         h.style.animationDelay=(i*0.09)+'s';document.body.appendChild(h);(function(el){setTimeout(function(){el.remove()},2200)})(h)}
         try{localStorage.setItem('phLetterReadV1','1')}catch(e){}var d=env.querySelector('.env-dot');if(d)d.remove();setTimeout(function(){mask.classList.add('open')},360)};
-      mask.querySelector('.close').onclick=function(){mask.classList.remove('open');env.remove()};
-      mask.onclick=function(e){if(e.target===mask){mask.classList.remove('open');env.remove()}};
+      mask.querySelector('.close').onclick=function(){var wasPet=env.isConnected;mask.classList.remove('open');env.remove();if(wasPet)letterToast()};
+      mask.onclick=function(e){if(e.target===mask){var wasPet=env.isConnected;mask.classList.remove('open');env.remove();if(wasPet)letterToast()}};
       }
       /* 向服务器核实登录账号，确认是茜茜本人才显示信封 */
       try{
