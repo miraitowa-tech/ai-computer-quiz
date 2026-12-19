@@ -308,19 +308,81 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '<div id="petAnger" aria-hidden="true">💢</div>' +
       '<div id="petNoseBubble" aria-hidden="true"></div>' +
       '<div id="petFallback">🐻</div><div id="petHit"></div>';
-    var mv = document.createElement('model-viewer');
-    mv.id = 'petModel';
-    mv.innerHTML = '<div slot="progress-bar"></div>'; /* 隐藏默认加载进度条横线 */
-    mv.setAttribute('alt', '轻松熊学习伙伴');
-    setOrbit('0deg 84deg 17.5m');
-    mv.setAttribute('field-of-view', '28deg');
-    mv.setAttribute('interaction-prompt', 'none');
-    mv.setAttribute('shadow-intensity', '0');
-    mv.setAttribute('exposure', '0.8');
-    mv.setAttribute('environment-intensity', '0.6');
-    mv.setAttribute('loading', 'eager');
-    mv.setAttribute('animation-crossfade-duration', '0.28');
+    /* v152.1: plush video bear (28 actions) replaces the GLB model-viewer.
+       Original GLB assets stay in the repo for rollback. Videos are stored
+       as .mp4.b64 text (same trick as rilakkuma.glb.b64) and decoded to
+       Blob URLs on demand; cream background is flood-fill keyed out so
+       the bear is transparent over any page colour. */
+    var mv = document.createElement('canvas');
+    mv.id = 'petModel'; mv.width = 270; mv.height = 360;
+    mv.setAttribute('role', 'img');
+    mv.setAttribute('aria-label', '轻松熊学习伙伴');
     dock.appendChild(mv);
+    var petVideo = document.createElement('video');
+    petVideo.muted = true; petVideo.playsInline = true;
+    petVideo.setAttribute('playsinline', ''); petVideo.setAttribute('webkit-playsinline', '');
+    petVideo.style.display = 'none';
+    dock.appendChild(petVideo);
+    var BEAR_ACTIONS = {
+      Idle:'idle', Wave:'wave', Happy:'happy', Heart:'heart', Trophy:'trophy',
+      Comfort:'comfort', Think:'think', SleepSit:'sleepsit', Yawn:'yawn',
+      Stretch:'stretch', HeadTilt:'headtilt', Shy:'shy', EarWiggle:'earwiggle',
+      HugBelly:'hugbelly', Clap:'clap', Cheer:'cheer', Sad:'sad',
+      CheerUp:'cheerup', Spin:'spin', Peek:'peek', Tantrum:'tantrum',
+      PlaySelf:'playself', ReadBook:'readbook', SitSwing:'sitswing',
+      LookAround:'lookaround', Offer:'offer', Nod:'nod', ShakeHead:'shakehead',
+      /* not yet generated (video quota): closest existing action stands in */
+      Blink:'idle', FaceRub:'shy', Surprise:'happy', Stomp:'tantrum',
+      Confused:'think', Proud:'trophy', RaiseHand:'wave', Point:'wave',
+      WriteNote:'readbook', Shrug:'headtilt', Sleep:'sleepsit',
+      WakeUp:'stretch', LieRest:'sleepsit'
+    };
+    var bearBlobCache = {}, bearLoadSeq = 0;
+    function bearVideoURL(file) {
+      if (bearBlobCache[file]) return Promise.resolve(bearBlobCache[file]);
+      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.1')
+        .then(function (r) { if (!r.ok) throw new Error('bear-' + r.status); return r.text(); })
+        .then(function (b64) {
+          var bin = atob(b64.replace(/\s+/g, ''));
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+          bearBlobCache[file] = url; return url;
+        });
+    }
+    /* flood-fill background removal: only background connected to the
+       edges becomes transparent, so the cream belly/muzzle stays. */
+    (function bearKeyLoop() {
+      var W = 270, H = 360;
+      var off = document.createElement('canvas'); off.width = W; off.height = H;
+      var octx = off.getContext('2d', { willReadFrequently: true });
+      var ctx = mv.getContext('2d');
+      var seen = new Uint8Array(W * H), stack = new Int32Array(W * H);
+      function frame() {
+        if (petVideo.readyState >= 2 && !document.hidden) {
+          octx.drawImage(petVideo, 0, 0, W, H);
+          var img = octx.getImageData(0, 0, W, H), d = img.data;
+          var br = 0, bg = 0, bb = 0, corners = [0, (W - 1) * 4, (H - 1) * W * 4, ((H - 1) * W + W - 1) * 4];
+          for (var ci = 0; ci < 4; ci++) { br += d[corners[ci]] / 4; bg += d[corners[ci] + 1] / 4; bb += d[corners[ci] + 2] / 4; }
+          var THR = 120;
+          function dist(i) { return Math.abs(d[i] - br) + Math.abs(d[i + 1] - bg) + Math.abs(d[i + 2] - bb); }
+          seen.fill(0); var sp = 0;
+          function seed(p) { if (!seen[p] && dist(p * 4) < THR) { seen[p] = 1; stack[sp++] = p; } }
+          var x, y;
+          for (x = 0; x < W; x++) { seed(x); seed((H - 1) * W + x); }
+          for (y = 0; y < H; y++) { seed(y * W); seed(y * W + W - 1); }
+          while (sp > 0) {
+            var p = stack[--sp], px = p % W, py = (p / W) | 0, dd = dist(p * 4);
+            d[p * 4 + 3] = dd < THR - 35 ? 0 : Math.round(255 * (dd - (THR - 35)) / 35);
+            if (px > 0) seed(p - 1); if (px < W - 1) seed(p + 1);
+            if (py > 0) seed(p - W); if (py < H - 1) seed(p + W);
+          }
+          ctx.clearRect(0, 0, W, H); ctx.putImageData(img, 0, 0);
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
     document.body.appendChild(dock);
     var bubble = dock.querySelector('#petBubble');
     var anger = dock.querySelector('#petAnger');
@@ -379,17 +441,18 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       clearTimeout(bubbleTimer);
       bubbleTimer = setTimeout(function () { bubble.classList.remove('show'); }, ms || 2600);
     }
-    function hasAnim(name) {
-      return ready && mv.availableAnimations && mv.availableAnimations.indexOf(name) >= 0;
-    }
+    function hasAnim(name) { return ready && !!BEAR_ACTIONS[name]; }
     function play(name, loop) {
       if (!hasAnim(name)) return false;
       currentAnim = name;
-      try {
-        mv.animationName = name;
-        mv.currentTime = 0;
-        mv.play({ repetitions: loop ? Infinity : 1 });
-      } catch (e) { return false; }
+      var seq = ++bearLoadSeq;
+      bearVideoURL(BEAR_ACTIONS[name]).then(function (url) {
+        if (seq !== bearLoadSeq) return; /* superseded by a newer action */
+        petVideo.loop = !!loop;
+        if (petVideo.src !== url) petVideo.src = url;
+        try { petVideo.currentTime = 0; } catch (e) {}
+        var pr = petVideo.play(); if (pr && pr.catch) pr.catch(function () {});
+      }).catch(function () { if (busy && !sleeping) toIdle(); });
       return true;
     }
     function showAnger() {
@@ -485,10 +548,10 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         if (next) act(next); else scheduleIdle();
       }, wait);
     }
-    mv.addEventListener('finished', function () { if (busy && !sleeping) toIdle(); });
+    petVideo.addEventListener('ended', function () { if (busy && !sleeping) toIdle(); });
     document.addEventListener('visibilitychange', function () {
       if (!ready) return;
-      if (document.hidden) { try { mv.pause(); } catch (e) {} }
+      if (document.hidden) { try { petVideo.pause(); } catch (e) {} }
       else if (sleeping) play('SleepSit', true);
       else if (!busy) play('Idle', true);
     });
@@ -513,7 +576,12 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     /* ---------- positioning ---------- */
     var lastOrbit = '';
     var stageYaw = 0; /* stage bear horizontal swipe rotation (deg) */
-    function setOrbit(o) { if (o !== lastOrbit) { lastOrbit = o; mv.setAttribute('camera-orbit', o); } }
+    function setOrbit(o) {
+      if (o === lastOrbit) return; lastOrbit = o;
+      var yaw = parseFloat(o) || 0;
+      var sx = Math.cos(yaw * Math.PI / 180);
+      mv.style.transform = 'scaleX(' + (Math.abs(sx) < 0.18 ? (sx < 0 ? -0.18 : 0.18) : sx).toFixed(3) + ')';
+    }
     function place() {
       if (manual) return;
       dock.classList.toggle('stage', view === 'pet');
@@ -734,115 +802,21 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       }, 380);
     });
 
-    /* ---------- model loading: multi-strategy for old iOS Safari ----------
-       Strategy order: SW-served binary .glb -> Blob -> data URI.
-       Each attempt has a timeout; final failure shows a diagnostic
-       bubble so the user can screenshot the reason code. */
-    function setSrc(src) { if (src) { window.__petModelSrc = src; if (mv.getAttribute('src') !== src) mv.setAttribute('src', src); } }
-    var loadAttempt = 0, loadTimer = null, diagCode = '', diagReported = false;
-    function reportDiag(result, code) {
-      if (diagReported) return; diagReported = true;
-      try {
-        var today = new Date().toISOString().slice(0, 10), rec = {};
-        try { rec = JSON.parse(localStorage.getItem('quizDiagReportV1') || '{}'); } catch (e) {}
-        if (rec.date !== today) rec = { date: today, count: 0 };
-        if (rec.count >= 8) return;
-        rec.count++; localStorage.setItem('quizDiagReportV1', JSON.stringify(rec));
-        var ua = navigator.userAgent || '';
-        var iosM = ua.match(/OS (\d+)[_.](\d+)(?:[_.](\d+))? like Mac OS X/);
-        var pathName = loadAttempt === 0 ? 'sw-glb' : loadAttempt === 1 ? 'blob' : loadAttempt === 2 ? 'datauri' : 'none';
-        fetch('https://quiz-api-proxy.pages.dev/diag', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-          body: JSON.stringify({
-            username: (function () { try { return localStorage.getItem('englishUsernameV1') || 'guest'; } catch (e) { return 'guest'; } })(),
-            result: result, code: code || '', path: pathName, ua: ua.slice(0, 300),
-            ios: iosM ? iosM[1] + '.' + iosM[2] + (iosM[3] ? '.' + iosM[3] : '') : '',
-            page: location.pathname + location.hash, ver: 101
-          })
-        }).catch(function () {});
-      } catch (e) {}
-    }
-    function webglOK() {
-      try {
-        var c = document.createElement('canvas');
-        return !!(window.WebGLRenderingContext &&
-          (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')));
-      } catch (e) { return false; }
-    }
-    function loadLibrary() {
-      if (window.customElements && customElements.get('model-viewer')) return Promise.resolve();
-      return new Promise(function (resolve, reject) {
-        var sc = document.createElement('script');
-        sc.type = 'module';
-        sc.src = prefix + 'assets/model-viewer.min.js?v=107';
-        sc.onload = function () {
-          /* module scripts execute async; wait for element definition */
-          var n = 0;
-          (function poll() {
-            if (window.customElements && customElements.get('model-viewer')) resolve();
-            else if (++n > 50) reject(new Error('lib-define'));
-            else setTimeout(poll, 200);
-          })();
-        };
-        sc.onerror = function () { reject(new Error('lib-load')); };
-        document.head.appendChild(sc);
-      });
-    }
-    function fetchB64() {
-      return fetch(prefix + 'assets/rilakkuma/rilakkuma.glb.b64?v=149', { cache: 'no-cache' })
-        .then(function (r) { if (!r.ok) throw new Error('b64-' + r.status); return r.text(); });
-    }
-    function tryStrategy(n) {
-      if (ready) return;
-      loadAttempt = n;
-      clearTimeout(loadTimer);
-      loadTimer = setTimeout(function () { if (!ready) tryStrategy(n + 1); }, 15000);
-      if (n === 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
-        /* SW intercepts this and serves decoded binary GLB (no Blob) */
-        setSrc(prefix + 'assets/rilakkuma/rilakkuma.glb?v=149');
-      } else if (n <= 1) {
-        fetchB64().then(function (b64) {
-          var bin = atob(b64.replace(/\s+/g, ''));
-          var bytes = new Uint8Array(bin.length);
-          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          if (!ready) setSrc(URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' })));
-        }).catch(function (e) { diagCode = String(e && e.message || e); tryStrategy(n + 1); });
-      } else if (n === 2) {
-        fetchB64().then(function (b64) {
-          if (!ready) setSrc('data:model/gltf-binary;base64,' + b64.replace(/\s+/g, ''));
-        }).catch(function (e) { diagCode = String(e && e.message || e); tryStrategy(n + 1); });
-      } else {
-        clearTimeout(loadTimer);
-        reportDiag('fail', diagCode || 'model');
-        if (!ready && typeof say === 'function') {
-          say('小熊没加载出来，刷新试试（已自动上报）', 12000);
-        }
-      }
-    }
-    mv.addEventListener('error', function () {
-      diagCode = 'model-err' + loadAttempt;
-      if (!ready) tryStrategy(loadAttempt + 1);
-    });
-    mv.addEventListener('load', function () {
-      ready = true;
-      reportDiag('ok', '');
-      clearTimeout(loadTimer);
-      dock.classList.add('loaded');
-      place();
-      if (view === 'home') act('Peek');
-      else toIdle();
-    });
+    /* ---------- video bear loading ---------- */
     function load() {
-      if (!webglOK()) { diagCode = 'webgl'; tryStrategy(99); return; }
-      loadLibrary().then(function () { tryStrategy(0); })
-        .catch(function (e) {
-          diagCode = String(e && e.message || e);
-          /* one retry with cache-bust, old iOS may hold a bad cached lib */
-          setTimeout(function () {
-            loadLibrary().then(function () { tryStrategy(0); })
-              .catch(function () { tryStrategy(99); });
-          }, 3000);
+      bearVideoURL('idle').then(function () {
+        ready = true;
+        dock.classList.add('loaded');
+        place();
+        /* warm the most-used actions in the background */
+        ['wave', 'happy', 'peek', 'comfort'].forEach(function (f) {
+          setTimeout(function () { bearVideoURL(f).catch(function () {}); }, 1200);
         });
+        if (view === 'home') act('Peek');
+        else toIdle();
+      }).catch(function () {
+        say('小熊没加载出来，刷新试试', 12000);
+      });
     }
     place();
     load();
