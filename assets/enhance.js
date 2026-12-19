@@ -580,7 +580,9 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       if (o === lastOrbit) return; lastOrbit = o;
       var yaw = parseFloat(o) || 0;
       var sx = Math.cos(yaw * Math.PI / 180);
-      mv.style.transform = 'scaleX(' + (Math.abs(sx) < 0.18 ? (sx < 0 ? -0.18 : 0.18) : sx).toFixed(3) + ')';
+      /* flat video bear: gentle turn illusion, never squash to a sliver */
+      var mag = 0.62 + 0.38 * Math.abs(sx);
+      mv.style.transform = 'scaleX(' + ((sx < 0 ? -mag : mag)).toFixed(3) + ')';
     }
     function place() {
       if (manual) return;
