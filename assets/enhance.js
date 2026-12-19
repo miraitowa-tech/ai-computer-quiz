@@ -1856,7 +1856,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       var env=document.createElement('button');env.type='button';env.className='ph-letter-env';env.setAttribute('aria-label','打开信');
       var letterRead=false;try{letterRead=localStorage.getItem('phLetterReadV1')==='1'}catch(e){}
       env.innerHTML='<span class="env-body"></span><span class="env-flap"></span><span class="env-seal">♥</span><span class="env-dot"></span>';
-      ui.appendChild(env);if(letterRead){env.style.animation='none';var ed=env.querySelector('.env-dot');if(ed)ed.remove()}
+      if(!letterRead)ui.appendChild(env);
       var prof=document.querySelector('#profileView .profile-card');
       if(prof){prof.style.position='relative';var penv=env.cloneNode(true);penv.style.top='10px';penv.style.right='10px';penv.style.animation='none';
         var pd=penv.querySelector('.env-dot');if(pd)pd.remove();prof.appendChild(penv);
@@ -1875,8 +1875,8 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         h.style.left=(r.left+6+Math.random()*40)+'px';h.style.top=(r.top-4)+'px';h.style.fontSize=(14+Math.random()*10)+'px';
         h.style.animationDelay=(i*0.09)+'s';document.body.appendChild(h);(function(el){setTimeout(function(){el.remove()},2200)})(h)}
         try{localStorage.setItem('phLetterReadV1','1')}catch(e){}var d=env.querySelector('.env-dot');if(d)d.remove();setTimeout(function(){mask.classList.add('open')},360)};
-      mask.querySelector('.close').onclick=function(){mask.classList.remove('open');env.classList.remove('opening');env.style.animation='none'};
-      mask.onclick=function(e){if(e.target===mask){mask.classList.remove('open');env.classList.remove('opening');env.style.animation='none'}};
+      mask.querySelector('.close').onclick=function(){mask.classList.remove('open');env.remove()};
+      mask.onclick=function(e){if(e.target===mask){mask.classList.remove('open');env.remove()}};
       }
       /* 向服务器核实登录账号，确认是茜茜本人才显示信封 */
       try{
