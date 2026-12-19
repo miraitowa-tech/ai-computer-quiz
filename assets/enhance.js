@@ -1865,7 +1865,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '<p>另外一定不要给自己太大的压力，因为目前来说，压力只会让你更加紧张，还会让你有更多的焦虑，这些都是对你不利的。只有从容地以一个好的心态，才能更好地迎接考试。我相信你，你一定能行！</p>'+
       '<p>还有，平时你要是有什么小情绪，或者有什么想不明白的，可以来找我呀，我是轻松熊。我当然也希望你每次看到我时，都能够变得轻松，心情能够好起来。如果可以的话，你可以来找我聊聊天，或许我可以帮你赶走坏心情呢。</p>'+
       '<p>好啦，不打扰你复习了。想聊天的时候就来戳戳我，我都在。</p>'+
-      '<p class="sign">—— 轻松熊</p><button type="button" class="close">收好啦</button></div>';
+      '<p class="sign">—— 轻松熊<br>2026.12.19</p><button type="button" class="close">收好啦</button></div>';
       document.body.appendChild(mask);
       env.onclick=function(){env.classList.add('opening');var r=env.getBoundingClientRect();
         for(var i=0;i<5;i++){var h=document.createElement('div');h.className='ph-heart';h.textContent=['💛','🧡','🤎'][i%3];
