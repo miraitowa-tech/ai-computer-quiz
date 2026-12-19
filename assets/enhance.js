@@ -1829,6 +1829,65 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '<span class="ph-plate-dish" id="phPlateDish"><img class="ph-plate-img" id="phPlateImg" alt=""><span class="ph-plate-food" id="phPlateFood"></span></span><small id="phPlateLabel">投喂</small></button>';
     stage.appendChild(ui);
 
+    /* 给茜茜的信封信：只对茜茜账号显示，考完不消失 */
+    (function(){
+      var LETTER_USERS=['贾宽程','茜茜'];
+      function showLetter(){
+      var st=document.createElement('style');st.textContent=
+      '.ph-letter-env{position:absolute;top:62px;right:6px;z-index:6;width:58px;height:46px;border:0;background:none;cursor:pointer;animation:phEnvBob 2.2s ease-in-out infinite;padding:0;pointer-events:auto}'+
+      '@keyframes phEnvBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}'+
+      '.ph-letter-env .env-body{position:absolute;inset:6px 0 0;border-radius:7px;background:linear-gradient(160deg,#fffdf6,#ffe9c4);box-shadow:0 10px 20px rgba(150,100,40,.35),inset 0 -8px 14px rgba(210,160,90,.35)}'+
+      '.ph-letter-env .env-flap{position:absolute;left:0;right:0;top:6px;height:24px;background:linear-gradient(180deg,#ffd9a0,#f7bd72);clip-path:polygon(0 0,100% 0,50% 100%);transition:transform .35s ease,opacity .35s;transform-origin:top center}'+
+      '.ph-letter-env.opening{animation:none}.ph-letter-env.opening .env-flap{transform:rotateX(150deg);opacity:.3}'+
+      '.ph-letter-env .env-seal{position:absolute;left:50%;top:23px;transform:translate(-50%,-50%);width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d8a,#e86a5e 70%);box-shadow:0 3px 7px rgba(190,70,55,.5);color:#fff;font-size:10px;line-height:19px;text-align:center}'+
+      '.ph-letter-env .env-dot{position:absolute;right:-2px;top:0;width:12px;height:12px;border-radius:50%;background:#e86a5e;border:2px solid #fff}'+
+      '.ph-letter-mask{position:fixed;inset:0;background:rgba(80,58,35,.42);display:none;align-items:center;justify-content:center;padding:18px;z-index:200}'+
+      '.ph-letter-mask.open{display:flex}'+
+      '.ph-letter{position:relative;color:#5b4632;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background-image:repeating-linear-gradient(180deg,transparent 0 30px,rgba(233,184,114,.28) 30px 31px),linear-gradient(180deg,#fffdf4,#fff6e3);max-width:430px;width:100%;border-radius:6px 22px 8px 20px;padding:52px 26px 20px;box-shadow:0 24px 60px rgba(80,55,25,.3);max-height:86dvh;overflow:auto;animation:phLetterUp .7s cubic-bezier(.2,.9,.3,1.12)}'+
+      '@keyframes phLetterUp{0%{transform:translateY(38vh) scale(.6) rotate(-3deg);opacity:0}60%{opacity:1}80%{transform:translateY(-8px) scale(1.01)}100%{transform:none;opacity:1}}'+
+      '.ph-letter:before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%) rotate(-2deg);width:110px;height:26px;background:repeating-linear-gradient(45deg,rgba(255,183,165,.75) 0 10px,rgba(255,205,190,.75) 10px 20px)}'+
+      '.ph-letter .stamp{position:absolute;top:10px;right:14px;width:38px;height:44px;background:#fff;border:2px dashed #e9b872;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:20px;transform:rotate(5deg)}'+
+      '.ph-letter p{line-height:31px;font-size:15.5px;margin:0;text-indent:2em}.ph-letter .to{font-weight:700;font-size:17px;text-indent:0}'+
+      '.ph-letter .sign{text-align:right;color:#9a7d5f;text-indent:0}'+
+      '.ph-letter .close{margin-top:14px;width:100%;padding:12px;border:0;border-radius:12px;background:#e9b872;color:#fff;font-size:15px;cursor:pointer}'+
+      '.ph-heart{position:fixed;z-index:210;pointer-events:none;animation:phFloatUp 1.4s ease-out forwards}'+
+      '@keyframes phFloatUp{0%{transform:translateY(0);opacity:0}25%{opacity:1}100%{transform:translateY(-120px) rotate(12deg);opacity:0}}';
+      document.head.appendChild(st);
+      var env=document.createElement('button');env.type='button';env.className='ph-letter-env';env.setAttribute('aria-label','打开信');
+      var letterRead=false;try{letterRead=localStorage.getItem('phLetterReadV1')==='1'}catch(e){}
+      env.innerHTML='<span class="env-body"></span><span class="env-flap"></span><span class="env-seal">♥</span>'+(letterRead?'':'<span class="env-dot"></span>');
+      if(letterRead)env.style.animation='none';
+      ui.appendChild(env);
+      var mask=document.createElement('div');mask.className='ph-letter-mask';
+      mask.innerHTML='<div class="ph-letter"><div class="stamp">🐻</div><p class="to">茜茜：</p>'+
+      '<p>你好呀，大学第一学期马上就要结束了。最近是不是要面临即将到来的考试，你会不会为此感到压力或者苦恼呢？</p>'+
+      '<p>放轻松，高考那么难的考试你都过来了，这个对你来说也只是小 case。我知道你平时上课可能没怎么听，大部分同学都是这样的，只要最后这几天认真看看，相信你一定可以做到的。</p>'+
+      '<p>另外一定不要给自己太大的压力，因为目前来说，压力只会让你更加紧张，还会让你有更多的焦虑，这些都是对你不利的。只有从容地以一个好的心态，才能更好地迎接考试。我相信你，你一定能行！</p>'+
+      '<p>还有，平时你要是有什么小情绪，或者有什么想不明白的，可以来找我呀，我是轻松熊。我当然也希望你每次看到我时，都能够变得轻松，心情能够好起来。如果可以的话，你可以来找我聊聊天，或许我可以帮你赶走坏心情呢。</p>'+
+      '<p>好啦，不打扰你复习了。想聊天的时候就来戳戳我，我都在。</p>'+
+      '<p class="sign">—— 轻松熊</p><button type="button" class="close">收好啦</button></div>';
+      document.body.appendChild(mask);
+      env.onclick=function(){env.classList.add('opening');var r=env.getBoundingClientRect();
+        for(var i=0;i<5;i++){var h=document.createElement('div');h.className='ph-heart';h.textContent=['💛','🧡','🤎'][i%3];
+        h.style.left=(r.left+6+Math.random()*40)+'px';h.style.top=(r.top-4)+'px';h.style.fontSize=(14+Math.random()*10)+'px';
+        h.style.animationDelay=(i*0.09)+'s';document.body.appendChild(h);(function(el){setTimeout(function(){el.remove()},2200)})(h)}
+        try{localStorage.setItem('phLetterReadV1','1')}catch(e){}var d=env.querySelector('.env-dot');if(d)d.remove();setTimeout(function(){mask.classList.add('open')},360)};
+      mask.querySelector('.close').onclick=function(){mask.classList.remove('open');env.classList.remove('opening')};
+      mask.onclick=function(e){if(e.target===mask){mask.classList.remove('open');env.classList.remove('opening')}};
+      }
+      /* 向服务器核实登录账号，确认是茜茜本人才显示信封 */
+      try{
+        if(/[?&]letter=1/.test(location.search)){showLetter()}
+        else{
+          var tok=localStorage.getItem('englishAccountSessionV1')||'';
+          if(tok){fetch('https://quiz-api-proxy.pages.dev/auth/me',{headers:{'Authorization':'Bearer '+tok}})
+            .then(function(r){return r.ok?r.json():null})
+            .then(function(me){if(me&&LETTER_USERS.indexOf((me.username||'').trim())>=0)showLetter()})
+            .catch(function(){})}
+        }
+      }catch(e){}
+    })();
+
     var earn = document.createElement('section');
     earn.id = 'petEarn'; earn.className = 'pet-earn';
     earn.innerHTML = '<button type="button" class="pet-earn-head" id="petEarnHead">' +
