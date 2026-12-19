@@ -576,14 +576,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     /* ---------- positioning ---------- */
     var lastOrbit = '';
     var stageYaw = 0; /* stage bear horizontal swipe rotation (deg) */
-    function setOrbit(o) {
-      if (o === lastOrbit) return; lastOrbit = o;
-      var yaw = parseFloat(o) || 0;
-      var sx = Math.cos(yaw * Math.PI / 180);
-      /* flat video bear: gentle turn illusion, never squash to a sliver */
-      var mag = 0.62 + 0.38 * Math.abs(sx);
-      mv.style.transform = 'scaleX(' + ((sx < 0 ? -mag : mag)).toFixed(3) + ')';
-    }
+    function setOrbit(o) { lastOrbit = o; mv.style.transform = ''; } /* video bear does not rotate */
     function place() {
       if (manual) return;
       dock.classList.toggle('stage', view === 'pet');
