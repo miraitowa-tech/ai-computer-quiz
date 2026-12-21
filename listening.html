@@ -28,34 +28,41 @@ html.dark .q-play-dur{color:#5f4a2c}
 .transcript-body p:last-child{margin-bottom:2px}
 .result-transcript{margin-top:18px;background:#f2f5ed;border-radius:14px;padding:8px 14px}
 .result-transcript .transcript-body{border-top-color:#d8e2d5}
+mark.key-mark{background:#ffe600;color:inherit;padding:0 2px;border-radius:2px}
+.mark-btn{border:1.5px solid #d9c84a!important;background:#fffbe6!important;color:#7a6a00!important;font-weight:800}
+.mark-btn.on{background:#ffe600!important;color:#4a3f00!important;border-color:#ffe600!important}
+html.dark mark.key-mark{background:#ffe600;color:#2b2400}
 </style><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: https://quiz-api-proxy.pages.dev https://raw.githubusercontent.com https://unpkg.com https://api.open-meteo.com https://ipapi.co; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="英语听力训练：Unit 1–6，含间隔复习与云端同步。">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="英语题库"><meta name="theme-color" content="#b98a4a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/enhance.css?v=152.2.7">
-</head><body><main class="wrap"><header class="topbar"><a class="back-home" href="english.html#home" aria-label="返回首页">‹ 返回</a><div class="topbar-title">🎧 Further Listening</div><span class="muted">Unit 1–6</span><div class="topbar-actions"></div></header>
+<link rel="stylesheet" href="assets/enhance.css?v=152.2.8">
+</head><body><main class="wrap"><header class="topbar"><a class="back-home" href="english.html#home" aria-label="返回首页">‹ 返回</a><div class="topbar-title" id="pageTitle">🎧 Further Listening</div><span class="muted" id="pageSub">Unit 1–6</span><div class="topbar-actions"><button type="button" class="mark-btn hidden" id="markBtn" aria-pressed="false">🖍️ 标记</button></div></header>
 <section id="home" class="card"><div class="row"><label>内容</label><select id="listenScope" class="speed"><option value="all">全部内容</option></select><span class="grow"></span><button type="button" id="listenShuffle" class="enhance-btn">🔀 打乱顺序</button><button type="button" id="listenRestart" class="enhance-btn">重新开始</button></div><div id="unitGrid" class="unitgrid" style="margin-top:13px"></div></section>
 <section id="work" class="hidden"><div class="row" style="margin:10px 2px"><button class="back" id="backHome">← 所有单元</button><span class="grow"></span><button type="button" class="back" id="sectionRestart">↻ 重新开始本章</button><span class="locked" id="stateLabel">答题中</span></div>
 <div class="card"><div class="row"><strong id="sectionTitle">Unit 1 · Conversation</strong><span class="grow"></span><span class="muted" id="countLabel"></span></div>
 </div>
 <div class="card transcript-card" id="transcriptCard"><button type="button" class="transcript-btn" id="transcriptBtn" aria-expanded="false">📖 听力原文<span class="t-arrow" id="transcriptArrow">展开 ▾</span></button><div class="transcript-body hidden" id="transcriptBody"></div></div>
-<div class="player-dock"><div class="player" id="player">
+<div class="player-dock" id="playerDock"><div class="player" id="player">
 <div class="player-row"><button class="play" id="playBtn" aria-label="播放">▶</button><span class="time" id="currentTime">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放进度"><span class="time" id="duration">--:--</span><select id="speed" class="speed" aria-label="播放速度"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></div>
 <div class="player-row"><button type="button" class="enhance-btn" id="articleBtn">🎧 文章</button><button type="button" class="enhance-btn" id="skipBack">⏪ 5秒</button><button type="button" class="enhance-btn" id="skipFwd">5秒 ⏩</button><button type="button" class="enhance-btn loop-btn" id="loopBtn" aria-pressed="false">🔁 循环精听</button><span class="grow"></span><span class="player-status" id="playerStatus" role="status"></span></div>
 <audio id="audio" preload="metadata"></audio>
 </div></div>
-<div class="card" id="questionCard"><div class="row"><strong>听力问题</strong><span class="grow"></span><span class="muted" id="progressLabel"></span></div><div id="questions"></div><button class="submit" id="submitBtn" disabled>完成本部分并查看成绩</button><div class="muted" style="text-align:center;margin-top:8px">本部分独立评分；提交后答案将锁定。</div></div>
+<div class="card" id="questionCard"><div class="row"><strong id="questionHeading">听力问题</strong><span class="grow"></span><span class="muted" id="progressLabel"></span></div><div id="questions"></div><button class="submit" id="submitBtn" disabled>完成本部分并查看成绩</button><div class="muted" id="submitNote" style="text-align:center;margin-top:8px">本部分独立评分；提交后答案将锁定。</div></div>
 <div id="result" class="card hidden"></div></section><div id="homePanelSlot"></div><div class="footer">登录后听力记录同步到云端，换设备也能恢复 · 祝你练习顺利</div></main>
 <nav class="bottom-nav" aria-label="主导航"><a href="english.html#home"><span class="bn-icon">🏠</span>首页</a><a href="english.html#pet"><span class="bn-icon">🐻</span>轻松熊</a><a href="english.html#review"><span class="bn-icon">📚</span>复习本</a><a href="english.html#profile"><span class="bn-icon">👤</span>个人</a></nav>
-<script src="assets/data/listening-data.js"></script>
+<script src="assets/data/listening-data.js?v=152.2.8"></script>
 <script>
 
 const AUDIO_BASE="assets/audio/"; /* 真裁剪：文章12个 + 每题46个 mp3（仓库内 .mp3.b64 文本存放，fetch 后解码为 blob 播放） */
 const STORE="englishListeningStateV1";
 const state=(()=>{try{return JSON.parse(localStorage.getItem(STORE)||"{}")}catch(e){return {}}})();
-const $=id=>document.getElementById(id);let current=null,answers={},submitted=false,qIndex=0,showAns={};
+const $=id=>document.getElementById(id);let current=null,answers={},submitted=false,qIndex=0,showAns={},memorize=false;
+const MODE=new URLSearchParams(location.search).get("mode")==="news"?"news":"further";
+const SECTIONS=MODE==="news"?NEWS_DATA:DATA;
+if(MODE==="news"){document.title="News Report · Unit 1–5";$("pageTitle").textContent="🗞️ News Report";$("pageSub").textContent="Unit 1–5 · 无音频"}
 function save(){localStorage.setItem(STORE,JSON.stringify(state))}
-function key(s){return "unit"+s.unit+"_"+s.part.toLowerCase()}
+function key(s){return "unit"+s.unit+"_"+s.part.toLowerCase().replace(/\s+/g,"_")}
 function audioFile(s,name){return AUDIO_BASE+key(s)+"_"+name+".mp3.b64"}
 /* 每题时长（秒，仅用于按钮标注；实际播放的是裁好的题目 mp3 文件） */
 const Q_DUR={unit1_conversation:[6.66,5.49,3.78,5.03],unit1_passage:[9.55,6.26,7.46,9.99],
@@ -106,27 +113,63 @@ function restartSection(s,stay){if(!confirm("重新开始 Unit "+s.unit+" · "+s
 let listenOrder=null,listenScope='all';
 function renderHome(){
  const grid=$("unitGrid");grid.innerHTML="";
- let list=DATA.map((s,i)=>i).filter(i=>listenScope==='all'||DATA[i].unit===+listenScope);
+ let list=SECTIONS.map((s,i)=>i).filter(i=>listenScope==='all'||SECTIONS[i].unit===+listenScope);
  if(listenScope==='all'&&listenOrder)list=listenOrder.filter(i=>list.includes(i));
- list.forEach(i=>{const s=DATA[i],k=key(s),done=isDone(k);const card=document.createElement("div");card.className="unit";const b=document.createElement("button");b.type="button";b.className="unit-main";b.innerHTML="<strong>Unit "+s.unit+" · "+s.part+"</strong><small>"+s.questions.length+" questions · "+(done?"已完成":"尚未完成")+"</small>";b.onclick=()=>openSection(s);const r=document.createElement("button");r.type="button";r.className="unit-restart";r.textContent="↻ 重新开始";r.setAttribute("aria-label","重新开始 Unit "+s.unit+" "+s.part);r.onclick=e=>{e.stopPropagation();restartSection(s,false)};card.append(b,r);grid.appendChild(card)});
+ list.forEach(i=>{const s=SECTIONS[i],k=key(s),done=isDone(k);const card=document.createElement("div");card.className="unit";const b=document.createElement("button");b.type="button";b.className="unit-main";b.innerHTML="<strong>Unit "+s.unit+" · "+s.part+"</strong><small>"+s.questions.length+" questions · "+(done?"已完成":"尚未完成")+"</small>";b.onclick=()=>openSection(s);const r=document.createElement("button");r.type="button";r.className="unit-restart";r.textContent="↻ 重新开始";r.setAttribute("aria-label","重新开始 Unit "+s.unit+" "+s.part);r.onclick=e=>{e.stopPropagation();restartSection(s,false)};card.append(b,r);grid.appendChild(card)});
 }
-(function(){const sel=$("listenScope");[...new Set(DATA.map(s=>s.unit))].forEach(u=>sel.add(new Option('Unit '+u,u)));
+(function(){const sel=$("listenScope");[...new Set(SECTIONS.map(s=>s.unit))].forEach(u=>sel.add(new Option('Unit '+u,u)));
  sel.onchange=()=>{listenScope=sel.value;$("listenShuffle").classList.toggle('hidden',listenScope!=='all');renderHome()};
- $("listenShuffle").onclick=()=>{listenOrder=DATA.map((_,i)=>i);for(let i=listenOrder.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[listenOrder[i],listenOrder[j]]=[listenOrder[j],listenOrder[i]]}renderHome()};
- $("listenRestart").onclick=()=>{if(!confirm('重新开始全部听力？这将清除 12 个部分的答题记录。'))return;DATA.forEach(s=>{state[key(s)]={cleared:true,completedAt:new Date().toISOString()}});save();renderHome()};})();
+ $("listenShuffle").onclick=()=>{listenOrder=SECTIONS.map((_,i)=>i);for(let i=listenOrder.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[listenOrder[i],listenOrder[j]]=[listenOrder[j],listenOrder[i]]}renderHome()};
+ $("listenRestart").onclick=()=>{if(!confirm('重新开始全部'+(MODE==='news'?' News Report':'听力')+'？这将清除 '+SECTIONS.length+' 个部分的答题记录。'))return;SECTIONS.forEach(s=>{state[key(s)]={cleared:true,completedAt:new Date().toISOString()}});save();renderHome()};})();
+function appendOptionText(span,q,j,reveal){
+ const opt=q.options[j];
+ if(!reveal||!q.mark||j!==q.markOption){span.textContent=opt;return}
+ const idx=opt.toLowerCase().indexOf(q.mark.toLowerCase());
+ if(idx<0){span.textContent=opt;return}
+ span.append(document.createTextNode(opt.slice(0,idx)));
+ const m=document.createElement("mark");m.className="key-mark";m.textContent=opt.slice(idx,idx+q.mark.length);span.append(m,document.createTextNode(opt.slice(idx+q.mark.length)));
+}
+function optionHtml(q,j,reveal){
+ const opt=q.options[j];
+ if(!reveal||!q.mark||j!==q.markOption)return escHtml(opt);
+ const idx=opt.toLowerCase().indexOf(q.mark.toLowerCase());if(idx<0)return escHtml(opt);
+ return escHtml(opt.slice(0,idx))+'<mark class="key-mark">'+escHtml(opt.slice(idx,idx+q.mark.length))+'</mark>'+escHtml(opt.slice(idx+q.mark.length));
+}
+function updateModeUI(){
+ const b=$("markBtn");b.classList.toggle("hidden",!current);b.classList.toggle("on",memorize);
+ b.setAttribute("aria-pressed",String(memorize));b.textContent=memorize?"🖍️ 背题中":"🖍️ 标记";
+ $("submitBtn").classList.toggle("hidden",submitted||memorize);
+ $("submitNote").classList.toggle("hidden",submitted||memorize);
+ if(current)$("stateLabel").textContent=memorize?"背题模式 · 不计分":submitted?"已提交 · 答案已锁定":"答题中";
+}
 function openSection(s){
- current=s;qIndex=0;showAns={};const k=key(s);submitted=isDone(k);answers=submitted?(state[k].answers||{}):{};
+ current=s;qIndex=0;showAns={};memorize=false;const k=key(s);submitted=isDone(k);answers=submitted?(state[k].answers||{}):{};
  $("home").classList.add("hidden");$("work").classList.remove("hidden");$("result").classList.add("hidden");
- $("sectionTitle").textContent="Unit "+s.unit+" · "+s.part;$("countLabel").textContent=s.questions.length+" 题";renderTranscript();
+ $("sectionTitle").textContent="Unit "+s.unit+" · "+s.part;$("countLabel").textContent=s.questions.length+" 题";$("questionHeading").textContent=s.noAudio?"题目":"听力问题";$("playerDock").classList.toggle("hidden",!!s.noAudio);renderTranscript();updateModeUI();
  $("stateLabel").textContent=submitted?"已提交 · 答案已锁定":"答题中";
- const a=$("audio");sectionSeq++;stopQuestion();a.pause();a.loop=false;let lb=$("loopBtn");if(lb){lb.setAttribute("aria-pressed","false");lb.classList.remove("primary")}a.removeAttribute("src");a.load();a.playbackRate=Number($("speed").value)||1;$("playBtn").textContent="▶";$("seek").value=0;$("currentTime").textContent="0:00";$("duration").textContent="--:--";$("playerStatus").textContent="音频加载中…";refreshAudioUI();
+ const a=$("audio");sectionSeq++;stopQuestion();a.pause();a.loop=false;let lb=$("loopBtn");if(lb){lb.setAttribute("aria-pressed","false");lb.classList.remove("primary")}a.removeAttribute("src");a.load();a.playbackRate=Number($("speed").value)||1;$("playBtn").textContent="▶";$("seek").value=0;$("currentTime").textContent="0:00";$("duration").textContent="--:--";$("playerStatus").textContent=s.noAudio?"":"音频加载中…";refreshAudioUI();
  const sec=sectionSeq;
- loadAudioBlob(audioFile(s,"article")).then(url=>{if(sec!==sectionSeq)return;
+ if(!s.noAudio)loadAudioBlob(audioFile(s,"article")).then(url=>{if(sec!==sectionSeq)return;
   a.src=url;a.load();a.playbackRate=Number($("speed").value)||1})
  .catch(()=>{if(sec===sectionSeq)$("playerStatus").textContent="音频加载失败，请检查网络后重新进入本部分"});
- renderQuestions();$("questionCard").classList.toggle("hidden",submitted);$("submitBtn").classList.toggle("hidden",submitted);if(submitted)renderResult();
+ renderQuestions();$("questionCard").classList.toggle("hidden",submitted);updateModeUI();if(submitted)renderResult();
+}
+function renderMemorize(){
+ const root=$("questions");root.innerHTML="";
+ current.questions.forEach((q,i)=>{
+  const block=document.createElement("div");block.className="question";
+  const h=document.createElement("div");h.className="qtitle";h.textContent=(i+1)+". "+q.q;block.appendChild(h);
+  q.options.forEach((opt,j)=>{const b=document.createElement("button");b.className="choice";b.disabled=true;
+   if(j===q.answer)b.classList.add("correct");
+   const l=document.createElement("span");l.className="letter";l.textContent="ABCD"[j];
+   const tt=document.createElement("span");appendOptionText(tt,q,j,true);b.append(l,tt);block.appendChild(b)});
+  const line=document.createElement("div");line.className="answerline";line.textContent="正确答案："+"ABCD"[q.answer];block.appendChild(line);
+  root.appendChild(block);
+ });
+ $("progressLabel").textContent="背题模式 · 不计分";updateModeUI();
 }
 function renderQuestions(){
+ if(memorize){renderMemorize();return}
  const root=$("questions");root.innerHTML="";
  const i=Math.min(qIndex,current.questions.length-1),q=current.questions[i];
  const chosen=answers[i];const block=document.createElement("div");block.className="question";
@@ -136,15 +179,15 @@ function renderQuestions(){
  pb.onclick=()=>playQuestion(i);
  const pd=document.createElement("span");pd.className="q-play-dur";
  const qd=(Q_DUR[key(current)]||[])[i];pd.textContent=qd?"约 "+Math.round(qd)+" 秒":"";
- prow.append(pb,pd);block.appendChild(prow);
+ prow.append(pb,pd);if(!current.noAudio)block.appendChild(prow);
  const h=document.createElement("div");h.className="qtitle";
- const qspan=document.createElement("span");qspan.textContent=(i+1)+". "+q.q;qspan.style.display="none";
+ const qspan=document.createElement("span");qspan.textContent=(i+1)+". "+q.q;qspan.style.display=current.noAudio?"":"none";
  const eye=document.createElement("button");eye.type="button";eye.className="eye-btn";eye.textContent="👁️";eye.title="显示/隐藏题目";eye.setAttribute("aria-label","显示或隐藏题目");
  const hint=document.createElement("span");hint.className="eye-hint";hint.textContent=(i+1)+". 听音频答题，点眼睛看题目";
  eye.onclick=()=>{const show=qspan.style.display==="none";qspan.style.display=show?"":"none";hint.style.display=show?"none":"";eye.textContent=show?"🙈":"👁️"};
- h.append(eye,hint,qspan);block.appendChild(h);
+ if(current.noAudio)h.append(qspan);else h.append(eye,hint,qspan);block.appendChild(h);
  q.options.forEach((opt,j)=>{const b=document.createElement("button");b.className="choice";if(chosen===j)b.classList.add("selected");if(submitted){b.disabled=true;if(j===q.answer)b.classList.add("correct");if(chosen===j&&chosen!==q.answer)b.classList.add("wrong")}
- const l=document.createElement("span");l.className="letter";l.textContent="ABCD"[j];const tt=document.createElement("span");tt.textContent=opt;b.append(l,tt);b.onclick=()=>{if(submitted)return;answers[i]=j;renderQuestions()};block.appendChild(b)});
+ const l=document.createElement("span");l.className="letter";l.textContent="ABCD"[j];const tt=document.createElement("span");appendOptionText(tt,q,j,submitted||!!showAns[i]);b.append(l,tt);b.onclick=()=>{if(submitted)return;answers[i]=j;renderQuestions()};block.appendChild(b)});
  const ansBtn=document.createElement("button");ansBtn.type="button";ansBtn.className="back";ansBtn.style.marginTop="10px";
  ansBtn.textContent=showAns[i]?"收起答案":"显示答案";
  ansBtn.onclick=()=>{showAns[i]=!showAns[i];renderQuestions()};
@@ -157,25 +200,30 @@ function renderQuestions(){
  const next=document.createElement("button");next.className="back";next.textContent="下一题 →";next.disabled=i===current.questions.length-1;next.onclick=()=>{qIndex=Math.min(current.questions.length-1,i+1);renderQuestions()};
  nav.append(prev,pos,next);block.appendChild(nav);
  root.appendChild(block);refreshAudioUI();
- const n=Object.keys(answers).length;$("progressLabel").textContent="已作答 "+n+" / "+current.questions.length;$("submitBtn").disabled=submitted||n!==current.questions.length;
+ const n=Object.keys(answers).length;$("progressLabel").textContent="已作答 "+n+" / "+current.questions.length;$("submitBtn").disabled=submitted||memorize||n!==current.questions.length;updateModeUI();
 }
-function finish(){if(submitted||Object.keys(answers).length!==current.questions.length)return;const total=current.questions.length;const score=current.questions.reduce((n,q,i)=>n+(answers[i]===q.answer?1:0),0);const record={answers:{...answers},score,total,completedAt:new Date().toISOString()};state[key(current)]=record;save();
+function finish(){if(memorize||submitted||Object.keys(answers).length!==current.questions.length)return;const total=current.questions.length;const score=current.questions.reduce((n,q,i)=>n+(answers[i]===q.answer?1:0),0);const record={answers:{...answers},score,total,completedAt:new Date().toISOString()};state[key(current)]=record;save();
  try{const es=JSON.parse(localStorage.getItem("englishQuizStateV1")||"{}");es.wrong=es.wrong||[];
  current.questions.forEach((q,i)=>{if(answers[i]!==q.answer){const wk="l:"+current.unit+"-"+current.part+"-Q"+(i+1);if(!es.wrong.includes(wk))es.wrong.push(wk)}});
- localStorage.setItem("englishQuizStateV1",JSON.stringify(es))}catch(e){}try{window.__petReact&&window.__petReact(total?score/total:0,score===total?3:0)}catch(e){}submitted=true;$("stateLabel").textContent="已提交 · 答案已锁定";$("submitBtn").classList.add("hidden");renderQuestions();$("questionCard").classList.add("hidden");renderResult();renderHome()}
+ localStorage.setItem("englishQuizStateV1",JSON.stringify(es))}catch(e){}try{window.__petReact&&window.__petReact(total?score/total:0,score===total?3:0)}catch(e){}submitted=true;updateModeUI();renderQuestions();$("questionCard").classList.add("hidden");renderResult();renderHome()}
 function renderResult(){
  const r=state[key(current)];if(!r||r.cleared)return;const box=$("result");box.classList.remove("hidden");
  let review='<div class="row"><strong>逐题核对</strong><span class="grow"></span><span class="locked">答案已锁定</span></div>';
- current.questions.forEach((q,i)=>{const mine=r.answers[i];const qd=(Q_DUR[key(current)]||[])[i];review+='<div class="question"><div class="q-play-row"><button type="button" class="q-play-btn" data-qplay="'+i+'" aria-label="只听第'+(i+1)+'题的题目音频">🔊 听第'+(i+1)+'题</button><span class="q-play-dur">'+(qd?'约 '+Math.round(qd)+' 秒':'')+'</span></div><div class="qtitle">'+(i+1)+'. '+q.q+'</div><div class="answerline">我的答案：'+(mine===undefined?'未作答':'ABCD'[mine])+'　正确答案：'+'ABCD'[q.answer]+'</div>';q.options.forEach((opt,j)=>{let cls='choice';if(j===q.answer)cls+=' correct';if(j===mine&&mine!==q.answer)cls+=' wrong';review+='<div class="'+cls+'" style="cursor:default"><span class="letter">'+'ABCD'[j]+'</span><span>'+opt+'</span></div>'});review+='</div>'});
- const idx=DATA.indexOf(current),hasNext=idx>=0&&idx<DATA.length-1;
+ current.questions.forEach((q,i)=>{const mine=r.answers[i];const qd=(Q_DUR[key(current)]||[])[i];review+='<div class="question">'+(current.noAudio?'':'<div class="q-play-row"><button type="button" class="q-play-btn" data-qplay="'+i+'" aria-label="只听第'+(i+1)+'题的题目音频">🔊 听第'+(i+1)+'题</button><span class="q-play-dur">'+(qd?'约 '+Math.round(qd)+' 秒':'')+'</span></div>')+'<div class="qtitle">'+(i+1)+'. '+q.q+'</div><div class="answerline">我的答案：'+(mine===undefined?'未作答':'ABCD'[mine])+'　正确答案：'+'ABCD'[q.answer]+'</div>';q.options.forEach((opt,j)=>{let cls='choice';if(j===q.answer)cls+=' correct';if(j===mine&&mine!==q.answer)cls+=' wrong';review+='<div class="'+cls+'" style="cursor:default"><span class="letter">'+'ABCD'[j]+'</span><span>'+optionHtml(q,j,true)+'</span></div>'});review+='</div>'});
+ const idx=SECTIONS.indexOf(current),hasNext=idx>=0&&idx<SECTIONS.length-1;
  const actions='<div class="result-actions"><button type="button" class="redo-btn">↻ 再做一遍</button><button type="button" class="next-btn"'+(hasNext?'':' disabled')+'>'+(hasNext?'下一章节 →':'已是最后一章')+'</button></div>';
- box.innerHTML='<div class="resulthead"><div class="muted">本部分成绩</div><div class="score">'+r.score+' / '+r.total+'</div><span class="locked">已提交</span></div>'+actions+review+transcriptHtml()+'<div class="summary"><strong>听力内容梗概</strong><div style="margin-top:6px">'+current.summary+'</div></div>'+actions+'<div class="row" style="margin-top:14px"><button class="back" id="returnHome">返回单元列表</button></div>';
+ box.innerHTML='<div class="resulthead"><div class="muted">本部分成绩</div><div class="score">'+r.score+' / '+r.total+'</div><span class="locked">已提交</span></div>'+actions+review+transcriptHtml()+(current.summary?'<div class="summary"><strong>听力内容梗概</strong><div style="margin-top:6px">'+current.summary+'</div></div>':'')+actions+'<div class="row" style="margin-top:14px"><button class="back" id="returnHome">返回单元列表</button></div>';
  box.querySelectorAll(".redo-btn").forEach(b=>b.onclick=()=>{state[key(current)]={cleared:true,completedAt:new Date().toISOString()};save();renderHome();openSection(current);window.scrollTo({top:0,behavior:"smooth"})});
- box.querySelectorAll(".next-btn").forEach(b=>b.onclick=()=>{if(hasNext){openSection(DATA[idx+1]);window.scrollTo({top:0,behavior:"smooth"})}});
+ box.querySelectorAll(".next-btn").forEach(b=>b.onclick=()=>{if(hasNext){openSection(SECTIONS[idx+1]);window.scrollTo({top:0,behavior:"smooth"})}});
  $("transcriptCard").classList.add("hidden");box.querySelectorAll("[data-transcript-toggle]").forEach(b=>bindTranscriptToggle(b,b.nextElementSibling,b.querySelector(".t-arrow")));box.querySelectorAll("[data-qplay]").forEach(b=>b.onclick=()=>playQuestion(+b.getAttribute("data-qplay")));refreshAudioUI();
- $("returnHome").onclick=()=>{$("audio").pause();stopQuestion();sectionSeq++;$("work").classList.add("hidden");$("home").classList.remove("hidden");renderHome()}
+ $("returnHome").onclick=()=>{memorize=false;current=null;updateModeUI();$("audio").pause();stopQuestion();sectionSeq++;$("work").classList.add("hidden");$("home").classList.remove("hidden");renderHome()}
 }
-$("submitBtn").onclick=finish;$("sectionRestart").onclick=()=>{if(current)restartSection(current,true)};$("backHome").onclick=()=>{if(!submitted&&Object.keys(answers).length){if(!confirm("退出本部分？当前未提交答案不会保存。"))return} $("audio").pause();stopQuestion();sectionSeq++;$("work").classList.add("hidden");$("home").classList.remove("hidden");renderHome()};
+$("markBtn").onclick=()=>{if(!current)return;memorize=!memorize;updateModeUI();
+ if(memorize){$("result").classList.add("hidden");$("questionCard").classList.remove("hidden");renderQuestions()}
+ else if(submitted){$("questionCard").classList.add("hidden");renderResult()}
+ else renderQuestions();
+ window.scrollTo({top:0,behavior:"smooth"})};
+$("submitBtn").onclick=finish;$("sectionRestart").onclick=()=>{if(current)restartSection(current,true)};$("backHome").onclick=()=>{if(!submitted&&!memorize&&Object.keys(answers).length){if(!confirm("退出本部分？当前未提交答案不会保存。"))return} memorize=false;current=null;updateModeUI();$("audio").pause();stopQuestion();sectionSeq++;$("work").classList.add("hidden");$("home").classList.remove("hidden");renderHome()};
 function toggleArticle(){const a=$("audio");
  if(a.paused){stopQuestion();$("playerStatus").textContent="";
   a.play().catch(()=>{$("playerStatus").textContent="音频暂时无法播放，请检查网络后重试";$("playBtn").textContent="▶";refreshAudioUI()})}
@@ -205,5 +253,5 @@ function bindTranscriptToggle(btn,body,arrow){if(!btn||!body)return;btn.onclick=
 function renderTranscript(){const card=$("transcriptCard");if(!card)return;card.classList.toggle("hidden",submitted||!current||!current.transcript);const body=$("transcriptBody");body.innerHTML=transcriptParas();body.classList.add("hidden");$("transcriptBtn").setAttribute("aria-expanded","false");$("transcriptArrow").textContent="展开 ▾"}
 bindTranscriptToggle($("transcriptBtn"),$("transcriptBody"),$("transcriptArrow"));
 renderHome();
-</script><script src="assets/enhance.js?v=152.2.7"></script>
+</script><script src="assets/enhance.js?v=152.2.8"></script>
 </body></html>
