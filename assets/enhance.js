@@ -798,6 +798,38 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     });
 
     /* ---------- video bear loading ---------- */
+    /* v152.2.7: bear diagnostic report, once per page load.
+       First playable frame -> ok; fetch/video error or 20s timeout -> fail.
+       Silent on any reporting error; never blocks answering. */
+    var diagSent = false;
+    function reportDiag(result, code) {
+      if (diagSent) return;
+      diagSent = true;
+      try {
+        var un = '';
+        try { un = (localStorage.getItem('englishUsernameV1') || '').trim(); } catch (e) {}
+        var ua = navigator.userAgent || '';
+        var iosM = ua.match(/OS (\d+[._]\d+(?:[._]\d+)?)/);
+        var body = JSON.stringify({
+          username: un || 'guest',
+          result: result,
+          code: String(code || '').slice(0, 50),
+          path: 'bear-video/idle',
+          ua: ua.slice(0, 300),
+          ios: iosM ? iosM[1].replace(/_/g, '.') : '',
+          page: page === 'listening.html' ? 'listening' : 'english'
+        });
+        fetch('https://quiz-api-proxy.pages.dev/diag', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: body,
+          keepalive: true
+        }).catch(function () {});
+      } catch (e) {}
+    }
+    petVideo.addEventListener('canplay', function () { reportDiag('ok', 'canplay'); });
+    petVideo.addEventListener('error', function () { reportDiag('fail', 'video-error'); }, true);
+    setTimeout(function () { if (!ready) reportDiag('fail', 'timeout-20s'); }, 20000);
     function load() {
       bearVideoURL('idle').then(function () {
         ready = true;
@@ -809,7 +841,8 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         });
         if (view === 'home') act('Peek');
         else toIdle();
-      }).catch(function () {
+      }).catch(function (err) {
+        reportDiag('fail', (err && err.message) || 'load-error');
         say('小熊没加载出来，刷新试试', 12000);
       });
     }
