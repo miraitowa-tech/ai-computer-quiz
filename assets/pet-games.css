@@ -166,10 +166,11 @@ html.dark .pg-restart{background:#2a2118;border-color:#4a3a26}
 .pg-gate-btn:active{transform:scale(.96)}
 @keyframes pg-gate-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 .pg-gate-sub{color:#fff;font-weight:800;font-size:16px;text-shadow:0 2px 6px rgba(60,35,10,.6)}
-.pg-bear3d{pointer-events:none;background:transparent;--poster-color:transparent}
+.pg-bear3d{position:relative;display:block;pointer-events:none;background:transparent}
+.pg-bear-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .pg-bear-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;line-height:1}
 html.dark .pg-bear3d,html.dark .pg-ico3d{filter:invert(1) hue-rotate(180deg)}
-/* 戳熊 GLB 实例池 */
+/* 戳熊视频熊实例池 */
 .pg-hole{z-index:2}
 .pg-bearpool{position:absolute;z-index:1;overflow:hidden;pointer-events:none;visibility:hidden}
 .pg-bearpool.show{visibility:visible}
@@ -182,14 +183,13 @@ html.dark .pg-bear3d,html.dark .pg-ico3d{filter:invert(1) hue-rotate(180deg)}
 .pg-bearpool.sleeping .pg-mole-zzz{display:block}
 .pg-hammer{opacity:0}
 .pg-hammer.idle{opacity:.95}
-/* 洗澡 GLB 熊 + 浴缸前壁 */
+/* 洗澡视频熊 + 浴缸前壁 */
 .pg-bath-bear{position:absolute;bottom:-5%;width:32%;height:30%;z-index:2;pointer-events:none;transition:transform .35s ease}/* 落回浴缸里坐好，腿在前壁后 */
 .pg-bath-bear.heart{z-index:4;transform:translateY(-7%)}/* 爱心时只微抬，不悬空，爱心完整显示 */
-.pg-bear3d::part(default-progress-bar){display:none!important}
 .pg-bath-bear .pg-bear3d-bath{width:100%;height:100%}
 .pg-tub-front{position:absolute;bottom:0;width:38%;height:11.5%;z-index:3;pointer-events:none;border-radius:14px 14px 26px 26px;background:linear-gradient(#ffffff,#dceefb 55%,#b9d9f2);border:3px solid #9fc6e8;box-shadow:0 8px 16px rgba(70,110,150,.35),inset 0 3px 5px #fff;overflow:hidden}
 .pg-tub-water{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(rgba(110,200,250,.85),rgba(35,120,210,.9));transition:height .5s ease}
-/* 钓鱼左下角侧面 GLB 熊 */
+/* 钓鱼左下角视频熊 */
 .pg-fish-bear{position:absolute;left:-3%;bottom:2%;width:44%;height:48%;z-index:2;pointer-events:none}
 .pg-fish-bear .pg-bear3d-fish{width:100%;height:100%}
 .pg-fish-stage canvas{z-index:1}
@@ -358,8 +358,8 @@ html.dark .pg-result-back{background:#3a2c18;border-color:#6b5226!important;colo
 html.dark .pg-result-remain{border-top-color:#6b5226}
 
 .pg-rest-bear{width:150px;height:150px;margin:0 auto;pointer-events:none}
-.pg-rest-bear model-viewer{display:block;width:100%;height:100%;background:transparent;--poster-color:transparent;pointer-events:none}
-html.dark .pg-rest-bear model-viewer{filter:none}
+.pg-rest-bear .pg-bear3d{display:block;width:100%;height:100%;pointer-events:none}
+html.dark .pg-rest-bear .pg-bear3d{filter:none}
 
 /* 轻松熊快跑长条入口（八个小游戏上方）+ 跑酷舞台 */
 .pg-runbar{display:flex;align-items:center;gap:8px;width:100%;border:none;cursor:pointer;text-align:left;border-radius:20px;padding:10px 14px;margin:2px 0 14px;background:linear-gradient(180deg,#bfe6ff 0%,#dff3ff 52%,#9bd67f 53%,#7cc465 100%);box-shadow:0 6px 16px rgba(90,140,60,.25);-webkit-tap-highlight-color:transparent;outline:none;font-family:inherit}
