@@ -2041,14 +2041,32 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         });
       })();
       }
-      /* 向服务器核实登录账号，确认是茜茜本人才显示信封与信件 */
-      try{
-        var tok=localStorage.getItem('englishAccountSessionV1')||'';
-        if(tok){fetch('https://quiz-api-proxy.pages.dev/auth/me',{headers:{'Authorization':'Bearer '+tok}})
+      /* 向服务器核实登录账号，确认是茜茜本人才显示信封与信件。
+         只在登录令牌变化时重新核实（刚登录不用刷新就能看到信封，
+         退出/换账号立刻隐藏）；令牌不变不重复请求，不刷登录统计。 */
+      var lastLetterTok=null;
+      function hideLetter(){
+        var mb=document.getElementById('phMailbox');if(mb)mb.remove();
+        document.querySelectorAll('.ph-letter-env,.ph-letter-mask').forEach(function(el){el.remove()});
+      }
+      function checkLetter(){
+        var tok='';
+        try{tok=localStorage.getItem('englishAccountSessionV1')||''}catch(e){}
+        if(tok===lastLetterTok)return;
+        lastLetterTok=tok;
+        if(!tok){hideLetter();return}
+        fetch('https://quiz-api-proxy.pages.dev/auth/me',{headers:{'Authorization':'Bearer '+tok}})
           .then(function(r){return r.ok?r.json():null})
-          .then(function(me){if(me&&LETTER_USERS.indexOf((me.username||'').trim())>=0)showLetter()})
-          .catch(function(){})}
-      }catch(e){}
+          .then(function(me){
+            if(lastLetterTok!==tok)return;
+            if(me&&LETTER_USERS.indexOf((me.username||'').trim())>=0)showLetter();
+            else hideLetter();
+          })
+          .catch(function(){});
+      }
+      checkLetter();
+      setInterval(checkLetter,3000);
+      document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkLetter()});
     })();
 
     var earn = document.createElement('section');
