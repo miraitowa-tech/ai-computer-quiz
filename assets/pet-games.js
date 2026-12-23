@@ -27,6 +27,43 @@
     WriteNote:'readbook', Shrug:'headtilt', Sleep:'sleepsit',
     WakeUp:'stretch', LieRest:'sleepsit'
   };
+  /* v152.2.15: 快跑本体仍是 Three.js 3D 跑酷，需要 GLB 模型地址。
+     v152.2.14 移除 model-viewer 小游戏熊时误删了 resolveModelSrc
+     定义，快跑 loadBear 一调用就抛错、永远卡在“正在热身”。
+     这里恢复该函数（仅快跑使用），并带失败回调避免无限等待。 */
+  var modelSrcCache = null, modelSrcWaiters = [];
+  function resolveModelSrc(cb, errCb) {
+    if (modelSrcCache) { cb(modelSrcCache); return; }
+    if (window.__petModelSrc) { modelSrcCache = window.__petModelSrc; cb(modelSrcCache); return; }
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      modelSrcCache = 'assets/rilakkuma/rilakkuma.glb?v=143'; cb(modelSrcCache); return;
+    }
+    modelSrcWaiters.push({ cb: cb, errCb: errCb });
+    if (modelSrcWaiters.length > 1) return;
+    var tries = 0;
+    (function poll() {
+      if (window.__petModelSrc) {
+        modelSrcCache = window.__petModelSrc;
+        modelSrcWaiters.forEach(function (w) { w.cb(modelSrcCache); }); modelSrcWaiters = [];
+      } else if (++tries < 20) setTimeout(poll, 300);
+      else if (window.fetch) fetch('assets/rilakkuma/rilakkuma.glb.b64?v=143', { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error('glb-' + r.status); return r.text(); })
+        .then(function (b64) {
+          var bin = atob(b64.replace(/\s+/g, ''));
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          modelSrcCache = URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
+          modelSrcWaiters.forEach(function (w) { w.cb(modelSrcCache); }); modelSrcWaiters = [];
+        }).catch(function () {
+          var ws = modelSrcWaiters; modelSrcWaiters = [];
+          ws.forEach(function (w) { if (w.errCb) w.errCb(); });
+        });
+      else {
+        var ws2 = modelSrcWaiters; modelSrcWaiters = [];
+        ws2.forEach(function (w) { if (w.errCb) w.errCb(); });
+      }
+    })();
+  }
   var bearBlobCache = {}, bearBlobWaiters = {};
   function bearVideoURL(file, cb) {
     if (bearBlobCache[file]) { cb(bearBlobCache[file]); return; }
@@ -3066,6 +3103,18 @@
       if (bones.root) bones.root.position.set(0, 0.02, 0);
     }
     function loadBear() {
+      var settled = false;
+      var loadTimer = setTimeout(function () {
+        if (settled || bearReady) return;
+        settled = true; initing = false;
+        loadTxt.textContent = '热身有点久，检查网络后点开始跑重试';
+      }, 20000);
+      function loadFail() {
+        if (settled) return;
+        settled = true; clearTimeout(loadTimer); initing = false;
+        loadTxt.textContent = '轻松熊模型没加载出来，点开始跑重试';
+      }
+      try {
       resolveModelSrc(function (src) {
         new THREE.GLTFLoader().load(src, function (gltf) {
           bear = gltf.scene;
@@ -3081,16 +3130,15 @@
           bearGroup.add(bear);
           mixer = new THREE.AnimationMixer(bear);
           gltf.animations.forEach(function (clip) { actions[clip.name] = mixer.clipAction(clip); });
+          settled = true; clearTimeout(loadTimer);
           bearReady = true;
           playClip('Wave');
           loadingEl.classList.add('pgr-done');
           state = 'title';
           startLoop();
-        }, undefined, function () {
-          loadTxt.textContent = '轻松熊模型没加载出来，点开始跑重试';
-          initing = false;
-        });
-      });
+        }, undefined, loadFail);
+      }, loadFail);
+      } catch (e) { loadFail(); }
     }
     function ensureInit() {
       if (inited) {
