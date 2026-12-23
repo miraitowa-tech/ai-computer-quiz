@@ -50,10 +50,27 @@
     } catch (e) { return false; }
     return true;
   }
+  /* v152.2.13: v152.1 视频熊替换桌宠 GLB 后 model-viewer 库不再随
+     页面加载，小游戏里的 <model-viewer> 成了未定义标签、熊永远不
+     显示（戳熊大作战只有锤子和计时）。首次用熊时懒加载该库，
+     加载完成前先用 🐻 兜底，游戏立刻能玩。 */
+  var mvLibLoading = false;
+  function ensureModelViewer() {
+    if (window.customElements && customElements.get('model-viewer')) return;
+    if (mvLibLoading) return;
+    mvLibLoading = true;
+    var s = document.createElement('script');
+    s.src = 'assets/model-viewer.min.js?v=152.2.13';
+    s.onload = function () { mvLibLoading = false; };
+    s.onerror = function () { mvLibLoading = false; };
+    document.head.appendChild(s);
+  }
   function bear3d(cls, anim) {
+    ensureModelViewer();
     var mv = document.createElement('model-viewer');
     mv.className = 'pg-bear3d ' + (cls || '');
-    mv.innerHTML = '<div slot="progress-bar"></div>'; /* 隐藏默认加载进度条横线 */
+    mv.innerHTML = '<div slot="progress-bar"></div>' +
+      '<div class="pg-bear-fallback">🐻</div>'; /* 隐藏默认加载进度条横线 */
     mv.setAttribute('alt', '轻松熊3D模型');
     mv.setAttribute('camera-orbit', '0deg 84deg 17.5m');
     mv.setAttribute('field-of-view', '28deg');
@@ -66,7 +83,11 @@
     mv.setAttribute('disable-zoom', '');
     mv.setAttribute('disable-pan', '');
     mv.dataset.anim = anim || 'Idle';
-    mv.addEventListener('load', function () { bearPlay(mv, mv.dataset.anim, true); });
+    mv.addEventListener('load', function () {
+      var fb = mv.querySelector('.pg-bear-fallback');
+      if (fb) fb.remove();
+      bearPlay(mv, mv.dataset.anim, true);
+    });
     resolveModelSrc(function (src) { if (!mv.getAttribute('src')) mv.setAttribute('src', src); });
     return mv;
   }

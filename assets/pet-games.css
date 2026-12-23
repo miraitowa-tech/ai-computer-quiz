@@ -167,6 +167,7 @@ html.dark .pg-restart{background:#2a2118;border-color:#4a3a26}
 @keyframes pg-gate-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 .pg-gate-sub{color:#fff;font-weight:800;font-size:16px;text-shadow:0 2px 6px rgba(60,35,10,.6)}
 .pg-bear3d{pointer-events:none;background:transparent;--poster-color:transparent}
+.pg-bear-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;line-height:1}
 html.dark .pg-bear3d,html.dark .pg-ico3d{filter:invert(1) hue-rotate(180deg)}
 /* 戳熊 GLB 实例池 */
 .pg-hole{z-index:2}
