@@ -69,7 +69,7 @@
     if (bearBlobCache[file]) { cb(bearBlobCache[file]); return; }
     if (bearBlobWaiters[file]) { bearBlobWaiters[file].push(cb); return; }
     bearBlobWaiters[file] = [cb];
-    fetch('assets/bear-video/' + file + '.mp4.b64?v=152.2.25')
+    fetch('assets/bear-video/' + file + '.mp4.b64?v=152.2.26')
       .then(function (r) { if (!r.ok) throw new Error('bear-' + r.status); return r.text(); })
       .then(function (b64) {
         var bin = atob(b64.replace(/\s+/g, ''));

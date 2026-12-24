@@ -189,6 +189,8 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
  function token(){try{return localStorage.getItem('englishAccountSessionV1')||''}catch(e){return ''}}
  function storeKey(u){return 'petChatHistoryV1:'+u.toLowerCase()}
  function unreadKey(u){return 'petChatUnreadV1:'+u.toLowerCase()}
+ function fmtTime(ts){ts=+ts||0;if(!ts)return '';const d=new Date(ts);if(isNaN(d))return '';const now=new Date();const pad=n=>String(n).padStart(2,'0');const hm=pad(d.getHours())+':'+pad(d.getMinutes());if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate())return hm;if(d.getFullYear()===now.getFullYear())return (d.getMonth()+1)+'月'+d.getDate()+'日 '+hm;return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+hm}
+ function fillRow(row,role,text,ts){row.textContent=text;const t=fmtTime(ts);if(t){const sp=document.createElement('span');sp.className='pet-chat-time';sp.textContent=t;sp.style.cssText='display:block;margin-top:3px;font-size:11px;line-height:1.2;color:#a08b7a;text-align:'+(role==='user'?'right':'left');row.appendChild(sp)}}
  let dot=null;
  function ensureDot(){if(dot)return dot;const btn=document.querySelector('.bottom-nav [data-view="pet"]');if(!btn)return null;btn.style.position='relative';dot=document.createElement('span');dot.id='petUnreadDot';dot.setAttribute('aria-label','轻松熊有新消息');dot.style.cssText='position:absolute;top:5px;right:calc(50% - 19px);width:11px;height:11px;border-radius:50%;background:#e86a5e;border:2px solid #fff;box-shadow:0 2px 6px rgba(190,70,55,.45);z-index:3;display:none;pointer-events:none';btn.appendChild(dot);return dot}
  function renderDot(){const d=ensureDot();if(!d)return;let on=false;try{on=window.__petProactiveAllowed===true&&!!currentUser&&localStorage.getItem(unreadKey(currentUser))==='1'}catch(e){}d.style.display=on?'block':'none'}
@@ -196,17 +198,17 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
  function setUnread(on){if(!currentUser)return;try{if(on)localStorage.setItem(unreadKey(currentUser),'1');else localStorage.removeItem(unreadKey(currentUser))}catch(e){}renderDot()}
  function inPetView(){const v=document.getElementById('petView');return v&&!v.classList.contains('hidden')}
  document.addEventListener('quiz-view',e=>{if(e.detail==='pet'){setUnread(false);box.scrollTop=box.scrollHeight}});
- window.__petProactiveMessage=function(text){if(window.__petProactiveAllowed!==true)return false;refreshUser();if(!currentUser||!text)return false;const msg={role:'assistant',content:String(text),proactive:1,pos:history.length,ts:Date.now()};history.push(msg);history=history.slice(-KEEP);save();add('assistant',msg.content);try{localStorage.setItem('petLastProactiveV1:'+currentUser.toLowerCase(),String(Date.now()))}catch(e){}if(!inPetView())setUnread(true);else setUnread(false);return true};
+ window.__petProactiveMessage=function(text){if(window.__petProactiveAllowed!==true)return false;refreshUser();if(!currentUser||!text)return false;const msg={role:'assistant',content:String(text),proactive:1,pos:history.length,ts:Date.now()};history.push(msg);history=history.slice(-KEEP);save();add('assistant',msg.content,'',msg.ts);try{localStorage.setItem('petLastProactiveV1:'+currentUser.toLowerCase(),String(Date.now()))}catch(e){}if(!inPetView())setUnread(true);else setUnread(false);return true};
 
  function save(){if(!currentUser)return;try{localStorage.setItem(storeKey(currentUser),JSON.stringify(history.slice(-KEEP)))}catch(e){}}
- function loadLocal(u){try{const a=JSON.parse(localStorage.getItem(storeKey(u))||'[]');return Array.isArray(a)?a.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').map(m=>({role:m.role,content:m.content,...(m.proactive?{proactive:1,pos:+m.pos||0,ts:+m.ts||0}:{})})).slice(-KEEP):[]}catch(e){return []}}
+ function loadLocal(u){try{const a=JSON.parse(localStorage.getItem(storeKey(u))||'[]');return Array.isArray(a)?a.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').map(m=>({role:m.role,content:m.content,...(+m.ts?{ts:+m.ts}:{}),...(m.proactive?{proactive:1,pos:+m.pos||0}:{})})).slice(-KEEP):[]}catch(e){return []}}
  function render(){
   box.innerHTML='';
   if(!history.length){const d=document.createElement('div');d.className='pet-chat-empty';d.textContent='今天有什么想和轻松熊说的？我在这里听着呢 🍮';box.appendChild(d);return}
-  history.forEach(m=>{const row=document.createElement('div');row.className='pet-chat-msg '+m.role;row.textContent=m.content;box.appendChild(row)});
+  history.forEach(m=>{const row=document.createElement('div');row.className='pet-chat-msg '+m.role;fillRow(row,m.role,m.content,m.ts);box.appendChild(row)});
   box.scrollTop=box.scrollHeight;
  }
- function add(role,text,extra){const empty=box.querySelector('.pet-chat-empty');if(empty)empty.remove();const row=document.createElement('div');row.className='pet-chat-msg '+role+(extra?' '+extra:'');row.textContent=text;box.appendChild(row);box.scrollTop=box.scrollHeight;return row}
+ function add(role,text,extra,ts){const empty=box.querySelector('.pet-chat-empty');if(empty)empty.remove();const row=document.createElement('div');row.className='pet-chat-msg '+role+(extra?' '+extra:'');fillRow(row,role,text,ts);box.appendChild(row);box.scrollTop=box.scrollHeight;return row}
  function loginHint(){status.textContent='先去个人页登录账号，回来就能聊天啦。';login.classList.remove('hidden')}
  login.addEventListener('click',()=>{if(typeof switchView==='function')switchView('profile')});
  async function syncFromServer(u){
@@ -217,7 +219,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
    const data=await res.json();
    if(uname()!==u||currentUser!==u)return;
    if(data&&Array.isArray(data.messages)&&data.messages.length){
-    const server=data.messages.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string');
+    const server=data.messages.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').map(m=>({role:m.role,content:m.content,...(+m.ts?{ts:+m.ts}:{})}));const localTs={};history.forEach(m=>{if(+m.ts)localTs[m.role+'\u0001'+m.content]=+m.ts});server.forEach(m=>{if(!m.ts&&localTs[m.role+'\u0001'+m.content])m.ts=localTs[m.role+'\u0001'+m.content]});
     const pros=history.filter(m=>m.proactive);
     history=server.slice();
     pros.forEach(pm=>{if(!history.some(m=>m.role==='assistant'&&m.content===pm.content))history.splice(Math.min(pm.pos||history.length,history.length),0,pm)});
@@ -243,8 +245,8 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
   refreshUser();
   const t=token();
   if(!t||!currentUser){loginHint();return}
-  setUnread(false);history.push({role:'user',content});history=history.slice(-KEEP);save();
-  add('user',content);input.value='';send.disabled=true;status.textContent='轻松熊正在认真想……';login.classList.add('hidden');
+  setUnread(false);const userTs=Date.now();history.push({role:'user',content,ts:userTs});history=history.slice(-KEEP);save();
+  add('user',content,'',userTs);input.value='';send.disabled=true;status.textContent='轻松熊正在认真想……';login.classList.add('hidden');
   if(typeof window.__petAct==='function')window.__petAct('Think');
   const typing=add('assistant','轻松熊想一想……','typing');
   try{
@@ -254,8 +256,8 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
    if(res.status===401){history.pop();save();render();status.textContent='登录状态失效啦，请重新登录后再聊。';login.classList.remove('hidden');return}
    if(res.status===429){history.pop();save();render();status.textContent='聊得有点投入啦，歇一会儿再来找我吧。';return}
    if(!res.ok||!data.ok||typeof data.reply!=='string')throw new Error('chat_failed');
-   history.push({role:'assistant',content:data.reply});history=history.slice(-KEEP);save();
-   add('assistant',data.reply);status.textContent='轻松熊陪你聊着呢。聊天记录会保存，用于改进陪伴体验。';
+   const replyTs=Date.now();history.push({role:'assistant',content:data.reply,ts:replyTs});history=history.slice(-KEEP);save();
+   add('assistant',data.reply,'',replyTs);status.textContent='轻松熊陪你聊着呢。聊天记录会保存，用于改进陪伴体验。';
    if(typeof window.__petAct==='function'){const acts=['Happy','EarWiggle','HeadTilt','Wave'];window.__petAct(acts[Math.floor(Math.random()*acts.length)])}
   }catch(e){typing.remove();history.pop();save();render();status.textContent='刚才网络打了个盹，等会儿再试试吧。'}
   finally{send.disabled=false;input.focus()}
@@ -267,7 +269,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/think-emoji.js?v=95"></script><script src="assets/enhance.js?v=152.2.25"></script><script src="assets/fish-icons.js?v=152"></script><script src="assets/game-sfx.js?v=152"></script><script src="assets/pet-games.js?v=152.2.25"></script>
+</script><script src="assets/think-emoji.js?v=95"></script><script src="assets/enhance.js?v=152.2.26"></script><script src="assets/fish-icons.js?v=152"></script><script src="assets/game-sfx.js?v=152"></script><script src="assets/pet-games.js?v=152.2.26"></script>
 <button id="pwaInstall" style="position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:59;padding:8px 13px;border:0;border-radius:999px;background:#7a9e5f;color:#fff;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.2)">📲 安装到桌面</button>
 <script>
 (function(){var deferred=null,btn=document.getElementById('pwaInstall');
