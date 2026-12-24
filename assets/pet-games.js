@@ -22,10 +22,10 @@
     CheerUp:'cheerup', Spin:'spin', Peek:'peek', Tantrum:'tantrum',
     PlaySelf:'playself', ReadBook:'readbook', SitSwing:'sitswing',
     LookAround:'lookaround', Offer:'offer', Nod:'nod', ShakeHead:'shakehead',
-    Blink:'idle', FaceRub:'shy', Surprise:'happy', Stomp:'tantrum',
-    Confused:'think', Proud:'trophy', RaiseHand:'wave', Point:'wave',
-    WriteNote:'readbook', Shrug:'headtilt', Sleep:'sleepsit',
-    WakeUp:'stretch', LieRest:'sleepsit'
+    Blink:'blink', FaceRub:'facerub', Surprise:'surprise', Stomp:'stomp',
+    Confused:'confused', Proud:'proud', RaiseHand:'raisehand', Point:'point',
+    WriteNote:'writenote', Shrug:'shrug', Sleep:'sleep',
+    WakeUp:'wakeup', LieRest:'lierest'
   };
   /* v152.2.15: 快跑本体仍是 Three.js 3D 跑酷，需要 GLB 模型地址。
      v152.2.14 移除 model-viewer 小游戏熊时误删了 resolveModelSrc
@@ -69,7 +69,7 @@
     if (bearBlobCache[file]) { cb(bearBlobCache[file]); return; }
     if (bearBlobWaiters[file]) { bearBlobWaiters[file].push(cb); return; }
     bearBlobWaiters[file] = [cb];
-    fetch('assets/bear-video/' + file + '.mp4.b64?v=152.1')
+    fetch('assets/bear-video/' + file + '.mp4.b64?v=152.2.18')
       .then(function (r) { if (!r.ok) throw new Error('bear-' + r.status); return r.text(); })
       .then(function (b64) {
         var bin = atob(b64.replace(/\s+/g, ''));

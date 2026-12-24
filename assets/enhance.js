@@ -308,7 +308,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '<div id="petAnger" aria-hidden="true">💢</div>' +
       '<div id="petNoseBubble" aria-hidden="true"></div>' +
       '<div id="petFallback">🐻</div><div id="petHit"></div>';
-    /* v152.1: plush video bear (28 actions) replaces the GLB model-viewer.
+    /* v152.1: plush video bear (41 actions) replaces the GLB model-viewer.
        Original GLB assets stay in the repo for rollback. Videos are stored
        as .mp4.b64 text (same trick as rilakkuma.glb.b64) and decoded to
        Blob URLs on demand; cream background is flood-fill keyed out so
@@ -331,16 +331,15 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       CheerUp:'cheerup', Spin:'spin', Peek:'peek', Tantrum:'tantrum',
       PlaySelf:'playself', ReadBook:'readbook', SitSwing:'sitswing',
       LookAround:'lookaround', Offer:'offer', Nod:'nod', ShakeHead:'shakehead',
-      /* not yet generated (video quota): closest existing action stands in */
-      Blink:'idle', FaceRub:'shy', Surprise:'happy', Stomp:'tantrum',
-      Confused:'think', Proud:'trophy', RaiseHand:'wave', Point:'wave',
-      WriteNote:'readbook', Shrug:'headtilt', Sleep:'sleepsit',
-      WakeUp:'stretch', LieRest:'sleepsit'
+      Blink:'blink', FaceRub:'facerub', Surprise:'surprise', Stomp:'stomp',
+      Confused:'confused', Proud:'proud', RaiseHand:'raisehand', Point:'point',
+      WriteNote:'writenote', Shrug:'shrug', Sleep:'sleep',
+      WakeUp:'wakeup', LieRest:'lierest'
     };
     var bearBlobCache = {}, bearLoadSeq = 0;
     function bearVideoURL(file) {
       if (bearBlobCache[file]) return Promise.resolve(bearBlobCache[file]);
-      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.1')
+      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.18')
         .then(function (r) { if (!r.ok) throw new Error('bear-' + r.status); return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
