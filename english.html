@@ -191,11 +191,12 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
  function unreadKey(u){return 'petChatUnreadV1:'+u.toLowerCase()}
  let dot=null;
  function ensureDot(){if(dot)return dot;const btn=document.querySelector('.bottom-nav [data-view="pet"]');if(!btn)return null;btn.style.position='relative';dot=document.createElement('span');dot.id='petUnreadDot';dot.setAttribute('aria-label','轻松熊有新消息');dot.style.cssText='position:absolute;top:5px;right:calc(50% - 19px);width:11px;height:11px;border-radius:50%;background:#e86a5e;border:2px solid #fff;box-shadow:0 2px 6px rgba(190,70,55,.45);z-index:3;display:none;pointer-events:none';btn.appendChild(dot);return dot}
- function renderDot(){const d=ensureDot();if(!d)return;let on=false;try{on=!!currentUser&&localStorage.getItem(unreadKey(currentUser))==='1'}catch(e){}d.style.display=on?'block':'none'}
+ function renderDot(){const d=ensureDot();if(!d)return;let on=false;try{on=window.__petProactiveAllowed===true&&!!currentUser&&localStorage.getItem(unreadKey(currentUser))==='1'}catch(e){}d.style.display=on?'block':'none'}
+ window.__petRenderUnreadDot=renderDot;
  function setUnread(on){if(!currentUser)return;try{if(on)localStorage.setItem(unreadKey(currentUser),'1');else localStorage.removeItem(unreadKey(currentUser))}catch(e){}renderDot()}
  function inPetView(){const v=document.getElementById('petView');return v&&!v.classList.contains('hidden')}
  document.addEventListener('quiz-view',e=>{if(e.detail==='pet'){setUnread(false);box.scrollTop=box.scrollHeight}});
- window.__petProactiveMessage=function(text){refreshUser();if(!currentUser||!text)return false;const msg={role:'assistant',content:String(text),proactive:1,pos:history.length,ts:Date.now()};history.push(msg);history=history.slice(-KEEP);save();add('assistant',msg.content);try{localStorage.setItem('petLastProactiveV1:'+currentUser.toLowerCase(),String(Date.now()))}catch(e){}if(!inPetView())setUnread(true);else setUnread(false);return true};
+ window.__petProactiveMessage=function(text){if(window.__petProactiveAllowed!==true)return false;refreshUser();if(!currentUser||!text)return false;const msg={role:'assistant',content:String(text),proactive:1,pos:history.length,ts:Date.now()};history.push(msg);history=history.slice(-KEEP);save();add('assistant',msg.content);try{localStorage.setItem('petLastProactiveV1:'+currentUser.toLowerCase(),String(Date.now()))}catch(e){}if(!inPetView())setUnread(true);else setUnread(false);return true};
 
  function save(){if(!currentUser)return;try{localStorage.setItem(storeKey(currentUser),JSON.stringify(history.slice(-KEEP)))}catch(e){}}
  function loadLocal(u){try{const a=JSON.parse(localStorage.getItem(storeKey(u))||'[]');return Array.isArray(a)?a.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').map(m=>({role:m.role,content:m.content,...(m.proactive?{proactive:1,pos:+m.pos||0,ts:+m.ts||0}:{})})).slice(-KEEP):[]}catch(e){return []}}
@@ -266,7 +267,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/think-emoji.js?v=95"></script><script src="assets/enhance.js?v=152.2.22"></script><script src="assets/fish-icons.js?v=152"></script><script src="assets/game-sfx.js?v=152"></script><script src="assets/pet-games.js?v=152.2.22"></script>
+</script><script src="assets/think-emoji.js?v=95"></script><script src="assets/enhance.js?v=152.2.23"></script><script src="assets/fish-icons.js?v=152"></script><script src="assets/game-sfx.js?v=152"></script><script src="assets/pet-games.js?v=152.2.23"></script>
 <button id="pwaInstall" style="position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:59;padding:8px 13px;border:0;border-radius:999px;background:#7a9e5f;color:#fff;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.2)">📲 安装到桌面</button>
 <script>
 (function(){var deferred=null,btn=document.getElementById('pwaInstall');

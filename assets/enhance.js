@@ -339,7 +339,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     var bearBlobCache = {}, bearLoadSeq = 0;
     function bearVideoURL(file) {
       if (bearBlobCache[file]) return Promise.resolve(bearBlobCache[file]);
-      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.22')
+      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.23')
         .then(function (r) { if (!r.ok) throw new Error('bear-' + r.status); return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -2335,6 +2335,33 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
 
 /* ---- AI proactive idle bubble ---- */
 (function () {
+  /* 主动消息+未读红点+离线补发只对两个账号生效：服务器 /auth/me 核实
+     用户名后才放行（与信封同理），不靠前端可改的本地变量。
+     核实通过前默认不放行；戳熊/长按气泡与正常聊天回复不受影响。 */
+  var PROACTIVE_USERS = ['贾宽程', '茜茜'];
+  window.__petProactiveAllowed = false;
+  var lastProactiveTok = null, catchUpDoneFor = null;
+  function checkProactiveUser() {
+    var tok = '';
+    try { tok = localStorage.getItem('englishAccountSessionV1') || ''; } catch (e) {}
+    if (tok === lastProactiveTok) return;
+    lastProactiveTok = tok;
+    window.__petProactiveAllowed = false;
+    if (window.__petRenderUnreadDot) window.__petRenderUnreadDot();
+    if (!tok) return;
+    fetch('https://quiz-api-proxy.pages.dev/auth/me', { headers: { 'Authorization': 'Bearer ' + tok } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (me) {
+        if (lastProactiveTok !== tok) return;
+        window.__petProactiveAllowed = !!(me && PROACTIVE_USERS.indexOf((me.username || '').trim()) >= 0);
+        if (window.__petRenderUnreadDot) window.__petRenderUnreadDot();
+        if (window.__petProactiveAllowed && catchUpDoneFor !== tok) {
+          catchUpDoneFor = tok;
+          catchUp();
+        }
+      })
+      .catch(function () {});
+  }
   var weatherText = '';
   function fetchWeather() {
     if (!navigator.geolocation || !navigator.permissions) return;
@@ -2374,6 +2401,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     var token = '';
     try { token = localStorage.getItem('englishAccountSessionV1') || ''; } catch (e) {}
     if (!token || document.hidden || !window.__petSay) return;
+    if (kind === 'idle' && !window.__petProactiveAllowed) return;
     var nowMs = Date.now();
     if (kind === 'poke' || kind === 'longpress') {
       if (nowMs - pokeWindow > 120000) { pokeWindow = nowMs; pokeCount = 0; }
@@ -2488,7 +2516,8 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
   setTimeout(function () { doGreet(0); }, 1500);
   /* 离线补发：回来时若离开超过2小时，补一条日常关心进聊天框并亮红点。
      每天最多补2条、两次补发至少隔3小时；不伪造离线时刻，消息以回来时产生。 */
-  (function catchUp() {
+  function catchUp() {
+    if (!window.__petProactiveAllowed) return;
     var user = '', token = '';
     try { user = (localStorage.getItem('englishUsernameV1') || '').trim().toLowerCase(); token = localStorage.getItem('englishAccountSessionV1') || ''; } catch (e) {}
     if (!user || !token) return;
@@ -2508,7 +2537,10 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       idleCount = 1; schedule();
       setTimeout(function () { if (!window.__petSleeping) speak('idle'); }, 4000);
     }
-  })();
+  }
+  checkProactiveUser();
+  setInterval(checkProactiveUser, 3000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkProactiveUser(); });
   schedule();
 })();
 
