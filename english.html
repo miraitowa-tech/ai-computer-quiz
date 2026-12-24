@@ -266,7 +266,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/think-emoji.js?v=95"></script><script src="assets/enhance.js?v=152.2.21"></script><script src="assets/fish-icons.js?v=152"></script><script src="assets/game-sfx.js?v=152"></script><script src="assets/pet-games.js?v=152.2.21"></script>
+</script><script src="assets/think-emoji.js?v=95"></script><script src="assets/enhance.js?v=152.2.22"></script><script src="assets/fish-icons.js?v=152"></script><script src="assets/game-sfx.js?v=152"></script><script src="assets/pet-games.js?v=152.2.22"></script>
 <button id="pwaInstall" style="position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:59;padding:8px 13px;border:0;border-radius:999px;background:#7a9e5f;color:#fff;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.2)">📲 安装到桌面</button>
 <script>
 (function(){var deferred=null,btn=document.getElementById('pwaInstall');
