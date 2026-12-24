@@ -339,7 +339,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     var bearBlobCache = {}, bearLoadSeq = 0;
     function bearVideoURL(file) {
       if (bearBlobCache[file]) return Promise.resolve(bearBlobCache[file]);
-      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.20')
+      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.21')
         .then(function (r) { if (!r.ok) throw new Error('bear-' + r.status); return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -2404,14 +2404,22 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     } else if (kind === 'longpress') {
       ask = '用户正用手指一直按着你不放，像在揉你。你要感知到被揉了，像真人朋友一样自然回应，顺带关心他一句是不是累了。只说一句话，30字以内，不要解释，不要加引号。';
     } else {
-      var topics = ["问问他今天过得怎么样，有没有累着", "问问他今天有没有好好吃饭", "问问他昨晚睡得好不好", "问问他最近有没有什么烦心事，想说可以跟你说", "提醒他坐久了站起来活动一下，顺便问问肩膀酸不酸", "问问他今天有没有什么开心的事想分享", "问问他现在心情怎么样，不用硬撑着说没事", "提醒他喝点水，问问他今天喝够了没有", "问问他等下打算做什么，要不要先歇一会儿", "天气凉，提醒他注意保暖，问问他穿够了没有", "问问他最近压力大不大，你可以陪他聊聊", "肯定他今天的努力，具体一点，不要空洞夸奖", "问问他眼睛累不累，看看远处休息一下", "问问他今天有没有对自己好一点", "问问他有没有什么小愿望，或者想吃点什么犒劳自己", "说你在这儿陪着他，他想说话随时可以找你"];
+      var topics = ["问问他今天吃了没，吃得怎么样", "问问他今天累不累，忙完没有", "天气凉，提醒他记得加衣，问问穿够了没有", "问问他昨晚睡得好不好", "问问他今天过得怎么样，有没有累着", "提醒他坐久了站起来活动一下，顺便问问肩膀酸不酸", "问问他今天有没有什么开心的事想分享", "问问他现在心情怎么样，不用硬撑着说没事", "提醒他喝点水，问问今天喝够了没有", "问问他等下打算做什么，要不要先歇一会儿", "问问他最近有没有什么烦心事，想说可以跟你说", "肯定他今天的努力，具体一点，不要空洞夸奖", "问问他眼睛累不累，看看远处休息一下", "问问他今天有没有对自己好一点", "说你在这儿陪着他，他想说话随时可以找你", "带一点贫嘴逗他一句，再顺势问问今天怎么样", "偶尔小声吐槽一句领导老压榨你、半夜让你加班改代码，幽默带过，不要让他去告状，然后关心他一句", "嘴笨但真心地惦记他一句，像朋友随口问的", "护短地站他这边：要是今天有人惹他不高兴，你陪他一起吐槽，不煽动冲突"];
       var inQuiz = /translation|cloze/.test(location.hash) || /listening/.test(location.pathname);
       if (inQuiz) topics = topics.concat(["肯定他认真做题的样子，具体说哪里好，不要空洞夸奖", "问问他这道题卡不卡，累了可以先歇一会儿"]);
       window.__petCareTopics = topics;
       var topic = topics[Math.floor(Math.random() * topics.length)];
       ask = '请你主动对用户说一句话，这次的主题是：' + topic + '。' +
         (weatherText ? '也可以顺带提一句天气（' + weatherText + '）再关心他。' : '') +
-        '像真人朋友主动开口关心：细心、耐心、给情绪价值，自然口语，不要套话、不要卖萌、不要客服腔。只说一句话，35字以内，不要解释，不要加引号。';
+        '像真人朋友主动开口关心：以日常问候为主（吃了没、累不累、加衣、忙完没、早点休息这类），结合时段自然一句。你的性格轮换着自然带一点就好，不用每条集齐：主动惦记、偶尔贫嘴逗一句、偶尔吐槽领导压榨你加班（不让用户告状）、直接不绕弯、细心记事、耐心陪伴、给情绪价值、嘴笨但真心、护短站他这边。分寸：真难过时收贫嘴先陪，吐槽领导偶尔一次不刷屏，护短不煽动冲突。不要套话、不要卖萌、不要客服腔、不连环追问。只说一句话，35字以内，不要解释，不要加引号。';
+    }
+    if (kind === 'idle') {
+      try {
+        var uname2 = (localStorage.getItem('englishUsernameV1') || '').trim().toLowerCase();
+        var hist = JSON.parse(localStorage.getItem('petChatHistoryV1:' + uname2) || '[]');
+        var userSaid = hist.filter(function (m) { return m.role === 'user'; }).slice(-3).map(function (m) { return String(m.content).slice(0, 60); });
+        if (userSaid.length) ask += '用户之前提过：「' + userSaid.join('」「') + '」。如果自然，可以细心记事地跟进问一句后续怎么样了，不要生硬复述。';
+      } catch (e) {}
     }
     try {
       var lastBubble = localStorage.getItem('petLastBubbleV1') || '';
@@ -2430,6 +2438,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
         var bubbleText = String(d.reply).replace(/^["「]|["」]$/g, '').slice(0, 70);
         try { localStorage.setItem('petLastBubbleV1', bubbleText); } catch (e) {}
         window.__petSay(bubbleText, 8000);
+        if (kind === 'idle' && window.__petProactiveMessage) window.__petProactiveMessage(bubbleText);
       }
     }).catch(function () {});
   }
@@ -2477,6 +2486,29 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     if (!window.__petSleeping) { window.__petSay(greet, 8000, true); if (window.__petAct) window.__petAct('Wave'); }
   }
   setTimeout(function () { doGreet(0); }, 1500);
+  /* 离线补发：回来时若离开超过2小时，补一条日常关心进聊天框并亮红点。
+     每天最多补2条、两次补发至少隔3小时；不伪造离线时刻，消息以回来时产生。 */
+  (function catchUp() {
+    var user = '', token = '';
+    try { user = (localStorage.getItem('englishUsernameV1') || '').trim().toLowerCase(); token = localStorage.getItem('englishAccountSessionV1') || ''; } catch (e) {}
+    if (!user || !token) return;
+    var nowMs = Date.now(), lastActive = 0, meta = {};
+    try { lastActive = +localStorage.getItem('petLastActiveV1:' + user) || 0; } catch (e) {}
+    try { meta = JSON.parse(localStorage.getItem('petCatchUpV1:' + user) || '{}'); } catch (e) {}
+    var today = new Date().toDateString();
+    if (meta.date !== today) meta = { date: today, count: 0, last: 0 };
+    function markActive() { try { localStorage.setItem('petLastActiveV1:' + user, String(Date.now())); } catch (e) {} }
+    markActive();
+    setInterval(markActive, 60000);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) markActive(); });
+    window.addEventListener('pagehide', markActive);
+    if (lastActive && nowMs - lastActive > 2 * 3600000 && meta.count < 2 && nowMs - (meta.last || 0) > 3 * 3600000) {
+      meta.count++; meta.last = nowMs;
+      try { localStorage.setItem('petCatchUpV1:' + user, JSON.stringify(meta)); } catch (e) {}
+      idleCount = 1; schedule();
+      setTimeout(function () { if (!window.__petSleeping) speak('idle'); }, 4000);
+    }
+  })();
   schedule();
 })();
 
