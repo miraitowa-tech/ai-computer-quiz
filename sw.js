@@ -1,11 +1,11 @@
 /* Offline cache: precache app shell, stale-while-revalidate same-origin GETs. */
-var CACHE = 'quiz-v152.2.28';
+var CACHE = 'quiz-v152.2.29';
 var SHELL = [
   './', 'english.html', 'listening.html',
-  'assets/enhance.css?v=152.2.12', 'assets/enhance.js?v=152.2.28',
-  'assets/pet-games.css?v=152.2.14', 'assets/fish-icons.js?v=152', 'assets/game-sfx.js?v=152', 'assets/pet-games.js?v=152.2.28',
+  'assets/enhance.css?v=152.2.12', 'assets/enhance.js?v=152.2.29',
+  'assets/pet-games.css?v=152.2.14', 'assets/fish-icons.js?v=152', 'assets/game-sfx.js?v=152', 'assets/pet-games.js?v=152.2.29',
   'assets/think-emoji.js?v=95', 'assets/ach-icons.js', 'assets/food-icons.js', 'assets/plate-icon.js',
-  'assets/data/english-data.js', 'assets/data/listening-data.js?v=152.2.28',
+  'assets/data/english-data.js', 'assets/data/listening-data.js?v=152.2.29',
   'manifest.webmanifest', 'icon.svg'
 ];
 self.addEventListener('install', function (e) {
@@ -47,7 +47,7 @@ self.addEventListener('fetch', function (e) {
   /* HTML: network-first so account/sync fixes reach iOS immediately,
      cache only as offline fallback. Assets: stale-while-revalidate. */
   var isPage = e.request.mode === 'navigate' || /\.html$/.test(url.pathname) ||
-    url.pathname.endsWith('/');
+    url.pathname.endsWith('/') || /listening-data\.js$/.test(url.pathname);
   e.respondWith(caches.open(CACHE).then(function (cache) {
     return cache.match(e.request).then(function (hit) {
       var net = fetch(e.request).then(function (res) {

@@ -71,8 +71,8 @@ button,select{transition:transform .18s,box-shadow .18s,background .18s}button:a
 <div class="home-stats"><span>题目总数 <b id="total">0</b></span><span>已完成 <b id="done">0</b></span><span>完成率 <b id="rate">—</b></span><span>待复习 <b id="wrongCount">0</b></span></div>
 <button type="button" class="home-card" data-goto="translation"><span class="hc-icon">✍️</span><span class="hc-body"><span class="hc-title">Translation</span><div class="hc-sub" id="homeTransSub">18 sentences · Chinese to English</div><div class="hc-bar"><i id="homeTransBar"></i></div></span><span class="hc-go">›</span></button>
 <button type="button" class="home-card" data-goto="cloze"><span class="hc-icon">🧩</span><span class="hc-body"><span class="hc-title">Banded Cloze</span><div class="hc-sub" id="homeClozeSub">6 Units · Choose 10 from 15</div><div class="hc-bar"><i id="homeClozeBar"></i></div></span><span class="hc-go">›</span></button>
-<a class="home-card" href="listening.html"><span class="hc-icon">🎧</span><span class="hc-body"><span class="hc-title">Further Listening</span><div class="hc-sub" id="homeListenSub">12 sections · Unit 1–6</div><div class="hc-bar"><i id="homeListenBar"></i></div></span><span class="hc-go">›</span></a>
-<a class="home-card" href="listening.html?mode=news"><span class="newspaper3d" aria-hidden="true"><span>🗞️</span></span><span class="hc-body"><span class="hc-title">News Report</span><div class="hc-sub" id="homeNewsSub">10 sections · Unit 1–5 · 无音频</div><div class="hc-bar"><i id="homeNewsBar"></i></div></span><span class="hc-go">›</span></a>
+<a class="home-card" href="listening.html?v=152.2.29"><span class="hc-icon">🎧</span><span class="hc-body"><span class="hc-title">Further Listening</span><div class="hc-sub" id="homeListenSub">12 sections · Unit 1–6</div><div class="hc-bar"><i id="homeListenBar"></i></div></span><span class="hc-go">›</span></a>
+<a class="home-card" href="listening.html?mode=news&v=152.2.29"><span class="newspaper3d" aria-hidden="true"><span>🗞️</span></span><span class="hc-body"><span class="hc-title">News Report</span><div class="hc-sub" id="homeNewsSub">10 sections · Unit 1–5 · 无音频</div><div class="hc-bar"><i id="homeNewsBar"></i></div></span><span class="hc-go">›</span></a>
 </section>
 <section id="petView" class="hidden">
 <div id="studyBuddy" aria-live="polite">
@@ -272,7 +272,7 @@ window.addEventListener('online',()=>{if(englishToken)saveEnglishCloud()});windo
 bootEnglishAccount().catch(e=>{console.error(e);$('profileStatus').textContent='账号服务暂不可用';});
 initTranslation();initCloze();renderTranslation();renderCloze();stats();refreshGameHUD();
 (function(){let h=(location.hash||'').replace('#','');if(['home','pet','translation','cloze','review','favorites','wrong','profile'].includes(h)&&h!=='home')switchView(h);else switchView('home')})();
-</script><script src="assets/think-emoji.js?v=95"></script><script src="assets/enhance.js?v=152.2.28"></script><script src="assets/fish-icons.js?v=152"></script><script src="assets/game-sfx.js?v=152"></script><script src="assets/pet-games.js?v=152.2.28"></script>
+</script><script src="assets/think-emoji.js?v=95"></script><script src="assets/enhance.js?v=152.2.29"></script><script src="assets/fish-icons.js?v=152"></script><script src="assets/game-sfx.js?v=152"></script><script src="assets/pet-games.js?v=152.2.29"></script>
 <button id="pwaInstall" style="position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:59;padding:8px 13px;border:0;border-radius:999px;background:#7a9e5f;color:#fff;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.2)">📲 安装到桌面</button>
 <script>
 (function(){var deferred=null,btn=document.getElementById('pwaInstall');
