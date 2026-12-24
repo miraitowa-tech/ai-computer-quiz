@@ -51,7 +51,7 @@ html.dark mark.key-mark{background:#ffe600;color:#2b2400}
 <div class="card" id="questionCard"><div class="row"><strong id="questionHeading">听力问题</strong><span class="grow"></span><span class="muted" id="progressLabel"></span></div><div id="questions"></div><button class="submit" id="submitBtn" disabled>完成本部分并查看成绩</button><div class="muted" id="submitNote" style="text-align:center;margin-top:8px">本部分独立评分；提交后答案将锁定。</div></div>
 <div id="result" class="card hidden"></div></section><div id="homePanelSlot"></div><div class="footer">登录后听力记录同步到云端，换设备也能恢复 · 祝你练习顺利</div></main>
 <nav class="bottom-nav" aria-label="主导航"><a href="english.html#home"><span class="bn-icon">🏠</span>首页</a><a href="english.html#pet"><span class="bn-icon">🐻</span>轻松熊</a><a href="english.html#review"><span class="bn-icon">📚</span>复习本</a><a href="english.html#profile"><span class="bn-icon">👤</span>个人</a></nav>
-<script src="assets/data/listening-data.js?v=152.2.27"></script>
+<script src="assets/data/listening-data.js?v=152.2.28"></script>
 <script>
 
 const AUDIO_BASE="assets/audio/"; /* 真裁剪：文章12个 + 每题46个 mp3（仓库内 .mp3.b64 文本存放，fetch 后解码为 blob 播放） */
@@ -253,5 +253,5 @@ function bindTranscriptToggle(btn,body,arrow){if(!btn||!body)return;btn.onclick=
 function renderTranscript(){const card=$("transcriptCard");if(!card)return;card.classList.toggle("hidden",submitted||!current||!current.transcript);const body=$("transcriptBody");body.innerHTML=transcriptParas();body.classList.add("hidden");$("transcriptBtn").setAttribute("aria-expanded","false");$("transcriptArrow").textContent="展开 ▾"}
 bindTranscriptToggle($("transcriptBtn"),$("transcriptBody"),$("transcriptArrow"));
 renderHome();
-</script><script src="assets/enhance.js?v=152.2.27"></script>
+</script><script src="assets/enhance.js?v=152.2.28"></script>
 </body></html>
