@@ -339,7 +339,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     var bearBlobCache = {}, bearLoadSeq = 0;
     function bearVideoURL(file) {
       if (bearBlobCache[file]) return Promise.resolve(bearBlobCache[file]);
-      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.23')
+      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.24')
         .then(function (r) { if (!r.ok) throw new Error('bear-' + r.status); return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -409,7 +409,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       Happy: '答对啦，太棒了！', Clap: '啪啪啪，好厉害！', Cheer: '欢呼！',
       Spin: '转圈庆祝！', Trophy: '奖杯是你的！', Comfort: '没关系，错题也是进步',
       Think: '我们一起再想想', Nod: '嗯嗯，就是这样', Sad: '别难过，我陪着你',
-      Shy: '被你发现啦……', Peek: '偷瞄一下你在学什么', Tantrum: '哼！耳朵都气掉了！', SleepSit: ''
+      Shy: '被你发现啦……', Peek: '偷瞄一下你在学什么', Tantrum: '哼！耳朵都气掉了！', Stomp: '气得跺脚，耳朵都扔了！', SleepSit: ''
     };
 
     /* 气泡整体 clamp 在视口内：按气泡实际宽高算，靠边自动翻转一侧，
@@ -472,17 +472,17 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     function act(name, phrase) {
       if (!hasAnim(name)) return false;
       if (sleeping && name !== 'SleepSit') wake(true);
-      if (busy && currentAnim === 'Tantrum' && name !== 'Tantrum') return false;
+      if (busy && (currentAnim === 'Tantrum' || currentAnim === 'Stomp') && name !== 'Tantrum' && name !== 'Stomp') return false;
       busy = true;
       lastActionAt[name] = Date.now();
       if (play(name, false)) {
-        if (name === 'Tantrum') {
+        if (name === 'Tantrum' || name === 'Stomp') {
           showAnger();
           /* Hard stop: play exactly once, then back to Idle. Never loop
              or auto-replay; doing it again requires 5 fresh pokes. */
           clearTimeout(window.__tantrumStopTimer);
           window.__tantrumStopTimer = setTimeout(function () {
-            if (currentAnim === 'Tantrum') toIdle();
+            if (currentAnim === 'Tantrum' || currentAnim === 'Stomp') toIdle();
           }, 4700);
         } else hideAnger();
         say(phrase != null ? phrase : PHRASES[name]);
@@ -501,7 +501,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     function inQuiz() { return view === 'translation' || view === 'cloze' || view === 'listening'; }
     function shouldSleep() {
       if (!ready || inQuiz() || document.hidden) return false;
-      if (busy && currentAnim === 'Tantrum') return false;
+      if (busy && (currentAnim === 'Tantrum' || currentAnim === 'Stomp')) return false;
       if (isNight()) return Date.now() > awakeUntil;
       return Date.now() - lastInteract > 180000;
     }
@@ -654,19 +654,19 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     /* ---------- drag + click + long-press ---------- */
     var drag = null, longTimer = null, longFired = false;
     var clickTimes = [], tantrumUntil = 0, dblTimer = null;
-    var tantrumCooldownUntil = 0, tantrumArmed = true, lastPokeAt = 0, lastCooldownActAt = 0;
+    var tantrumCooldownUntil = 0, tantrumArmed = true, lastPokeAt = 0, lastCooldownActAt = 0, lastTantrumAct = '';
     /* Persist across english<->listening switches and reloads: previously
        these lived only in memory, so switching page/refreshing reset the
        cooldown and five pokes retriggered Tantrum right away. */
     try {
       var _tz = JSON.parse(sessionStorage.getItem('quizTantrumV1') || '{}');
       tantrumUntil = _tz.until || 0; tantrumCooldownUntil = _tz.cooldownUntil || 0;
-      tantrumArmed = _tz.armed !== false; lastPokeAt = _tz.lastPokeAt || 0;
+      tantrumArmed = _tz.armed !== false; lastPokeAt = _tz.lastPokeAt || 0; lastTantrumAct = _tz.lastAct || '';
     } catch (e) {}
     function saveTantrum() {
       try { sessionStorage.setItem('quizTantrumV1', JSON.stringify({
         until: tantrumUntil, cooldownUntil: tantrumCooldownUntil,
-        armed: tantrumArmed, lastPokeAt: lastPokeAt })); } catch (e) {}
+        armed: tantrumArmed, lastPokeAt: lastPokeAt, lastAct: lastTantrumAct })); } catch (e) {}
     }
     var hit = dock.querySelector('#petHit');
     hit.addEventListener('pointerdown', function (e) {
@@ -773,9 +773,17 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
           tantrumUntil = nowC + 4600;
           tantrumCooldownUntil = tantrumUntil; /* re-arm when animation ends; 5 fresh pokes to redo */
           tantrumArmed = false;
+          /* Alternate Tantrum/Stomp so it is not the same every time:
+             first trigger random, then always the other one. */
+          var tantrumAct = lastTantrumAct === 'Tantrum' ? 'Stomp'
+            : lastTantrumAct === 'Stomp' ? 'Tantrum'
+            : (Math.random() < 0.5 ? 'Tantrum' : 'Stomp');
+          lastTantrumAct = tantrumAct;
           saveTantrum();
-          var lines = ['哼！不理你了！', '耳朵都气掉了！', '别戳啦，我生气了！'];
-          act('Tantrum', lines[Math.floor(Math.random() * lines.length)]);
+          var lines = tantrumAct === 'Stomp'
+            ? ['气得跺脚，耳朵都扔了！', '哼！耳朵不要了！', '别戳啦，我跺脚了！']
+            : ['哼！不理你了！', '耳朵都气掉了！', '别戳啦，我生气了！'];
+          act(tantrumAct, lines[Math.floor(Math.random() * lines.length)]);
           return;
         }
         if (wasSleeping) return; /* this poke just woke him */
