@@ -339,7 +339,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     var bearBlobCache = {}, bearLoadSeq = 0;
     function bearVideoURL(file) {
       if (bearBlobCache[file]) return Promise.resolve(bearBlobCache[file]);
-      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.24')
+      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.25')
         .then(function (r) { if (!r.ok) throw new Error('bear-' + r.status); return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));

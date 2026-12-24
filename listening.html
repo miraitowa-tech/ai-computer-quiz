@@ -251,5 +251,5 @@ function bindTranscriptToggle(btn,body,arrow){if(!btn||!body)return;btn.onclick=
 function renderTranscript(){const card=$("transcriptCard");if(!card)return;card.classList.toggle("hidden",submitted||!current||!current.transcript);const body=$("transcriptBody");body.innerHTML=transcriptParas();body.classList.add("hidden");$("transcriptBtn").setAttribute("aria-expanded","false");$("transcriptArrow").textContent="展开 ▾"}
 bindTranscriptToggle($("transcriptBtn"),$("transcriptBody"),$("transcriptArrow"));
 renderHome();
-</script><script src="assets/enhance.js?v=152.2.24"></script>
+</script><script src="assets/enhance.js?v=152.2.25"></script>
 </body></html>
