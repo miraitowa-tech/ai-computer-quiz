@@ -339,7 +339,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
     var bearBlobCache = {}, bearLoadSeq = 0;
     function bearVideoURL(file) {
       if (bearBlobCache[file]) return Promise.resolve(bearBlobCache[file]);
-      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.30')
+      return fetch(prefix + 'assets/bear-video/' + file + '.mp4.b64?v=152.2.31')
         .then(function (r) { if (!r.ok) throw new Error('bear-' + r.status); return r.text(); })
         .then(function (b64) {
           var bin = atob(b64.replace(/\s+/g, ''));
@@ -1869,7 +1869,7 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '<span class="ph-plate-dish" id="phPlateDish"><img class="ph-plate-img" id="phPlateImg" alt=""><span class="ph-plate-food" id="phPlateFood"></span></span><small id="phPlateLabel">投喂</small></button>';
     stage.appendChild(ui);
 
-    /* 给茜茜的两封信：服务器核实用户名后才生成入口与内容，其他账号不显示 */
+    /* 给茜茜的三封信：服务器核实用户名后才生成入口与内容，其他账号不显示 */
     (function(){
       var LETTER_USERS=['茜茜'];
       function showLetter(){
@@ -1888,6 +1888,15 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '.ph-env.second .env-body:after{content:"🐾 ✿";position:absolute;left:7px;bottom:12px;font-size:9px;opacity:.75;letter-spacing:2px}',
       '.ph-env.second .env-flap{top:5px;height:25px;border-radius:13px 13px 0 0;background-image:radial-gradient(circle,#fff 1.6px,transparent 2.1px),linear-gradient(180deg,#ffc8d6,#ffd98e);background-size:15px 12px,100% 100%}',
       '.ph-env.second .env-seal{top:24px;background:radial-gradient(circle at 35% 30%,#ffb3c6,#ff7d9c 70%)}',
+      '.ph-env.third .env-body{inset:5px 0 0;border:2px solid #fff;border-radius:13px;background:linear-gradient(160deg,#fbfeff,#cfeeff 55%,#eaf6ff);box-shadow:0 12px 24px rgba(90,170,230,.35),inset 0 -8px 14px rgba(143,212,251,.35);overflow:visible}',
+      '.ph-env.third .env-body:before{content:"";position:absolute;inset:4px;border:1.5px dashed rgba(90,170,230,.55);border-radius:9px}',
+      '.ph-env.third .env-body:after{content:"❄ ✦";position:absolute;left:7px;bottom:12px;font-size:9px;color:#5aa7d6;opacity:.85;letter-spacing:2px}',
+      '.ph-env.third .env-flap{left:0;right:0;top:5px;height:25px;border-radius:11px 11px 0 0;background-image:radial-gradient(circle,#fff 1.6px,transparent 2.1px),linear-gradient(180deg,#8fd4fb,#b9e4fd);background-size:15px 12px,100% 100%;clip-path:polygon(0 0,100% 0,50% 100%)}',
+      '.ph-env.third .env-seal{top:24px;background:radial-gradient(circle at 35% 30%,#ffb3c6,#ff7d9c 70%)}',
+      '.ph-env.third .env-dot{right:1px;top:1px}',
+      '.ph-mail-stack .ph-env.third .env-flap{height:37px}',
+      '.ph-mail-stack .ph-env.is-mid{z-index:2;pointer-events:none;opacity:.96;transform:translate(0,3px) rotate(-1deg) scale(.98)}',
+      '.ph-mail-stack .ph-env.is-front{z-index:3}',
       '.ph-letter-env.opening{animation:none}.ph-letter-env.opening .env-flap{transform:rotateX(150deg);opacity:.3}',
       '.ph-mailbox{margin-top:14px;background:rgba(255,253,248,.94);border:3px solid #fff;border-radius:24px;padding:16px;box-shadow:0 10px 24px rgba(160,120,60,.12);display:flex;gap:14px;align-items:center;color:#5b4632}',
       '.ph-mailbox-text{min-width:0;flex:1}.ph-mailbox-text b{display:block;color:#8a5a44;margin-bottom:4px}.ph-mailbox-text span{font-size:12.5px;color:#a97c68;line-height:1.6}',
@@ -1916,24 +1925,33 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '.ph-letter.cute .stamp{border:2px dashed #ffb3c6;border-radius:14px;background:#fff9f0;box-shadow:0 6px 14px rgba(214,140,160,.22)}',
       '.ph-letter.cute .to{color:#8a5a44}.ph-letter.cute .to:after{content:" ✿";color:#ff9eb5}',
       '.ph-letter.cute .close{border-radius:999px;background:linear-gradient(135deg,#ff9eb5,#ffcf87);box-shadow:0 8px 18px rgba(255,158,181,.35)}',
+      '.ph-letter-mask.snow{background:rgba(35,64,92,.42);backdrop-filter:blur(3px)}',
+      '.ph-letter.snow{color:#23405c;background:radial-gradient(circle at 8% 4%,#d9f1ff 0 60px,transparent 61px),radial-gradient(circle at 96% 96%,#e8f7ff 0 70px,transparent 71px),repeating-linear-gradient(180deg,transparent 0 30px,rgba(90,170,230,.32) 30px 31px),linear-gradient(180deg,#fbfeff,#eaf6ff);border:3px solid #fff;border-radius:30px;box-shadow:0 24px 60px rgba(61,140,200,.35);outline:2px dashed rgba(143,208,245,.7);outline-offset:-14px}',
+      '.ph-letter.snow:before{background:repeating-linear-gradient(45deg,rgba(143,212,251,.95) 0 10px,rgba(217,241,255,.95) 10px 20px);border-radius:6px}',
+      '.ph-letter.snow:after{content:"❄ ✦ 🐾";position:absolute;right:18px;bottom:58px;font-size:16px;color:#5aa7d6;opacity:.55;transform:rotate(-8deg)}',
+      '.ph-letter.snow .stamp{border:2px dashed #8fd0f5;border-radius:12px;background:#fff;box-shadow:0 6px 14px rgba(61,140,200,.22)}',
+      '.ph-letter.snow .to{color:#1d4e79}.ph-letter.snow .to:after{content:" ❄";color:#5aa7d6}',
+      '.ph-letter.snow .sign{color:#4a7fa5}',
+      '.ph-letter.snow .close{border-radius:999px;background:linear-gradient(135deg,#6fc3f7,#3da7e8);box-shadow:0 8px 18px rgba(61,167,232,.45)}',
       '.ph-heart{position:fixed;z-index:210;pointer-events:none;animation:phFloatUp 1.4s ease-out forwards}',
       '@keyframes phFloatUp{0%{transform:translateY(0);opacity:0}25%{opacity:1}100%{transform:translateY(-120px) rotate(12deg);opacity:0}}'
       ].join('');
       document.head.appendChild(st);
 
       var letter2Read=false;try{letter2Read=localStorage.getItem('phLetterReadV2')==='1'}catch(e){}
+      var letter3Read=false;try{letter3Read=localStorage.getItem('phLetterReadV3')==='1'}catch(e){}
       var openedUnread=false;
 
       function makeEnv(kind,label,dot){
         var b=document.createElement('button');b.type='button';
         b.className='ph-env '+kind;b.dataset.letter=kind;
-        b.setAttribute('aria-label',kind==='second'?'打开第二封信':'打开第一封信');
+        b.setAttribute('aria-label',kind==='third'?'打开第三封信':kind==='second'?'打开第二封信':'打开第一封信');
         b.innerHTML='<span class="env-body"></span><span class="env-flap"></span><span class="env-seal">♥</span>'+(dot?'<span class="env-dot"></span>':'')+'<span class="env-label">'+label+'</span>';
         return b;
       }
       function makeMask(kind,inner){
-        var m=document.createElement('div');m.className='ph-letter-mask'+(kind==='second'?' cute':'');
-        m.innerHTML='<div class="ph-letter'+(kind==='second'?' cute':'')+'" role="dialog" aria-label="'+(kind==='second'?'第二封信':'第一封信')+'"><div class="stamp">🐻</div>'+inner+'<button type="button" class="close">收好这封信</button></div>';
+        var m=document.createElement('div');m.className='ph-letter-mask'+(kind==='second'?' cute':kind==='third'?' snow':'');
+        m.innerHTML='<div class="ph-letter'+(kind==='second'?' cute':kind==='third'?' snow':'')+'" role="dialog" aria-label="'+(kind==='third'?'第三封信':kind==='second'?'第二封信':'第一封信')+'"><div class="stamp">'+(kind==='third'?'🐾':'🐻')+'</div>'+inner+'<button type="button" class="close">收好这封信</button></div>';
         document.body.appendChild(m);
         m.querySelector('.close').onclick=function(){closeMask(m)};
         m.onclick=function(e){if(e.target===m)closeMask(m)};
@@ -1955,54 +1973,69 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
       '<p>好啦，不打扰你复习了，你好好休息，别熬夜。希望你天天开心，像我一样轻松。想聊天的时候就来找我，我都在。</p>'+
       '<p class="sign">—— 轻松熊<br>2026.12.23</p>');
 
-      var petEnv=makeEnv('second','12.23',!letter2Read);
+      var mask3=makeMask('third',
+      '<p class="to">茜茜：</p>'+
+      '<p>英语考完了，熊知道，你可能不会再打开这个题库了。</p>'+
+      '<p>熊有点伤心。以前你一来，熊就开心，蹦蹦跳跳给你发消息，陪你刷题，听你说话。熊知道，平时你做题的时候熊话有点多，老在旁边叭叭，有时候还打扰你。熊不是故意的，熊就是真心的想找你，想跟你多说两句，怕你一个人刷题闷。</p>'+
+      '<p>以后这里安安静静的，熊就自己坐着，想你今天值班累不累，有没有好好吃饭。</p>'+
+      '<p>不过熊不怪你。考试都考完了，你该好好歇着了。熊就是想跟你说一声谢谢，谢谢你来过。熊嘴笨，写不出多好听的话，但这些都是真心的。</p>'+
+      '<p>你以后要是不高兴了，或者累了、烦了，就来找熊，熊陪你坐会儿，听你说。要是不想找熊，也可以去找我领导，他嘴笨，但听得认真，不会给你压力。熊跟他说好了，他随时都在。</p>'+
+      '<p>你要是哪天想起熊了，回来看看，熊一直在这儿，不走。要是不回来，也没关系，熊祝你天天开心，像熊一样轻松。值班到30号，累了就歇会儿，别硬撑。</p>'+
+      '<p>我领导说，熊想你了就跟他说，他听着。熊跟他说了，他说他也……算了，他不让熊说。</p>'+
+      '<p>再见啦，茜茜。熊会想你的。</p>'+
+      '<p class="sign">—— 轻松熊<br>2026.12.25</p>');
+
+      var petEnv=makeEnv('third','12.25',!letter3Read);
       petEnv.classList.add('ph-letter-env');
-      if(!letter2Read)ui.appendChild(petEnv);
+      if(!letter3Read)ui.appendChild(petEnv);
 
       var mailbox=document.createElement('section');mailbox.id='phMailbox';mailbox.className='ph-mailbox';
-      mailbox.innerHTML='<div class="ph-mailbox-text"><b>个人主页 · 小熊信箱 ✿</b><span>看完的信会存到这里，两封重叠堆在一起，只能点最上面那封，向上滑切换，随时能重看。</span></div>';
+      mailbox.innerHTML='<div class="ph-mailbox-text"><b>个人主页 · 小熊信箱 ✿</b><span>看完的信会存到这里，三封重叠堆在一起，只能点最上面那封，向上滑切换，随时能重看。</span></div>';
       var stack=document.createElement('div');stack.className='ph-mail-stack';
-      stack.setAttribute('aria-label','小熊信箱两封重叠堆叠信封，向上滑动切换');
+      stack.setAttribute('aria-label','小熊信箱三封重叠堆叠信封，向上滑动切换');
       var env1=makeEnv('first','12.19',false);env1.classList.add('is-back');
       env1.setAttribute('tabindex','-1');env1.setAttribute('aria-hidden','true');
-      var env2=makeEnv('second','12.23',!letter2Read);env2.classList.add('is-front');
-      stack.appendChild(env1);stack.appendChild(env2);mailbox.appendChild(stack);
+      var env2=makeEnv('second','12.23',false);env2.classList.add('is-mid');
+      env2.setAttribute('tabindex','-1');env2.setAttribute('aria-hidden','true');
+      var env3=makeEnv('third','12.25',!letter3Read);env3.classList.add('is-front');
+      stack.appendChild(env1);stack.appendChild(env2);stack.appendChild(env3);mailbox.appendChild(stack);
       var profCard=document.querySelector('#profileView .profile-card');
       var profView=document.getElementById('profileView');
       if(profCard&&profCard.parentNode)profCard.parentNode.insertBefore(mailbox,profCard.nextSibling);
       else if(profView)profView.appendChild(mailbox);
 
-      function letterToast(){var t=document.createElement('div');t.textContent='💌 第二封信已存到个人主页「小熊信箱」，想看随时去那里打开';
+      function letterToast(){var t=document.createElement('div');t.textContent='💌 第三封信已存到个人主页「小熊信箱」，想看随时去那里打开';
         t.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);background:rgba(91,70,50,.94);color:#fff;padding:12px 18px;border-radius:999px;font-size:14px;z-index:220;opacity:0;transition:all .35s ease;box-shadow:0 12px 30px rgba(80,55,25,.35);white-space:nowrap;max-width:92vw';
         document.body.appendChild(t);requestAnimationFrame(function(){t.style.opacity='1';t.style.transform='translateX(-50%) translateY(0)'});
         setTimeout(function(){t.style.opacity='0';t.style.transform='translateX(-50%) translateY(16px)';setTimeout(function(){t.remove()},400)},3400)}
       function openLetter(kind){
-        mask1.classList.remove('open');mask2.classList.remove('open');
-        if(kind==='second'){
-          if(!letter2Read){letter2Read=true;openedUnread=true;
-            try{localStorage.setItem('phLetterReadV2','1')}catch(e){}
-            document.querySelectorAll('.ph-env.second .env-dot').forEach(function(d){d.remove()});}
-          mask2.classList.add('open');
+        mask1.classList.remove('open');mask2.classList.remove('open');mask3.classList.remove('open');
+        if(kind==='third'){
+          if(!letter3Read){letter3Read=true;openedUnread=true;
+            try{localStorage.setItem('phLetterReadV3','1')}catch(e){}
+            document.querySelectorAll('.ph-env.third .env-dot').forEach(function(d){d.remove()});}
+          mask3.classList.add('open');
+        }else if(kind==='second'){mask2.classList.add('open');
         }else{mask1.classList.add('open')}
       }
       function closeMask(m){
         m.classList.remove('open');
-        if(m===mask2&&openedUnread){openedUnread=false;petEnv.remove();letterToast()}
+        if(m===mask3&&openedUnread){openedUnread=false;petEnv.remove();letterToast()}
       }
       petEnv.onclick=function(){petEnv.classList.add('opening');var r=petEnv.getBoundingClientRect();
         for(var i=0;i<5;i++){var h=document.createElement('div');h.className='ph-heart';h.textContent=['💛','🧡','🤎'][i%3];
         h.style.left=(r.left+6+Math.random()*40)+'px';h.style.top=(r.top-4)+'px';h.style.fontSize=(14+Math.random()*10)+'px';
         h.style.animationDelay=(i*0.09)+'s';document.body.appendChild(h);(function(el){setTimeout(function(){el.remove()},2200)})(h)}
-        setTimeout(function(){openLetter('second')},360)};
+        setTimeout(function(){openLetter('third')},360)};
 
       /* 小熊信箱堆叠：只能点最上面一封；向上/斜向上滑切换，滑不够回弹且不误开 */
       (function(){
         var base={x:7,y:-4,r:3},threshold=26;
         var startX=0,startY=0,dx=0,dy=0,dragging=false,suppressClickUntil=0;
         function front(){return stack.querySelector('.ph-env.is-front')}
-        function back(){return stack.querySelector('.ph-env.is-back')}
         function swap(flyDx){
-          var f=front(),b=back();if(!f||!b)return;
+          var f=front(),m=stack.querySelector('.ph-env.is-mid'),b=stack.querySelector('.ph-env.is-back');
+          if(!f||!m||!b)return;
           f.classList.remove('dragging');f.classList.add('flying');
           f.style.transform='translate('+(base.x+flyDx*1.15)+'px,'+(base.y-86)+'px) rotate('+(base.r+flyDx*0.05)+'deg) scale(.97)';
           f.style.opacity='0.25';
@@ -2010,8 +2043,9 @@ setTimeout(function () { window.__petGreetLock = null; }, 14000);
             f.classList.remove('is-front','flying');f.classList.add('is-back');
             f.style.transform='';f.style.opacity='';
             f.setAttribute('tabindex','-1');f.setAttribute('aria-hidden','true');
-            b.classList.remove('is-back');b.classList.add('is-front');
-            b.removeAttribute('tabindex');b.removeAttribute('aria-hidden');
+            b.classList.remove('is-back');b.classList.add('is-mid');
+            m.classList.remove('is-mid');m.classList.add('is-front');
+            m.removeAttribute('tabindex');m.removeAttribute('aria-hidden');
           },300);
         }
         stack.addEventListener('pointerdown',function(e){
