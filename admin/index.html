@@ -21,6 +21,18 @@ body.login-mode main{display:flex;flex-direction:column;justify-content:center;m
 body.login-mode .top{justify-content:center;text-align:center;margin-bottom:6px}
 body.login-mode #login{width:100%;margin:14px 0}
 body.login-mode #login .toolbar button{width:100%}
+
+.group-summary{margin:12px 0 4px;color:var(--muted);font-size:13px}
+.group-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}
+.group-card{width:100%;text-align:left;background:#fbfcfe;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;gap:11px;align-items:center;cursor:pointer}
+.group-card:hover,.group-card:focus-visible{border-color:#b9c9ee;background:#f5f8ff;outline:none}
+.group-card .grow{flex:1;min-width:0}.group-name{font-weight:750;font-size:16px;overflow-wrap:anywhere}.group-meta{color:var(--muted);font-size:12px;margin-top:3px;overflow-wrap:anywhere}.group-preview{color:#526078;font-size:13px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.group-count{flex:0 0 auto;text-align:center;background:#eef3ff;color:#315dc5;border-radius:12px;padding:7px 9px;font-size:12px;line-height:1.25}.group-count b{display:block;font-size:17px}.group-arrow{color:#9aa7ba;font-size:22px;flex:0 0 auto}
+.group-detail-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px}.group-detail-head .username{flex:1;min-width:120px}
+.record{border-top:1px solid var(--line);padding:13px 0}.record:first-of-type{border-top:0}
+.chat-turn{margin:8px 0}.chat-bubble{border-radius:14px;padding:10px 12px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:14px}.chat-user{display:flex;justify-content:flex-end}.chat-user .chat-bubble{background:#e8efff;border-bottom-right-radius:4px}.chat-bear{display:flex;justify-content:flex-start}.chat-bear .chat-bubble{background:#f3f0e8;border-bottom-left-radius:4px}.chat-who{font-size:11px;color:var(--muted);margin-bottom:3px}.chat-user .chat-who{text-align:right}
+@media(max-width:520px){.group-list{grid-template-columns:1fr}}
+.subject-switch{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}.subject-switch button{background:#edf1f8;color:#34415a}.subject-switch button.active{background:var(--blue);color:#fff}.subject-note{color:var(--muted);font-size:12px;margin-top:6px}
 </style>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://github.com https://*.githubusercontent.com; connect-src 'self' blob: https://quiz-api-proxy.pages.dev https://raw.githubusercontent.com https://unpkg.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="互动题库：计算机与英语答题复习，含听力训练与间隔复习。">
@@ -38,6 +50,16 @@ body.login-mode #login .toolbar button{width:100%}
  </section>
  <section id="panel" class="hidden">
   <div class="card">
+   <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">学科切换</h2><span class="muted">默认植物学</span></div>
+   <div class="subject-switch" role="tablist" aria-label="学科切换">
+    <button type="button" data-subject="botany" class="active">🌿 植物学</button>
+    <button type="button" data-subject="english">🔤 英语</button>
+    <button type="button" data-subject="all">全部</button>
+    <button type="button" data-subject="unknown">未标记旧记录</button>
+   </div>
+   <div class="subject-note" id="subjectNote">当前查看：植物学。用户、登录、诊断、聊天均按学科分开；账号本身共用。学科标记上线前的旧记录在「未标记旧记录」里，不乱归类。</div>
+  </div>
+  <div class="card">
    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">用户管理</h2><button id="bindFingerBtn" class="secondary">👆 绑定指纹</button></div><div id="fingerStatus" class="status"></div>
    <div class="row"><input id="query" aria-label="按用户名搜索" placeholder="按用户名搜索"><button id="searchBtn">搜索</button></div>
    <div id="userStats" class="status"></div>
@@ -46,18 +68,21 @@ body.login-mode #login .toolbar button{width:100%}
   </div>
   <div class="card">
    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">账号登录日志</h2><button id="loginLogBtn" class="secondary">刷新登录记录</button></div>
-   <p class="muted">记录账号登录成功与失败、设备系统、浏览器及大致网络位置。IP 仅保存脱敏片段；不会记录密码。</p>
+   <p class="muted">按用户分组，点用户卡片查看该用户的登录记录。记录成功与失败、设备系统、浏览器及大致网络位置；IP 仅保存脱敏片段，不会记录密码。显示最近 200 条内的数据。</p>
    <div class="row"><input id="loginLogQuery" aria-label="按用户名筛选登录日志" placeholder="按用户名筛选"><button id="loginLogSearch" class="secondary">筛选</button></div>
    <div id="loginLogs" class="status">点击刷新查看最近登录记录。</div>
   </div>
   <div class="card">
    <div class="row" style="justify-content:space-between"><h2 style="margin:0">小熊诊断</h2><button id="diagBtn" class="secondary">刷新诊断</button></div>
-   <p class="muted">小熊加载成功/失败自动上报，不用用户截图。显示最近 100 条。</p>
+   <p class="muted">按用户分组，点用户卡片查看该用户的小熊诊断。加载成功/失败自动上报，显示最近 100 条内的数据。</p>
+   <div class="row"><input id="diagQuery" aria-label="按用户名筛选小熊诊断" placeholder="按用户名筛选"><button id="diagSearch" class="secondary">筛选</button></div>
    <div id="diagLogs" class="status">点击“刷新诊断”查看。</div>
   </div>
   <div class="card">
    <div class="row" style="justify-content:space-between"><h2 style="margin:0">轻松熊聊天记录</h2><button id="chatsBtn" class="secondary">刷新聊天</button></div>
-   <div id="chats" class="status">点击“刷新聊天”查看用户和轻松熊的对话。</div>
+   <p class="muted">按用户分组，点用户卡片查看该用户和轻松熊的对话。显示最近 200 条内的数据。</p>
+   <div class="row"><input id="chatQuery" aria-label="按用户名筛选聊天记录" placeholder="按用户名筛选"><button id="chatSearch" class="secondary">筛选</button></div>
+   <div id="chats" class="status">点击“刷新聊天”查看。</div>
    <div class="row" style="justify-content:space-between"><h2 style="margin:0">管理员操作日志</h2><button id="auditBtn" class="secondary">刷新日志</button></div>
    <div id="audit" class="status">点击“刷新日志”查看最近操作。</div>
   </div>
@@ -66,13 +91,13 @@ body.login-mode #login .toolbar button{width:100%}
 </main>
 <script>
 const API='https://quiz-api-proxy.pages.dev';
-const $=id=>document.getElementById(id);let key=sessionStorage.getItem('quiz_admin_key')||'';let loadedUsers=[];
+const $=id=>document.getElementById(id);let key=sessionStorage.getItem('quiz_admin_key')||'';let loadedUsers=[];let currentSubject='botany';const SUBJECT_LABEL={botany:'植物学',english:'英语',all:'全部',unknown:'未标记旧记录'};function subjectLabel(s){return s==='botany'?'🌿 植物学':s==='english'?'🔤 英语':'未标记旧记录'}function subjectQS(){return '&subject='+encodeURIComponent(currentSubject)}
 function status(id,msg,kind=''){const el=$(id);el.textContent=msg;el.className='status '+kind}
 const ERRORS={unauthorized:'管理员密钥不正确或未配置',not_found:'找不到该用户或备份',invalid_input:'请求参数不正确'};
 async function call(path,options={}){const res=await fetch(API+path,{...options,cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json','X-Admin-Key':key,...(options.headers||{})}});let data={};try{data=await res.json()}catch{}if(!res.ok)throw new Error(ERRORS[data.error]||data.error||('请求失败 HTTP '+res.status));return data}
-function showPanel(){ document.body.classList.remove('login-mode');$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('logout').classList.remove('hidden');loadUsers(); }
+function showPanel(){ document.body.classList.remove('login-mode');$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('logout').classList.remove('hidden');loadUsers();loadLoginLogs();loadDiag();loadChats(); }
 async function authenticate(){key=$('key').value.trim();if(!key){status('loginStatus','请输入管理员密钥','error');return}try{await call('/admin/users');sessionStorage.setItem('quiz_admin_key',key);status('loginStatus','验证成功','success');showPanel()}catch(e){key='';status('loginStatus','验证失败：'+e.message,'error')}}
-async function loadUsers(){status('userStatus','正在加载…');$('users').innerHTML='';try{const d=await call('/admin/users?q='+encodeURIComponent($('query').value.trim()));loadedUsers=d.users;const totEvents=d.users.reduce((n,u)=>n+(Number(u.answerEvents)||0),0),totBytes=d.users.reduce((n,u)=>n+(Number(u.dataBytes)||0),0);$('userStats').textContent='当前列表 '+d.users.length+' 个用户 · 答题事件合计 '+totEvents+' · 云端数据合计 '+(totBytes/1024).toFixed(1)+' KB'+(d.users.length>=100?'（已达单页上限 100，请用搜索缩小范围）':'');if(!d.users.length){$('users').textContent='没有找到用户';status('userStatus','');return}for(const u of d.users){const el=document.createElement('div');el.className='user';const head=document.createElement('div');head.className='userhead';const identity=document.createElement('div');identity.className='useridentity';const avatar=document.createElement('div');avatar.className='useravatar avatarfallback';avatar.textContent=(u.username||'?').slice(0,1).toUpperCase();if(typeof u.avatar==='string'&&u.avatar.trim()){const img=document.createElement('img');img.className='useravatar';img.alt=u.username+'的头像';img.src=u.avatar;img.onerror=()=>{img.replaceWith(avatar)};identity.append(img)}else{identity.append(avatar)}const name=document.createElement('div');name.className='username';name.textContent=u.username;identity.append(name);const actions=document.createElement('div');actions.className='toolbar';actions.style.marginTop='0';const backupBtn=document.createElement('button');backupBtn.className='secondary';backupBtn.textContent='备份记录';backupBtn.onclick=()=>loadUserBackups(u,el);const btn=document.createElement('button');btn.className='danger';btn.textContent='重置账号凭证';btn.onclick=()=>resetUser(u);actions.append(backupBtn,btn);head.append(identity,actions);const meta=document.createElement('div');meta.className='meta';meta.textContent='注册：'+new Date(u.createdAt).toLocaleString()+' · 更新：'+new Date(u.updatedAt).toLocaleString();const badges=document.createElement('div');badges.innerHTML='<span class="pill">云端数据项 '+Number(u.dataItems)+'</span><span class="pill">答题事件 '+Number(u.answerEvents)+'</span><span class="pill">成功登录 '+Number(u.loginEvents||0)+'</span><span class="pill">云端数据 '+(Number(u.dataBytes||0)/1024).toFixed(1)+' KB</span><span class="pill">最近登录 '+(u.lastLoginAt?new Date(u.lastLoginAt).toLocaleString():'暂无')+'</span>';el.append(head,meta,badges);$('users').append(el)}status('userStatus','显示最近匹配的 '+d.users.length+' 个用户')}catch(e){status('userStatus','加载失败：'+e.message,'error')}}
+async function loadUsers(){status('userStatus','正在加载…');$('users').innerHTML='';try{const d=await call('/admin/users?q='+encodeURIComponent($('query').value.trim())+subjectQS());loadedUsers=d.users;const totEvents=d.users.reduce((n,u)=>n+(Number(u.answerEvents)||0),0),totBytes=d.users.reduce((n,u)=>n+(Number(u.dataBytes)||0),0);$('userStats').textContent=SUBJECT_LABEL[currentSubject]+' · 当前列表 '+d.users.length+' 个用户 · 答题事件合计 '+totEvents+' · 云端数据合计 '+(totBytes/1024).toFixed(1)+' KB'+(d.users.length>=100?'（已达单页上限 100，请用搜索缩小范围）':'');if(!d.users.length){$('users').textContent='没有找到用户';status('userStatus','');return}for(const u of d.users){const el=document.createElement('div');el.className='user';const head=document.createElement('div');head.className='userhead';const identity=document.createElement('div');identity.className='useridentity';const avatar=document.createElement('div');avatar.className='useravatar avatarfallback';avatar.textContent=(u.username||'?').slice(0,1).toUpperCase();if(typeof u.avatar==='string'&&u.avatar.trim()){const img=document.createElement('img');img.className='useravatar';img.alt=u.username+'的头像';img.src=u.avatar;img.onerror=()=>{img.replaceWith(avatar)};identity.append(img)}else{identity.append(avatar)}const name=document.createElement('div');name.className='username';name.textContent=u.username;identity.append(name);const actions=document.createElement('div');actions.className='toolbar';actions.style.marginTop='0';const backupBtn=document.createElement('button');backupBtn.className='secondary';backupBtn.textContent='备份记录';backupBtn.onclick=()=>loadUserBackups(u,el);const btn=document.createElement('button');btn.className='danger';btn.textContent='重置账号凭证';btn.onclick=()=>resetUser(u);actions.append(backupBtn,btn);head.append(identity,actions);const meta=document.createElement('div');meta.className='meta';meta.textContent='注册：'+new Date(u.createdAt).toLocaleString()+' · 更新：'+new Date(u.updatedAt).toLocaleString();const badges=document.createElement('div');badges.innerHTML='<span class="pill">云端数据项 '+Number(u.dataItems)+'</span><span class="pill">答题事件 '+Number(u.answerEvents)+'</span><span class="pill">成功登录 '+Number(u.loginEvents||0)+'</span><span class="pill">云端数据 '+(Number(u.dataBytes||0)/1024).toFixed(1)+' KB</span><span class="pill">最近登录 '+(u.lastLoginAt?new Date(u.lastLoginAt).toLocaleString():'暂无')+'</span><span class="pill">🌿 植物学登录 '+Number(u.botanyLoginEvents||0)+' · 聊天 '+Number(u.botanyChats||0)+'</span><span class="pill">🔤 英语登录 '+Number(u.englishLoginEvents||0)+' · 聊天 '+Number(u.englishChats||0)+'</span><span class="pill">未标记登录 '+Number(u.unknownLoginEvents||0)+'</span>';el.append(head,meta,badges);$('users').append(el)}status('userStatus','显示最近匹配的 '+d.users.length+' 个用户')}catch(e){status('userStatus','加载失败：'+e.message,'error')}}
 async function loadUserBackups(u,container){
  let box=container.querySelector('.backup-list');if(!box){box=document.createElement('div');box.className='backup-list';box.style.cssText='margin-top:12px;padding:12px;background:#f7f9fc;border-radius:12px';container.append(box)}
  box.textContent='正在读取备份…';
@@ -82,9 +107,70 @@ async function loadUserBackups(u,container){
  }catch(e){box.textContent='读取备份失败：'+e.message}
 }
 async function resetUser(u){if(!confirm('确定为用户「'+u.username+'」重置密码并更换恢复码吗？原有登录会话将退出，云端数据保留。'))return;try{const d=await call('/admin/reset',{method:'POST',body:JSON.stringify({userId:u.id})});const wrap=document.createElement('div');wrap.className='secret';const title=document.createElement('strong');title.textContent='账号凭证已重置：'+d.username;wrap.append(title);for(const [label,value] of [['临时密码',d.temporaryPassword],['新恢复码',d.recoveryCode]]){const line=document.createElement('div');line.className='secretline';const strong=document.createElement('strong');strong.textContent=label;const code=document.createElement('code');code.textContent=value;const copy=document.createElement('button');copy.className='secondary';copy.textContent='复制'+label;copy.onclick=async()=>{try{await navigator.clipboard.writeText(value);copy.textContent='已复制'}catch(e){copy.textContent='复制失败，请手动选取'}};line.append(strong,code,copy);wrap.append(line)}const note=document.createElement('p');note.className='muted';note.textContent=(d.notice||'')+' 凭证将在 5 分钟后自动隐藏。';wrap.append(note);const closeBtn=document.createElement('button');closeBtn.className='secondary';closeBtn.textContent='我已保存，立即隐藏';closeBtn.onclick=()=>wrap.remove();wrap.append(closeBtn);setTimeout(()=>wrap.remove(),5*60*1000);$('users').prepend(wrap);wrap.scrollIntoView({behavior:'smooth',block:'center'});status('userStatus','凭证已生成，请安全转交给用户。','success');loadAudit()}catch(e){status('userStatus','重置失败：'+e.message,'error')}}
-async function loadLoginLogs(){const box=$('loginLogs');box.textContent='正在加载…';try{const q=encodeURIComponent($('loginLogQuery').value.trim()),d=await call('/admin/login-logs?limit=100'+(q?'&q='+q:''));if(!d.logs.length){box.textContent='暂无登录记录';return}box.innerHTML='';for(const x of d.logs){const item=document.createElement('div');item.className='user';const title=document.createElement('div');title.className='username';title.textContent=(x.success?'登录成功':'登录失败')+' · '+x.username;const meta=document.createElement('div');meta.className='meta';meta.textContent=new Date(x.createdAt).toLocaleString()+' · '+x.device+' · '+x.browser;const detail=document.createElement('div');detail.className='meta';detail.textContent=[x.country,x.region,x.city,x.ipHint?'IP '+x.ipHint:''].filter(Boolean).join(' · ')||'未获取到位置';item.append(title,meta,detail);box.append(item)} }catch(e){box.textContent='读取失败：'+e.message}}
-async function loadChats(){const box=$('chats');box.textContent='正在加载…';try{const d=await call('/admin/chats');if(!d.chats.length){box.textContent='暂无聊天记录';return}box.innerHTML='';for(const x of d.chats){const item=document.createElement('div');item.className='user';const title=document.createElement('div');title.className='username';title.textContent=x.username+' · '+new Date(x.created_at).toLocaleString();const q=document.createElement('div');q.className='meta';q.textContent='用户：'+x.user_msg;const a=document.createElement('div');a.className='meta';a.textContent='轻松熊：'+x.reply;item.append(title,q,a);box.append(item)}}catch(e){box.textContent='读取失败：'+e.message}}
-async function loadDiag(){const box=$('diagLogs');box.textContent='正在加载…';try{const d=await call('/admin/diag');if(!d.logs.length){box.textContent='暂无诊断记录';return}box.innerHTML='';for(const x of d.logs){const item=document.createElement('div');item.className='user';const title=document.createElement('div');title.className='username';title.textContent=(x.result==='ok'?'✅ 加载成功':'❌ 加载失败')+' · '+x.username;const meta=document.createElement('div');meta.className='meta';meta.textContent=new Date(x.created_at).toLocaleString()+' · 代码 '+(x.code||'-')+' · 路径 '+(x.path||'-')+(x.ios?' · iOS '+x.ios:'')+' · '+(x.page||'');const ua=document.createElement('div');ua.className='meta';ua.textContent=(x.ua||'').slice(0,120);item.append(title,meta,ua);box.append(item)}}catch(e){box.textContent='读取失败：'+e.message}}
+
+const fmtTime=v=>{const d=new Date(v);return isNaN(d)?'时间未知':d.toLocaleString()};
+function groupRecords(items){
+ const map=new Map();
+ for(const x of items){const name=String(x.username||'未命名用户');if(!map.has(name))map.set(name,[]);map.get(name).push(x)}
+ return [...map.entries()].map(([username,records])=>({username,records})).sort((a,b)=>String(b.records[0]?.createdAt??b.records[0]?.created_at??'').localeCompare(String(a.records[0]?.createdAt??a.records[0]?.created_at??''))||b.records.length-a.records.length);
+}
+function renderGrouped(box,items,opts){
+ box.innerHTML='';box.className='';
+ if(!items.length){box.className='status';box.textContent=opts.empty;return}
+ const groups=groupRecords(items);
+ const showList=()=>{
+  box.innerHTML='';
+  const summary=document.createElement('div');summary.className='group-summary';summary.textContent='共 '+groups.length+' 个用户 · '+items.length+' 条记录（'+opts.scope+'），点用户查看对应记录。';box.append(summary);
+  const list=document.createElement('div');list.className='group-list';
+  for(const g of groups){
+   const card=document.createElement('button');card.type='button';card.className='group-card';card.setAttribute('aria-label','查看 '+g.username+' 的'+opts.label);
+   const avatar=document.createElement('div');avatar.className='useravatar avatarfallback';avatar.textContent=g.username.slice(0,1).toUpperCase();
+   const grow=document.createElement('div');grow.className='grow';
+   const name=document.createElement('div');name.className='group-name';name.textContent=g.username;
+   const meta=document.createElement('div');meta.className='group-meta';meta.textContent=opts.meta(g.records);
+   grow.append(name,meta);
+   const previewText=opts.preview?opts.preview(g.records):'';
+   if(previewText){const p=document.createElement('div');p.className='group-preview';p.textContent=previewText;grow.append(p)}
+   const count=document.createElement('div');count.className='group-count';const b=document.createElement('b');b.textContent=g.records.length;count.append(b,document.createTextNode(opts.unit));
+   const arrow=document.createElement('div');arrow.className='group-arrow';arrow.textContent='›';
+   card.append(avatar,grow,count,arrow);card.onclick=()=>showDetail(g);list.append(card);
+  }
+  box.append(list);
+ };
+ const showDetail=g=>{
+  box.innerHTML='';
+  const head=document.createElement('div');head.className='group-detail-head';
+  const back=document.createElement('button');back.type='button';back.className='secondary';back.textContent='‹ 返回用户列表';back.onclick=showList;
+  const title=document.createElement('div');title.className='username';title.textContent=g.username+' 的'+opts.label;
+  const count=document.createElement('span');count.className='pill';count.textContent=g.records.length+' '+opts.unit;
+  head.append(back,title,count);box.append(head);
+  const records=opts.ascending?[...g.records].reverse():g.records;
+  for(const x of records)box.append(opts.render(x,g.username));
+  head.scrollIntoView({behavior:'smooth',block:'start'});
+ };
+ showList();
+}
+function recordShell(titleText,metaText){
+ const item=document.createElement('div');item.className='record';
+ if(titleText){const t=document.createElement('div');t.className='username';t.textContent=titleText;item.append(t)}
+ if(metaText){const m=document.createElement('div');m.className='meta';m.textContent=metaText;item.append(m)}
+ return item;
+}
+
+async function loadLoginLogs(){const box=$('loginLogs');box.className='status';box.textContent='正在加载…';try{const q=encodeURIComponent($('loginLogQuery').value.trim()),d=await call('/admin/login-logs?limit=200'+subjectQS()+(q?'&q='+q:''));renderGrouped(box,d.logs,{label:'登录记录',unit:'条',scope:SUBJECT_LABEL[currentSubject]+' · 最近200条',empty:'暂无'+SUBJECT_LABEL[currentSubject]+'登录记录',
+ meta:rs=>'最近 '+fmtTime(rs[0].createdAt)+' · 成功 '+rs.filter(x=>x.success).length+' · 失败 '+rs.filter(x=>!x.success).length,
+ preview:rs=>[rs[0].device,rs[0].browser,rs[0].city||rs[0].region||rs[0].country].filter(Boolean).join(' · '),
+ render:x=>{const item=recordShell((x.success?'✅ 登录成功':'❌ 登录失败')+' · '+subjectLabel(x.subject),fmtTime(x.createdAt)+' · '+[x.device,x.browser].filter(Boolean).join(' · '));const detail=document.createElement('div');detail.className='meta';detail.textContent=[x.country,x.region,x.city,x.ipHint?'IP '+x.ipHint:'',x.reason?'方式 '+x.reason:''].filter(Boolean).join(' · ')||'未获取到位置';item.append(detail);return item}})}catch(e){box.className='status error';box.textContent='读取失败：'+e.message}}
+async function loadChats(){const box=$('chats');box.className='status';box.textContent='正在加载…';try{const q=encodeURIComponent($('chatQuery').value.trim()),d=await call('/admin/chats?subject='+encodeURIComponent(currentSubject)+(q?'&q='+q:''));renderGrouped(box,d.chats,{label:'聊天记录',unit:'轮对话',scope:SUBJECT_LABEL[currentSubject]+' · 最近200条',empty:'暂无'+SUBJECT_LABEL[currentSubject]+'聊天记录',ascending:true,
+ meta:rs=>'最近聊天 '+fmtTime(rs[0].created_at),
+ preview:rs=>'最近一句：'+String(rs[0].user_msg||''),
+ render:(x,username)=>{const item=recordShell('',fmtTime(x.created_at));
+  for(const [who,text,cls] of [[username,x.user_msg,'chat-user'],['轻松熊',x.reply,'chat-bear']]){const turn=document.createElement('div');turn.className='chat-turn '+cls;const wrap=document.createElement('div');const w=document.createElement('div');w.className='chat-who';w.textContent=who;const bubble=document.createElement('div');bubble.className='chat-bubble';bubble.textContent=text||'';wrap.append(w,bubble);turn.append(wrap);item.append(turn)}
+  return item}})}catch(e){box.className='status error';box.textContent='读取失败：'+e.message}}
+async function loadDiag(){const box=$('diagLogs');box.className='status';box.textContent='正在加载…';try{const d=await call('/admin/diag?subject='+encodeURIComponent(currentSubject));const q=$('diagQuery').value.trim().toLowerCase();const logs=q?d.logs.filter(x=>String(x.username||'').toLowerCase().includes(q)):d.logs;renderGrouped(box,logs,{label:'小熊诊断',unit:'条',scope:SUBJECT_LABEL[currentSubject]+' · 最近100条',empty:'暂无'+SUBJECT_LABEL[currentSubject]+'诊断记录',
+ meta:rs=>'最近 '+fmtTime(rs[0].created_at)+' · 成功 '+rs.filter(x=>x.result==='ok').length+' · 失败 '+rs.filter(x=>x.result!=='ok').length,
+ preview:rs=>rs[0].result==='ok'?'最近一次加载成功':'最近一次加载失败'+(rs[0].code?' · 代码 '+rs[0].code:''),
+ render:x=>{const item=recordShell((x.result==='ok'?'✅ 加载成功':'❌ 加载失败')+' · '+subjectLabel(x.subject),fmtTime(x.created_at)+' · 代码 '+(x.code||'-')+' · 路径 '+(x.path||'-')+(x.ios?' · iOS '+x.ios:'')+' · '+(x.page||''));const ua=document.createElement('div');ua.className='meta';ua.textContent=(x.ua||'').slice(0,160);item.append(ua);return item}})}catch(e){box.className='status error';box.textContent='读取失败：'+e.message}}
 async function loadAudit(){try{const d=await call('/admin/audit');$('audit').textContent=d.logs.length?d.logs.map(x=>new Date(x.createdAt).toLocaleString()+' · '+x.username+' · '+x.action).join('\n'):'暂无操作记录'}catch(e){$('audit').textContent='读取失败：'+e.message}}
 $('exportCsv').onclick=()=>{if(!loadedUsers.length){status('userStatus','暂无可导出的用户','error');return}const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const rows=[['username','createdAt','updatedAt','lastLoginAt','dataItems','answerEvents','loginEvents','dataBytes']].concat(loadedUsers.map(u=>[u.username,new Date(u.createdAt).toISOString(),new Date(u.updatedAt).toISOString(),u.lastLoginAt?new Date(u.lastLoginAt).toISOString():'',u.dataItems,u.answerEvents,u.loginEvents||0,u.dataBytes||0]));const blob=new Blob(['\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='quiz-users-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 
@@ -118,6 +204,8 @@ async function bindFinger(){
 $('fingerBtn').onclick=fingerLogin;$('bindFingerBtn').onclick=bindFinger;
 $('loginBtn').onclick=authenticate;$('key').addEventListener('keydown',e=>{if(e.key==='Enter')authenticate()});$('searchBtn').onclick=loadUsers;$('query').addEventListener('keydown',e=>{if(e.key==='Enter')loadUsers()});$('auditBtn').onclick=loadAudit;$('chatsBtn').onclick=loadChats;$('diagBtn').onclick=loadDiag;$('logout').onclick=()=>{sessionStorage.removeItem('quiz_admin_key');key='';location.reload()};
 $('loginLogBtn').onclick=loadLoginLogs;$('loginLogSearch').onclick=loadLoginLogs;$('loginLogQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadLoginLogs()});
+$('chatSearch').onclick=loadChats;document.querySelectorAll('[data-subject]').forEach(btn=>{btn.onclick=()=>{currentSubject=btn.dataset.subject;document.querySelectorAll('[data-subject]').forEach(b=>b.classList.toggle('active',b===btn));$('subjectNote').textContent='当前查看：'+SUBJECT_LABEL[currentSubject]+'。用户、登录、诊断、聊天均按学科分开；账号本身共用。学科标记上线前的旧记录在「未标记旧记录」里，不乱归类。';loadUsers();loadLoginLogs();loadDiag();loadChats();}});$('chatQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadChats()});
+$('diagSearch').onclick=loadDiag;$('diagQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiag()});
 if(key){$('key').value=key;authenticate()}
 </script>
 <button id="pwaInstall" style="position:fixed;right:14px;bottom:14px;z-index:9999;padding:10px 16px;border:0;border-radius:999px;background:#7a9e5f;color:#fff;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)">📲 安装到桌面</button>
